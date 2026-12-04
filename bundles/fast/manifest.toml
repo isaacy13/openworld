@@ -4,10 +4,12 @@ name = "Fast"
 version = "0.2.0"
 official = true
 best_for = "Phones and long video."
-# The lowest LFW all-pairs score with a false match rate at or under one in a
-# million, rounded up (eval/real_faces.py). Strict on purpose: a scan compares
-# every face in a file with every poster, so a looser cutoff gives strangers cards.
-threshold = 0.63
+# Above the top of the uncertainty range of the measured cutoff: the lowest LFW
+# all-pairs score with a false match rate at or under one in a million, after
+# LFW's provable label mistakes are corrected (eval/real_faces.py,
+# eval/lfw_corrections.json). Measured 0.558, range 0.510 to 0.595. Strict on
+# purpose: a scan compares every face in a file with every poster.
+threshold = 0.60
 # The smallest face compared, in pixels across in the original file. The curve
 # measures the cutoff on faces shrunk to this size; the library compares small
 # faces only as far down as the curve says the cutoff held.
