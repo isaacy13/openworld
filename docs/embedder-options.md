@@ -178,3 +178,26 @@ at it.
 - [facenet-pytorch (MIT code; VGGFace2/CASIA weights)](https://pypi.org/project/facenet-pytorch/2.1.0)
 - [DigiFace-1M, WACV 2023 (synthetic; CALFW/CPLFW figures)](https://arxiv.org/pdf/2210.02579)
 - [WebFace260M benchmark, arXiv 2103.04098](https://arxiv.org/pdf/2103.04098)
+
+## Addendum, 2026-12-04: AuraFace measured, and the lever that is left
+
+**AuraFace v1** ([fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1)) was not in the table above. It is a ResNet-100 with the ArcFace loss, 260 MB, **Apache-2.0**, and its card says it was trained on "commercially and publicly available data" for commercial use. The card does not name the data, so the provenance test of [legal-review §9](legal-review.md) is not settled by it. Card figures: LFW 0.9965, CALFW 0.9470.
+
+Exploratory measurement, not a published curve: every LFW photo enlarged 2x and every CALFW photo, YuNet detection, the same 112 px aligned crop given to both embedders, the cutoff set per embedder on all 87 million different-person LFW pairs.
+
+| At a false match rate of one in a million | SFace 2021dec | AuraFace v1 |
+| --- | --- | --- |
+| Misses, LFW, one pair per person | 24% | 42% |
+| Misses, CALFW (cross-age) | 74% | 79% |
+
+AuraFace is **worse than SFace at the strict cutoff**, at seven times the size. It does not fill the Accurate slot. The conclusion above stands: no redistributable embedder found so far beats SFace where it matters.
+
+**What moves the miss rate with the weights we can ship** is the operating point. SFace, same measurement:
+
+| False match rate | Misses, LFW, one pair per person | Misses, CALFW (cross-age) |
+| --- | --- | --- |
+| 1 in 1,000,000 (today) | 24% | 74% |
+| 1 in 100,000 | 5% | 41% |
+| 1 in 10,000 | 2% | 26% |
+
+[decisions §1](decisions.md) chose one in a million because a long video against many posters makes millions of comparisons. A single photo with a few faces makes a few thousand. Holding the **expected false candidates per scan** fixed, instead of the rate per comparison, would let a small scan use a looser cutoff with the same chance of a false card. That changes a locked decision and is the owner's call; it is not implemented.
