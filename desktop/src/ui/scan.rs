@@ -38,6 +38,9 @@ pub struct Scan {
     another: RefCell<Option<gtk::Button>>,
 }
 
+/// Disclosure lines that promise something about the file. They carry the lock.
+const PRIVACY_LINES: [&str; 5] = ["on_device", "nothing_uploaded", "nobody_enrolled", "no_training", "no_agency"];
+
 impl Scan {
     pub fn build(narrow: &adw::Breakpoint) -> Self {
         let scanning = vbox(18);
@@ -191,7 +194,9 @@ impl Scan {
             self.result_box.append(&details(report));
             let others = model::other_faces(done);
             if !others.is_empty() {
-                self.result_box.append(&heading(strings::text(S::OtherFaces)));
+                // "Other" only when there is a candidate above for them to be other than.
+                let title = if report.candidates.is_empty() { S::Faces } else { S::OtherFaces };
+                self.result_box.append(&heading(strings::text(title)));
                 let grid = flow();
                 for face in &others {
                     let tile = FaceTile::new(FACE);
@@ -206,23 +211,15 @@ impl Scan {
         let disclosure = card(6);
         disclosure.append(&heading(strings::text(S::Disclosure)));
         for line in &report.disclosure {
-            disclosure.append(&icon_line("channel-secure-symbolic", strings::say(line)));
+            // The lock is a promise about the file. A caution is not one.
+            let icon = if PRIVACY_LINES.contains(&line.code.as_str()) { "channel-secure-symbolic" } else { "dialog-information-symbolic" };
+            disclosure.append(&icon_line(icon, strings::say(line)));
         }
         self.result_box.append(&disclosure);
 
         let actions = hbox(12);
         actions.set_halign(gtk::Align::Center);
         actions.set_margin_top(6);
-        if !report.is_refused() {
-            let delete = widgets::pill(strings::text(S::DeleteResult), Some("destructive-action"));
-            let weak = Rc::downgrade(ui);
-            delete.connect_clicked(move |_| {
-                if let Some(ui) = weak.upgrade() {
-                    dialogs::confirm_delete(&ui);
-                }
-            });
-            actions.append(&delete);
-        }
         let another = widgets::pill(strings::text(S::ScanAnother), Some("suggested-action"));
         let weak = Rc::downgrade(ui);
         another.connect_clicked(move |_| {
@@ -231,6 +228,18 @@ impl Scan {
             }
         });
         actions.append(&another);
+        if !report.is_refused() {
+            let delete = widgets::pill(strings::text(S::DeleteResult), Some("flat"));
+            let weak = Rc::downgrade(ui);
+            delete.connect_clicked(move |_| {
+                if let Some(ui) = weak.upgrade() {
+                    dialogs::confirm_delete(&ui);
+                }
+            });
+            // Quiet, after the main action: red fill is for errors, and the sheet confirms.
+            delete.add_css_class("error");
+            actions.append(&delete);
+        }
         self.result_box.append(&actions);
         *self.another.borrow_mut() = Some(another);
     }

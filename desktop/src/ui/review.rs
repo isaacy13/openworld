@@ -312,7 +312,7 @@ impl Review {
             Some(Ok(facts)) => {
                 words.append(&dim(&strings::file_kind(facts.video, facts.width, facts.height, facts.duration_sec, facts.bytes)));
                 if let Some(date) =
-                    facts.recorded_unix.and_then(|t| glib::DateTime::from_unix_local(t).ok()).and_then(|d| d.format("%x").ok())
+                    facts.recorded_unix.and_then(|t| glib::DateTime::from_unix_local(t).ok()).and_then(|d| d.format("%-e %B %Y").ok())
                 {
                     words.append(&dim(&strings::recorded(&date)));
                 }
