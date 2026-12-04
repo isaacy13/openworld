@@ -83,7 +83,11 @@ Measured on all 174.6 million different-person LFW pairs, **exploratory**. None 
 - **Enrolling anyone who is not on a public poster.** Unchanged.
 - **Lowering the cutoff for small or brief faces.** A small face gets the same cutoff and the same three-frames-or-one-second rule as any other.
 
-## 5. Not verified here
+## 5. The curve that would turn real posters on
+
+A full run on a GitHub runner on 2026-12-04 (workflow `measure`, run 47379453781, commit 2b14bf1) measured the Fast bundle at the 0.60 cutoff with the real poster photos: 143 kept posters, 131 with a compared face, the poster-photo gate of [decisions §10](decisions.md) passed with no failures, and its curve says `real_posters_allowed: true`. That curve is the run's `fast-curve` artifact. It is **not** committed: `bundles/fast/curve.json` is still the earlier full run without poster photos, so every build keeps real posters off. Committing the artifact is the switch, and [legal-review.md](legal-review.md) asks for counsel's sign-off on poster image rights first. That is the owner's decision. The artifact expires with GitHub's retention; `measure` reproduces it.
+
+## 6. Not verified here
 
 - Phones. The reshaped detector is checked at load on every device and falls back if it disagrees, but its speed under Core ML and NNAPI, and phone heat and memory at the larger detection size, are not measured. The estimate times the networks at the new detection size on the device; its decode constant was not refitted.
 - The Android and Apple apps were built by CI but not run or looked at. The desktop app was built and every screen captured and read here, in light, dark, and narrow.
