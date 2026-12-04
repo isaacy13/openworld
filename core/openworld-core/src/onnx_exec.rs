@@ -68,6 +68,8 @@ pub struct FaceModels {
 struct OwnShape {
     model: Vec<u8>,
     accelerate: bool,
+    /// The provider the scan reports. A session that lands on another is not used.
+    provider: &'static str,
     /// One session for every shape. The CPU provider takes any size.
     free: Option<Session>,
     /// A session per frame shape, for providers that compile a fixed shape
@@ -82,12 +84,15 @@ impl OwnShape {
     /// The detector with its input size set free, kept only when it reads the
     /// square picture exactly as the pinned model does, and reads a picture of
     /// another shape into planes of that shape.
-    fn checked(model: &[u8], accelerate: bool, provider: &str, pinned: &mut Session, side: u32) -> Option<Self> {
+    fn checked(model: &[u8], accelerate: bool, provider: &'static str, pinned: &mut Session, side: u32) -> Option<Self> {
         if !side.is_multiple_of(64) {
             return None;
         }
         let free_model = crate::onnx_shape::with_input_size(model, None)?;
-        let (mut free, _) = crate::runtime::session(&free_model, accelerate).ok()?;
+        let (mut free, built_on) = crate::runtime::session(&free_model, accelerate).ok()?;
+        if built_on != provider {
+            return None;
+        }
         let picture = check_picture(side, side);
         let pinned_planes = run(pinned, &picture).ok()?;
         let free_planes = run(&mut free, &picture).ok()?;
@@ -102,7 +107,13 @@ impl OwnShape {
             return None;
         }
         let free = (provider == "CPUExecutionProvider").then_some(free);
-        Some(Self { model: model.to_vec(), accelerate, free, sized: Vec::new() })
+        Some(Self { model: model.to_vec(), accelerate, provider, free, sized: Vec::new() })
+    }
+
+    /// Whether one session reads every shape. When not, each new shape is a
+    /// new session, and only frames are worth one.
+    fn any_shape(&self) -> bool {
+        self.free.is_some()
     }
 
     /// The session that reads a `w` x `h` picture. `None` when one cannot be built.
@@ -115,7 +126,11 @@ impl OwnShape {
             self.sized.push(last);
         } else {
             let sized = crate::onnx_shape::with_input_size(&self.model, Some((w, h)))?;
-            let (session, _) = crate::runtime::session(&sized, self.accelerate).ok()?;
+            let (session, built_on) = crate::runtime::session(&sized, self.accelerate).ok()?;
+            // The report names one provider. A shape it will not build is read as squares.
+            if built_on != self.provider {
+                return None;
+            }
             if self.sized.len() >= SIZED_SESSIONS {
                 self.sized.remove(0);
             }
@@ -455,7 +470,9 @@ impl FaceModels {
         let Some(side) = self.side else {
             return self.faces_at_own_shape(image, false);
         };
-        if self.own_shape.is_some() {
+        // A provider that compiles each shape reads a small patch in the pinned
+        // square, unshrunk, instead of compiling a session for every face.
+        if self.own_shape.as_ref().is_some_and(|own| own.any_shape() || w.max(h) > side) {
             match self.faces_near_and_far(image, side) {
                 Ok(faces) => return Ok(faces),
                 // A provider that will not build this shape: squares, from here on.
@@ -481,9 +498,30 @@ impl FaceModels {
     /// A face that fills a large picture is wider than the network can take
     /// in, so a picture larger than the size the detector was made for is
     /// also read shrunk to that size, as the square reading always did.
+    ///
+    /// A picture over `OWN_SHAPE_SIDE` on a side is read as a few overlapping
+    /// parts of one shape, so the memory of a pass does not grow with the
+    /// photo. A face too large for the overlap is one the shrunk reading finds.
     fn faces_near_and_far(&mut self, image: &RgbImage, side: u32) -> Result<Vec<FaceBox>, String> {
-        let mut faces = self.faces_at_own_shape(image, true)?;
         let (w, h) = image.dimensions();
+        let mut faces = Vec::new();
+        for part in parts(w, h, OWN_SHAPE_SIDE, part_overlap(w, h)) {
+            if (part.w, part.h) == (w, h) {
+                faces = self.faces_at_own_shape(image, true)?;
+                break;
+            }
+            let view = imageops::crop_imm(image, part.x, part.y, part.w, part.h).to_image();
+            for mut face in self.faces_at_own_shape(&view, true)? {
+                face.rect.x += part.x;
+                face.rect.y += part.y;
+                if let Some(points) = face.landmarks.as_mut() {
+                    for point in points.iter_mut() {
+                        *point = (point.0 + part.x as f32, point.1 + part.y as f32);
+                    }
+                }
+                faces.push(face);
+            }
+        }
         if w.max(h) > side {
             let (small, map) = geom::resize_long_side_smooth(image, side);
             for face in self.faces_at_own_shape(&small, true)? {
@@ -532,7 +570,7 @@ impl FaceModels {
         match self.detector_kind {
             DetectorKind::Scrfd => scrfd_faces(outputs, w, h),
             DetectorKind::Yunet => {
-                let planes = yunet_planes(outputs).ok_or("The detector output was not recognized. Refusing.")?;
+                let planes = yunet_planes(outputs).filter(|planes| yunet::fits(w, h, planes)).ok_or("The detector output was not recognized. Refusing.")?;
                 Ok(yunet::decode(w, h, &planes, YUNET_SCORE))
             }
         }
@@ -540,6 +578,10 @@ impl FaceModels {
 
     /// The short side of this face as the network saw it.
     fn network_short(&self, det: &Detection, frame: &RgbImage) -> f32 {
+        // At its own shape the detection image is not shrunk again.
+        if self.own_shape.is_some() {
+            return det.det_short as f32;
+        }
         let long = frame.width().max(frame.height()).max(1) as f32;
         let det_scale = det.det_short as f32 / det.rect.short().max(1) as f32;
         let det_long = long * det_scale;
@@ -617,6 +659,34 @@ fn source_rect(x1: f32, y1: f32, x2: f32, y2: f32, (w, h): (u32, u32)) -> Option
         return None;
     }
     Some(Rect { x: left.round() as u32, y: top.round() as u32, w: rw as u32, h: rh as u32 })
+}
+
+/// The longest side read in one pass at the picture's own shape: about
+/// 50 MB of input. A 12-megapixel photo at half size is one pass.
+const OWN_SHAPE_SIDE: u32 = 2048;
+
+/// How far the parts of a large picture overlap: wider than any face the
+/// shrunk reading of the whole picture could miss (it finds a face from
+/// about a twenty-third of the long side), with room to spare.
+fn part_overlap(w: u32, h: u32) -> u32 {
+    (w.max(h) / 16).max(TILE_OVERLAP)
+}
+
+/// Equal parts, as few as cover the picture with `overlap` between
+/// neighbours, none over `side` on a side. One part when the picture fits.
+fn parts(w: u32, h: u32, side: u32, overlap: u32) -> Vec<Rect> {
+    let overlap = overlap.min(side / 2);
+    let along = |length: u32| -> (u32, Vec<u32>) {
+        if length <= side {
+            return (length, vec![0]);
+        }
+        let count = (length - overlap).div_ceil(side - overlap);
+        let part = (length + (count - 1) * overlap).div_ceil(count).min(side);
+        let starts = (0..count).map(|i| (u64::from(i) * u64::from(length - part) / u64::from(count - 1)) as u32).collect();
+        (part, starts)
+    };
+    let ((pw, xs), (ph, ys)) = (along(w), along(h));
+    ys.iter().flat_map(|y| xs.iter().map(move |x| Rect { x: *x, y: *y, w: pw, h: ph })).collect()
 }
 
 /// Overlapping squares that cover a picture larger than the network input.
@@ -777,6 +847,29 @@ mod tests {
         assert_eq!(bgr[[0, 2, 0, 0]], 10.0);
         let arc = to_tensor(&image, Layout::RgbArcFace);
         assert!((arc[[0, 0, 0, 0]] - (10.0 - 127.5) / 127.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_large_picture_is_read_in_equal_overlapping_parts() {
+        // A 12-megapixel photo at half size is one pass.
+        assert_eq!(parts(2016, 1512, OWN_SHAPE_SIDE, part_overlap(2016, 1512)).len(), 1);
+        for (w, h) in [(4032u32, 3024u32), (6325, 4743), (2049, 100), (9000, 2048), (2304, 1728)] {
+            let overlap = part_overlap(w, h);
+            let all = parts(w, h, OWN_SHAPE_SIDE, overlap);
+            assert!(all.len() > 1);
+            let xs: Vec<(u32, u32)> = all.iter().map(|r| (r.x, r.w)).collect();
+            let ys: Vec<(u32, u32)> = all.iter().map(|r| (r.y, r.h)).collect();
+            for (mut spans, length) in [(xs, w), (ys, h)] {
+                spans.sort_unstable();
+                spans.dedup();
+                // One shape, inside the picture, from edge to edge.
+                assert!(spans.iter().all(|(_, size)| *size == spans[0].1 && *size <= OWN_SHAPE_SIDE));
+                assert_eq!(spans[0].0, 0);
+                assert_eq!(spans.last().map(|(start, size)| start + size), Some(length));
+                // Neighbours share at least the overlap, so a face that wide is whole in one of them.
+                assert!(spans.windows(2).all(|pair| pair[0].0 + pair[0].1 >= pair[1].0 + overlap));
+            }
+        }
     }
 
     #[test]

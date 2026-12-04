@@ -108,6 +108,9 @@ pub fn resize_long_side_smooth(src: &RgbImage, long_side: u32) -> (RgbImage, Fra
 /// Fixed-point one: a pixel's weights add up to exactly this.
 const AREA_ONE: u32 = 1 << 12;
 
+/// The largest shrink the area average takes. A scan stays under 40.
+const MAX_AREA_RATIO: u32 = 64;
+
 /// Which source pixels one output pixel covers along one axis, and how much of each.
 struct Spans {
     first: Vec<u32>,
@@ -148,7 +151,10 @@ fn spans(src: u32, dst: u32) -> Spans {
 pub fn shrink_area(src: &RgbImage, nw: u32, nh: u32) -> RgbImage {
     let (w, h) = src.dimensions();
     let (nw, nh) = (nw.max(1), nh.max(1));
-    if w == 0 || h == 0 || nw > w || nh > h {
+    // Past this ratio the fixed-point weights of one output pixel no longer
+    // add up to one. No scan shrinks that far; the smooth filter is exact.
+    let far = w / nw > MAX_AREA_RATIO || h / nh > MAX_AREA_RATIO;
+    if w == 0 || h == 0 || nw > w || nh > h || far {
         return image::imageops::resize(src, nw, nh, image::imageops::FilterType::Triangle);
     }
     if (nw, nh) == (w, h) {
@@ -401,6 +407,15 @@ mod tests {
         let det = Rect { x: 0, y: 0, w: 120, h: 111 };
         let orig = map.to_original(det);
         assert!(orig.short() >= 112, "short side {} from {}x{}", orig.short(), orig.w, orig.h);
+    }
+
+    #[test]
+    fn a_very_large_shrink_stays_flat() {
+        // Past the ratio the integer weights hold, the smooth filter takes over.
+        let flat = RgbImage::from_pixel(1300, 200, Rgb([201, 7, 99]));
+        let small = shrink_area(&flat, 10, 2);
+        assert_eq!(small.dimensions(), (10, 2));
+        assert!(small.pixels().all(|p| p.0.iter().zip([201u8, 7, 99]).all(|(a, b)| a.abs_diff(b) <= 1)));
     }
 
     #[test]

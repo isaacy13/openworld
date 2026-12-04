@@ -1,7 +1,8 @@
 name: ci
 on:
   push:
-    branches: [main]
+    # Work branches too: a change is checked before anyone opens a pull request.
+    branches: [main, "claude/**"]
   pull_request:
   workflow_dispatch:
 

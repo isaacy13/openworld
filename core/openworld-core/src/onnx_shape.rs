@@ -143,7 +143,8 @@ fn sized_shape(shape: &[u8], size: Option<(u32, u32)>) -> Option<Vec<u8>> {
             return Some(Edit::Keep);
         }
         index += 1;
-        dim_value(dim).filter(|v| *v > 0)?;
+        // A fixed size: a negative one is written as a very large varint.
+        dim_value(dim).filter(|v| (1..=u64::from(u32::MAX)).contains(v))?;
         let mut new = Vec::new();
         match (index, size) {
             (1 | 2, _) => return Some(Edit::Keep),
@@ -195,7 +196,7 @@ pub fn with_input_size(model: &[u8], size: Option<(u32, u32)>) -> Option<Vec<u8>
         }
         Some(Edit::Keep)
     })?;
-    let mut pictures = 0usize;
+    let (mut pictures, mut shapes) = (0usize, 0usize);
     let new_graph = edit(&graph, &mut |number, body| match number {
         field::GRAPH_INPUT => {
             let name = find(body, field::VALUE_NAME).unwrap_or_default();
@@ -203,13 +204,18 @@ pub fn with_input_size(model: &[u8], size: Option<(u32, u32)>) -> Option<Vec<u8>
                 return Some(Edit::Keep);
             }
             pictures += 1;
-            value_with_shape(body, &mut |shape| sized_shape(shape, size).map(Edit::Replace)).map(Edit::Replace)
+            value_with_shape(body, &mut |shape| {
+                shapes += 1;
+                sized_shape(shape, size).map(Edit::Replace)
+            })
+            .map(Edit::Replace)
         }
         field::GRAPH_OUTPUT => value_with_shape(body, &mut |_| Some(Edit::Drop)).map(Edit::Replace),
         field::GRAPH_VALUE_INFO => Some(Edit::Drop),
         _ => Some(Edit::Keep),
     })?;
-    if pictures != 1 {
+    // One picture, and its shape was found and set.
+    if pictures != 1 || shapes != 1 {
         return None;
     }
     let mut graphs = 0usize;
@@ -326,6 +332,11 @@ mod tests {
         // Already free: the size is a name, not a number.
         let free = with_input_size(&model(&[value_info("x", &[1, 3, 640, 640])], &[]), None).unwrap();
         assert!(with_input_size(&free, Some((320, 320))).is_none());
+        // No shape at all, and a size that is not a size.
+        let shapeless = message(&[(field::VALUE_NAME, b"x"), (field::VALUE_TYPE, &message(&[(field::TYPE_TENSOR, &[0x08, 0x01])]))]);
+        assert!(with_input_size(&model(&[shapeless], &[]), None).is_none());
+        let negative = model(&[value_info("x", &[1, 3, u64::MAX, 640])], &[]);
+        assert!(with_input_size(&negative, None).is_none());
         assert!(with_input_size(b"\xff\xff\xff", None).is_none());
         assert!(with_input_size(&[], None).is_none());
     }

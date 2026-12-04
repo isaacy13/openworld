@@ -20,6 +20,15 @@ pub struct Planes<'a> {
     pub kps: [&'a [f32]; 3],
 }
 
+/// Whether every plane is as large as a picture of this size makes it.
+/// A short plane would be a part of the picture read as empty.
+pub fn fits(input_w: u32, input_h: u32, planes: &Planes<'_>) -> bool {
+    STRIDES.iter().enumerate().all(|(level, stride)| {
+        let cells = ((input_w / stride) * (input_h / stride)) as usize;
+        planes.cls[level].len() >= cells && planes.obj[level].len() >= cells && planes.bbox[level].len() >= cells * 4 && planes.kps[level].len() >= cells * 10
+    })
+}
+
 pub fn decode(input_w: u32, input_h: u32, planes: &Planes<'_>, threshold: f32) -> Vec<FaceBox> {
     let mut faces = Vec::new();
     for (level, stride) in STRIDES.iter().copied().enumerate() {
@@ -104,6 +113,20 @@ mod tests {
             kps: [&raw[9], &raw[10], &raw[11]],
         };
         decode(side, side, &planes, threshold)
+    }
+
+    #[test]
+    fn a_short_plane_does_not_fit_the_picture() {
+        let raw = planes_for(64);
+        let planes = |cut: usize| Planes {
+            cls: [&raw[0], &raw[1], &raw[2][cut..]],
+            obj: [&raw[3], &raw[4], &raw[5]],
+            bbox: [&raw[6], &raw[7], &raw[8]],
+            kps: [&raw[9], &raw[10], &raw[11]],
+        };
+        assert!(fits(64, 64, &planes(0)));
+        assert!(!fits(64, 64, &planes(1)));
+        assert!(!fits(128, 64, &planes(0)));
     }
 
     #[test]

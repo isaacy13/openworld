@@ -17,8 +17,7 @@
     {"names": ["Doc_Rivers", "Glenn_Rivers"], "why": "documented other name: Glenn 'Doc' Rivers"},
     {"names": ["Felipe_De_Borbon", "Prince_Felipe"], "why": "documented title: Felipe de Borbon, then Prince of Asturias"},
     {"names": ["Cristina_Fernandez", "Cristina_Kirchner"], "why": "documented other name: Cristina Fernandez de Kirchner"},
-    {"names": ["Talisa_Bratt", "Talisa_Soto"], "why": "documented married name"},
-    {"names": ["Bison_Dele", "Brian_Williams"], "why": "documented former name: Bison Dele was born Brian Williams"}
+    {"names": ["Talisa_Bratt", "Talisa_Soto"], "why": "documented married name"}
   ],
   "same_photograph": [
     {"drop": "Carlos_Beltran_0001", "same_as": "Raul_Ibanez_0001", "correlation": 1.00},
@@ -28,5 +27,5 @@
     {"drop": "Gabrielle_Rose_0001", "same_as": "Martha_Bowen_0002", "correlation": 0.89},
     {"drop": "Carlos_Ruckauf_0001", "same_as": "Eduardo_Duhalde_0014", "correlation": 0.85}
   ],
-  "left_in_on_purpose": "Recep_Tayyip_Erdogan_0004, Michael_Schumacher_0008, and Jeb_Bush_0012 each score high against many photos of one other person. No evidence beyond the faces was found here, so they count as different people. LFW's own errata page could settle them; it was not reachable when this file was written."
+  "left_in_on_purpose": "Recep_Tayyip_Erdogan_0004, Michael_Schumacher_0008, and Jeb_Bush_0012 each score high against many photos of one other person. No evidence beyond the faces was found here, so they count as different people. LFW's own errata page could settle them; it was not reachable when this file was written. Bison_Dele and Brian_Williams also stay apart: Bison Dele was born Brian Williams, but nothing beyond the face says which Brian Williams the second folder holds."
 }

@@ -154,7 +154,7 @@ CHANCE_SOURCE = "LFW all pairs, faces enlarged 2x"
 # across and laid in the middle of a gray frame of this size, so the scan
 # detects it on the frame shrunk by its own rule. The full compare rule is 112 px.
 FULL_COMPARE_PX = 112
-SMALL_FACE_SIZES = (48, 64, 80)
+SMALL_FACE_SIZES = (48, 64, 80, 96)
 SMALL_FACE_FRAME = (1280, 720)
 COMPARED = ("candidate", "below_cutoff", "too_brief")
 
@@ -669,7 +669,8 @@ def measure_small_faces(vectors, paths, chosen, found, embeddings, threshold, fl
         "what": "LFW photos shrunk until the face is this many pixels across, in a "
                 f"{SMALL_FACE_FRAME[0]}x{SMALL_FACE_FRAME[1]} frame, against every full-detail LFW photo of the main measurement.",
         "rule": f"A size holds when its own cutoff at a false match rate of {CUTOFF_FMR:g} is not above the manifest threshold, "
-                "and every larger size measured holds too. The manifest asks for a size; the scan compares faces no smaller than the size that holds.",
+                "it was measured on enough pairs to see that rate, and every larger size measured holds too. "
+                "The cutoff of a size is one number with no interval. The manifest asks for a size; the scan compares faces no smaller than the size that holds.",
         "manifest_compare_face_px": floor,
         "sizes": {},
     }
@@ -688,7 +689,9 @@ def measure_small_faces(vectors, paths, chosen, found, embeddings, threshold, fl
             entry.update(cross_statistics(probes, probe_photo, embeddings, gallery_photo, person_of, threshold))
             entry["miss_one_pair_per_person"] = first_pair_misses(probes, probe_photo, embeddings, gallery_photo, person_of, threshold)
             cutoff = entry["measured_cutoff"]
-            entry["holds"] = cutoff is not None and cutoff <= threshold + 1e-9
+            # Too few pairs to see one false match in a million is not a measurement of it.
+            enough = entry["impostor_pairs"] * CUTOFF_FMR >= 1
+            entry["holds"] = enough and cutoff is not None and cutoff <= threshold + 1e-9
         else:
             entry["holds"] = False
         holds[size] = entry["holds"]
@@ -1563,6 +1566,9 @@ def sample_rates(curve, published):
     here, pub = curve.get("small_faces"), published.get("small_faces")
     if here and pub:
         for size, entry in here["sizes"].items():
+            # A size added since the published run has nothing to be checked against yet.
+            if size not in pub["sizes"]:
+                continue
             for kind in ("compared", "false_match", "miss_one_pair_per_person"):
                 if kind in entry:
                     add(f"faces at {size} px {kind}", entry[kind], pub["sizes"].get(size, {}).get(kind))
