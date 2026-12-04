@@ -75,12 +75,14 @@ SOURCES = {
         "https://ndownloader.figshare.com/files/5976018",
         "https://figshare.com/ndownloader/files/5976018",
         "https://api.figshare.com/v2/file/download/5976018",
+        "https://huggingface.co/datasets/DerrickUnleashed/LFW/resolve/main/lfw.tgz",
     ),
     "pairs.txt": (
         "https://ndownloader.figshare.com/files/5976006",
         "https://figshare.com/ndownloader/files/5976006",
         "https://api.figshare.com/v2/file/download/5976006",
         "https://raw.githubusercontent.com/davidsandberg/facenet/096ed770f163957c1e56efa7feeb194773920f6e/data/pairs.txt",
+        "https://huggingface.co/datasets/DerrickUnleashed/LFW/resolve/main/pairs.txt",
     ),
     "WIDER_val.zip": ("https://huggingface.co/datasets/CUHK-CSE/wider_face/resolve/main/data/WIDER_val.zip",),
     "wider_face_split.zip": ("https://huggingface.co/datasets/CUHK-CSE/wider_face/resolve/main/data/wider_face_split.zip",),
@@ -148,6 +150,12 @@ BOOTSTRAP_REPLICATES = 1000
 BOOTSTRAP_SEED = 20261019
 ENLARGE = 2
 CHANCE_SOURCE = "LFW all pairs, faces enlarged 2x"
+# Small faces: each LFW photo is shrunk until its face is this many pixels
+# across and laid in the middle of a gray frame of this size, so the scan
+# detects it on the frame shrunk by its own rule. The full compare rule is 112 px.
+FULL_COMPARE_PX = 112
+SMALL_FACE_SIZES = (48, 64, 80)
+SMALL_FACE_FRAME = (1280, 720)
 COMPARED = ("candidate", "below_cutoff", "too_brief")
 
 # Clips: 30 frames a second, a gray screen, then the face for one second while
@@ -313,15 +321,18 @@ class Vectors:
         self.providers = set()
         cache.mkdir(parents=True, exist_ok=True)
 
-    def rows(self, paths, enlarge=1):
-        tag = hashlib.sha256(("\n".join(map(str, paths)) + f"|{enlarge}|" + self.key).encode()).hexdigest()[:16]
+    def rows(self, paths, enlarge=1, factors=None, canvas=None):
+        """`factors` gives a photo its own resize factor; `canvas` lays each photo in a gray frame."""
+        entries = [f"{p}\t{factors[str(p)]:.6f}" if factors else str(p) for p in paths]
+        shape = f"|{enlarge}|" + (f"{canvas[0]}x{canvas[1]}|" if canvas else "")
+        tag = hashlib.sha256(("\n".join(entries) + shape + self.key).encode()).hexdigest()[:16]
         cached = self.cache / f"vectors-{tag}.jsonl"
         if cached.is_file():
             lines = cached.read_text().splitlines()
         else:
-            shards = [paths[i :: self.jobs] for i in range(self.jobs)]
+            shards = [entries[i :: self.jobs] for i in range(self.jobs)]
             with ThreadPoolExecutor(self.jobs) as pool:
-                lines = [line for part in pool.map(lambda s: self.run(s, enlarge), shards) for line in part]
+                lines = [line for part in pool.map(lambda s: self.run(s, enlarge, canvas), shards) for line in part]
             cached.write_text("\n".join(lines) + "\n")
         rows = {row["path"]: row for row in map(json.loads, lines)}
         self.providers.update(row["provider"] for row in rows.values() if "provider" in row)
@@ -330,7 +341,7 @@ class Vectors:
             raise SystemExit(f"openworld-eval returned no row for {len(missing)} photos, e.g. {missing[0]}")
         return rows
 
-    def run(self, shard, enlarge):
+    def run(self, shard, enlarge, canvas=None):
         if not shard:
             return []
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as handle:
@@ -338,7 +349,8 @@ class Vectors:
         try:
             done = subprocess.run(
                 [self.eval_bin, "vectors", "--bundles", self.bundles, "--bundle", self.bundle,
-                 "--list", handle.name, "--enlarge", str(enlarge)],
+                 "--list", handle.name, "--enlarge", str(enlarge),
+                 *(["--canvas", f"{canvas[0]}x{canvas[1]}"] if canvas else [])],
                 capture_output=True, text=True,
             )
         finally:
@@ -557,7 +569,111 @@ def lfw_statistics(embeddings, names, threshold, extra_thresholds=(), replicates
     return section, cutoff
 
 
-def measure_lfw(args, vectors, data, threshold, extra_thresholds=()):
+def cross_statistics(probes, probe_photo, gallery, gallery_photo, people, threshold, block=1024):
+    """Every small probe against every full-size photo of the gallery, except its own photo.
+
+    `probe_photo` and `gallery_photo` number the photos; `people[photo]` is the
+    person. Returns the false match and miss entries at `threshold`, and the
+    lowest cutoff whose false match rate is at or under CUTOFF_FMR."""
+    probe_photo, gallery_photo, people = (np.asarray(x, dtype=np.int64) for x in (probe_photo, gallery_photo, people))
+    floor = np.float32(max(-1.0, threshold - 0.2))
+    tail, false_matches, impostors, misses, genuine = [], 0, 0, 0, 0
+    for start in range(0, len(probes), block):
+        part = probes[start : start + block] @ gallery.T
+        photos = probe_photo[start : start + block, None]
+        same = people[photos] == people[gallery_photo][None, :]
+        mine = same & (photos != gallery_photo[None, :])
+        other = part[~same]
+        impostors += other.size
+        false_matches += stats.count_at_or_above(other, threshold)
+        tail.append(other[other >= floor])
+        genuine += int(mine.sum())
+        misses += stats.count_below(part[mine], threshold)
+    tail = np.sort(np.concatenate(tail) if tail else np.zeros(0, dtype=np.float32))[::-1]
+    return {
+        "impostor_pairs": impostors,
+        "genuine_pairs": genuine,
+        "false_match": rate(false_matches, impostors),
+        "false_non_match": rate(misses, genuine),
+        "measured_cutoff": stats.cutoff_from_tail(tail, impostors, CUTOFF_FMR),
+    }
+
+
+def first_pair_misses(probes, probe_photo, gallery, gallery_photo, people, threshold):
+    """One small photo against one poster: each person's first small photo and their next full-size photo."""
+    row = {int(photo): i for i, photo in enumerate(gallery_photo)}
+    seen, misses, trials = set(), 0, 0
+    for i, photo in enumerate(probe_photo):
+        person = int(people[photo])
+        if person in seen:
+            continue
+        other = next((row[q] for q in sorted(row) if q != photo and people[q] == person), None)
+        if other is None:
+            continue
+        seen.add(person)
+        trials += 1
+        misses += bool(np.float32(probes[i] @ gallery[other]) < np.float32(threshold))
+    return rate(misses, trials)
+
+
+def smallest_holding(sizes, floor):
+    """The smallest measured size at or above `floor` from which every larger measured size holds too."""
+    holding = None
+    for size, holds in sorted(sizes.items(), reverse=True):
+        if not holds:
+            break
+        if size >= floor:
+            holding = size
+    return holding
+
+
+def measure_small_faces(vectors, paths, chosen, found, embeddings, threshold, floor):
+    """The compare size. A face under 112 px is compared only as far down as this holds.
+
+    Each photo's face is found at full detail, then the photo is shrunk until that
+    face is the size under test and scanned in a frame, as a face in the
+    background of a phone video would be. The small face is compared with every
+    full-detail photo: a poster photo is large, the face in the file is not."""
+    people = {name: i for i, name in enumerate(sorted({Path(p).parent.name for p in paths}))}
+    number = {p: i for i, p in enumerate(paths)}
+    person_of = np.array([people[Path(p).parent.name] for p in paths])
+    gallery_photo = np.array([number[p] for p in found])
+    native = {p: min(chosen[p]["rect"][2:]) / ENLARGE for p in found}
+    section = {
+        "what": "LFW photos shrunk until the face is this many pixels across, in a "
+                f"{SMALL_FACE_FRAME[0]}x{SMALL_FACE_FRAME[1]} frame, against every full-detail LFW photo of the main measurement.",
+        "rule": f"A size holds when its own cutoff at a false match rate of {CUTOFF_FMR:g} is not above the manifest threshold, "
+                "and every larger size measured holds too. The manifest asks for a size; the scan compares faces no smaller than the size that holds.",
+        "manifest_compare_face_px": floor,
+        "sizes": {},
+    }
+    holds = {}
+    for size in sorted(s for s in {*SMALL_FACE_SIZES, floor} if floor <= s < FULL_COMPARE_PX):
+        # Only shrinking is measured: an enlarged small face holds no more detail.
+        usable = [p for p in found if native[p] >= size]
+        rows = vectors.rows(usable, factors={p: size / native[p] for p in usable}, canvas=SMALL_FACE_FRAME)
+        faces = {p: center_face(rows[p]) for p in usable}
+        compared = [p for p in usable if is_compared(faces[p])]
+        entry = {"photos": len(usable), "compared": rate(len(compared), len(usable)),
+                 "center_face": dict(sorted(Counter(outcome(faces[p]) for p in usable).items()))}
+        if len(compared) >= 2:
+            probes = np.array([faces[p]["embedding"] for p in compared], dtype=np.float32)
+            probe_photo = np.array([number[p] for p in compared])
+            entry.update(cross_statistics(probes, probe_photo, embeddings, gallery_photo, person_of, threshold))
+            entry["miss_one_pair_per_person"] = first_pair_misses(probes, probe_photo, embeddings, gallery_photo, person_of, threshold)
+            cutoff = entry["measured_cutoff"]
+            entry["holds"] = cutoff is not None and cutoff <= threshold + 1e-9
+        else:
+            entry["holds"] = False
+        holds[size] = entry["holds"]
+        section["sizes"][str(size)] = entry
+    holding = smallest_holding(holds, floor)
+    if holding is not None:
+        section["compare_face_px"] = holding
+    return section
+
+
+def measure_lfw(args, vectors, data, threshold, extra_thresholds=(), compare_face_px=FULL_COMPARE_PX):
     images = lfw_images(data, args.people)
     paths = [str(p) for _, p in images]
     big = vectors.rows(paths, enlarge=ENLARGE)
@@ -596,7 +712,10 @@ def measure_lfw(args, vectors, data, threshold, extra_thresholds=()):
         section["ten_fold"] = {"pairs": len(scores), "pairs_without_a_compared_face": missing,
                                "accuracy_mean": round(mean, 4), "accuracy_std": round(std, 4)}
     quality = {"lfw_enlarged_2x": gate_summary(big, paths), "lfw_native_size": gate_summary(native, paths)}
-    return section, quality, cutoff, (embeddings, names)
+    small = None
+    if compare_face_px < FULL_COMPARE_PX:
+        small = measure_small_faces(vectors, paths, chosen, found, embeddings, threshold, compare_face_px)
+    return section, quality, cutoff, (embeddings, names), small
 
 
 # FBI poster photos.
@@ -1197,8 +1316,9 @@ def iou(a, b):
 
 
 WIDER_BANDS = {
-    "faces_112px_and_up": "Labeled short side at least 112 px on the original image: the size a face is compared at.",
-    "faces_64_to_112px": "Labeled short side 64 to 111 px on the original image: seen, but under the compare size.",
+    "faces_112px_and_up": "Labeled short side at least 112 px on the original image.",
+    "faces_64_to_112px": "Labeled short side 64 to 111 px on the original image.",
+    "faces_48_to_64px": "Labeled short side 48 to 63 px on the original image.",
     "faces_64px_and_up_on_the_detection_image": "Labeled short side at least 64 px after the scan's resize for the detector.",
 }
 
@@ -1230,6 +1350,8 @@ def wider_statistics(truth, rows):
                     gates[outcome(best)] += 1
             elif short >= 64:
                 bands.append("faces_64_to_112px")
+            elif short >= 48:
+                bands.append("faces_48_to_64px")
             if short * scale >= 64:
                 bands.append("faces_64px_and_up_on_the_detection_image")
             for band in bands:
@@ -1291,7 +1413,7 @@ def hardware(args, vector_providers, scan_providers):
 NOT = [
     "LFW, CALFW, and CPLFW are celebrity press photos. They are not mugshots, not FBI posters, not CCTV, and not the phone photos a scan reads. NIST FRTE numbers are not this curve.",
     "LFW has no demographic labels, so there is no subgroup analysis here: false match and miss rates by age, sex, or skin tone are not measured. Face recognition error rates are known to differ across groups.",
-    "LFW faces are about 94 px and are enlarged 2x. This measures faces near the 112 px compare size, not larger or sharper ones, and not tiny or blurred ones (the gates refuse those).",
+    "LFW faces are about 94 px and are enlarged 2x for the main measurement. The small-face measurement shrinks clean press photos: it has their sharpness and light, not the blur, noise, and compression of a small face in real footage, where misses are higher.",
     "Identities overlap across LFW, CALFW, and CPLFW, and the embedder may have been trained on similar celebrity photos. The held-out sets test other photos and conditions, not other people.",
     "The clips are built from stills: a face drifting and growing on a gray screen, H.264 at CRF 23. They are not real footage with motion blur, lighting changes, or crowds.",
     "A video template averages up to five frames. Its false match rate is checked only on the stranger clips here; the per-comparison rate is the single-photo LFW rate.",
@@ -1401,9 +1523,15 @@ def sample_rates(curve, published):
             if coverage != "what":
                 pub = published["scans"]["phone_files"].get(name, {}).get(coverage)
                 add(f"{name}, {coverage}", entry["found"], pub and pub["found"])
+    here, pub = curve.get("small_faces"), published.get("small_faces")
+    if here and pub:
+        for size, entry in here["sizes"].items():
+            for kind in ("compared", "false_match", "miss_one_pair_per_person"):
+                if kind in entry:
+                    add(f"faces at {size} px {kind}", entry[kind], pub["sizes"].get(size, {}).get(kind))
     for band in WIDER_BANDS:
         for g in ("all", "not_occluded", "occluded"):
-            add(f"WIDER {band} {g}", curve["wider_face_val"][band][g], published["wider_face_val"][band][g])
+            add(f"WIDER {band} {g}", curve["wider_face_val"][band][g], published["wider_face_val"].get(band, {}).get(g))
     return out
 
 
@@ -1477,6 +1605,10 @@ def full_run_rules(curve):
         failures.append("the LFW cutoff could not be measured")
     elif curve["threshold"] < cutoff - 1e-9:
         failures.append(f"the manifest threshold {curve['threshold']} is under the measured cutoff {cutoff} (FMR {CUTOFF_FMR:g})")
+    small = curve.get("small_faces")
+    if small and small.get("compare_face_px") != small["manifest_compare_face_px"]:
+        failures.append(f"the manifest compares faces from {small['manifest_compare_face_px']} px, but the threshold holds only from "
+                        f"{small.get('compare_face_px', FULL_COMPARE_PX)} px. Raise compare_face_px in the manifest.")
     return failures
 
 
@@ -1520,7 +1652,7 @@ def check(curve, published, notes=None):
     return failures
 
 
-def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality, hardware_info, poster_domain=None):
+def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality, hardware_info, poster_domain=None, small_faces=None):
     """The curve file. `sample` names the sample sizes, or is None for a full run.
 
     `real_posters_allowed` and the picker line come from the poster-photo gate."""
@@ -1551,6 +1683,8 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
             "per_scan": stats.chance_rows(fm["rate"] or 0.0, upper),
         },
         "lfw": lfw,
+        # The library reads `small_faces.compare_face_px`. Without it, 112 px.
+        **({"small_faces": small_faces} if small_faces else {}),
         "held_out_pairs": held_out,
         "scans": scans,
         "wider_face_val": wider,
@@ -1594,7 +1728,7 @@ def main():
     # A sample is also measured at the published operating points, to compare like with like.
     extra = [op["threshold"] for op in published["lfw"]["operating_points"] if op.get("threshold") is not None] if published else []
     vectors = Vectors(args.eval_bin, args.bundles, args.bundle, data / "cache", args.jobs)
-    lfw, quality, cutoff, public = measure_lfw(args, vectors, data, threshold, extra)
+    lfw, quality, cutoff, public, small = measure_lfw(args, vectors, data, threshold, extra, int(manifest.get("compare_face_px", FULL_COMPARE_PX)))
     print(f"LFW cutoff at FMR {CUTOFF_FMR:g}: {cutoff}; manifest {threshold}", file=sys.stderr)
     poster_domain = measure_posters(args, vectors, data, threshold, public)
     del public
@@ -1607,7 +1741,7 @@ def main():
               "video_people": args.video_people, "variant_people": args.variant_people,
               "posters": args.posters} if args.people is not None else None
     curve = build_curve(args.bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality,
-                        hardware(args, vectors.providers, scan_providers), poster_domain)
+                        hardware(args, vectors.providers, scan_providers), poster_domain, small)
     gate = curve["poster_domain"]["gate"]
     print(f"real posters {'allowed' if gate['allowed'] else 'off'}: " + ("; ".join(gate["failures"]) or "the poster-photo check passed"),
           file=sys.stderr)

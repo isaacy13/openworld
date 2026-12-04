@@ -5,7 +5,8 @@ Start at [handoff.md](handoff.md), the agent entry brief, then [decisions.md](de
 | Spec | One line |
 | --- | --- |
 | [handoff.md](handoff.md) | v0 goal, what not to build, the local cascade, bundles, screens, and build order. |
-| [decisions.md](decisions.md) | The 2026-10-19 corrections: cutoff from base rates, real Fast weights, automatic detection size, plates out, fail-closed rules in code. Wins over older specs. |
+| [decisions.md](decisions.md) | The 2026-10-19 corrections: cutoff from base rates, real Fast weights, automatic detection size, plates out, fail-closed rules in code. Wins over older specs. §11 (2026-12-04): the measured compare size. |
+| [first-principles.md](first-principles.md) | The 2026-12-04 review: which limits were measured to be real, which were assumptions, what was tried and dropped, what stays out. |
 | [ux.md](ux.md) | The three screens, the visual language, and behavior on every platform. |
 | [api.md](api.md) | The library API the shells call. |
 | [threat-model.md](threat-model.md) | Assets, adversaries, trust boundaries, and mitigations. |

@@ -285,6 +285,6 @@
     <string name="core_why_confidence">El detector no estaba seguro de que esto sea un rostro.</string>
     <string name="core_why_exposure">El rostro está demasiado oscuro o demasiado claro.</string>
     <string name="core_why_pose">El rostro está girado demasiado respecto a la cámara.</string>
-    <string name="core_why_small">El rostro mide menos de 112 píxeles de ancho en el archivo original.</string>
+    <string name="core_why_small">El rostro es demasiado pequeño en el archivo para compararlo.</string>
     <string name="core_why_unaligned">No se pudieron encontrar los ojos, la nariz y la boca.</string>
 </resources>

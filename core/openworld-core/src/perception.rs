@@ -7,7 +7,7 @@
 //! not know which it has: gates, tracks, templates, and cards are the same.
 
 use crate::geom::Rect;
-use crate::quality::{self, Measured, Reject, FACE_COMPARE_PX};
+use crate::quality::{self, Measured, Reject};
 use image::RgbImage;
 
 pub const PERCEPTION_ONNX: &str = "onnx";
@@ -29,6 +29,18 @@ pub struct Detection {
 pub enum Aligned {
     /// The 112 px crop aligned to the ArcFace template.
     Face(RgbImage),
+    /// The pixels around a face, kept until the face is embedded. A track
+    /// holds a few of these; the landmarks are read again and the crop is
+    /// warped only for the frames that are still kept when the face leaves.
+    Patch {
+        /// Twice the face box, shrunk so the face is at most 224 px across.
+        pixels: RgbImage,
+        /// The face box and its five points, in `pixels`.
+        rect: Rect,
+        points: [(f32, f32); 5],
+        /// The detector saw this face smaller than the crop: read its points again.
+        reread: bool,
+    },
     /// A demo marker, read from the pixels.
     Marker { id: u16, rect: Rect, frame: u64 },
 }
@@ -54,9 +66,14 @@ pub trait Perception {
     /// Embedding length.
     fn dim(&self) -> usize;
     fn detect(&mut self, frame: &RgbImage, det_long: u32) -> Result<Vec<Detection>, String>;
-    /// The hard quality gates.
-    fn assess(&self, frame: &RgbImage, det: &Detection) -> Result<Measured, Reject> {
-        quality::assess(frame, det.rect, det.score, self.compare_score(), det.landmarks.as_ref())
+    /// The smallest face, in original-frame pixels, this perception compares.
+    /// The networks use the size their bundle's curve was measured down to.
+    fn compare_px(&self, bundle_px: u32) -> u32 {
+        bundle_px
+    }
+    /// The hard quality gates. `compare_px` is the smallest face compared.
+    fn assess(&self, frame: &RgbImage, det: &Detection, compare_px: u32) -> Result<Measured, Reject> {
+        quality::assess(frame, det.rect, det.score, self.compare_score(), det.landmarks.as_ref(), compare_px)
     }
     /// `None` when the face cannot be aligned. It is then not compared.
     fn align(&mut self, frame: &RgbImage, det: &Detection, index: u64) -> Result<Option<Aligned>, String>;
@@ -70,14 +87,21 @@ pub trait Perception {
     fn time(&mut self, det_long: u32) -> Option<Timing>;
 }
 
-/// The detection size: the long side at which a face 112 px across in the
-/// original reaches the detector at `min_face_px`, never above the original
-/// and never below 640 px (or the original, when it is smaller).
-pub fn auto_long_side(original_long: u32, min_face_px: u32) -> u32 {
+/// The detection size: the original divided by a whole number, the largest
+/// at which a face `compare_px` across in the original still reaches the
+/// detector at `min_face_px` or more. Never below 640 px (or the original,
+/// when it is smaller). A whole number, because then each detection pixel is
+/// the plain average of a block of the frame, which is exact and cheap.
+pub fn auto_long_side(original_long: u32, min_face_px: u32, compare_px: u32) -> u32 {
     let original_long = original_long.max(1);
-    let wanted = (u64::from(original_long) * u64::from(min_face_px)).div_ceil(u64::from(FACE_COMPARE_PX));
-    let rounded = wanted.div_ceil(32) * 32;
-    (rounded as u32).max(640).min(original_long)
+    let by_face = (compare_px / min_face_px.max(1)).max(1);
+    let by_floor = (original_long / 640).max(1);
+    original_long.div_ceil(by_face.min(by_floor))
+}
+
+/// The detection size for a frame, for this perception and this bundle's compare size.
+pub fn detection_long_side(perception: &dyn Perception, original_long: u32, bundle_compare_px: u32) -> u32 {
+    auto_long_side(original_long, perception.min_face_px(), perception.compare_px(bundle_compare_px))
 }
 
 /// A vector the cutoff can be applied to: the right length, finite, unit length.
@@ -112,17 +136,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_112_px_face_reaches_the_detector_at_its_minimum() {
-        // 4K: 3840 * 28 / 112 = 960.
-        assert_eq!(auto_long_side(3840, 28), 960);
-        // 12 megapixels.
-        assert_eq!(auto_long_side(4032, 28), 1024);
-        // 1080p would be 480, which is under the 640 floor.
-        assert_eq!(auto_long_side(1920, 28), 640);
+    fn the_smallest_compared_face_reaches_the_detector_at_its_minimum() {
+        // A 48 px face reaches a detector that finds 24 px faces when the frame is halved.
+        assert_eq!(auto_long_side(3840, 24, 48), 1920);
+        assert_eq!(auto_long_side(1920, 24, 48), 960);
+        // 12 megapixels, and an odd width: the last column is a narrower block.
+        assert_eq!(auto_long_side(4032, 24, 48), 2016);
+        assert_eq!(auto_long_side(1921, 24, 48), 961);
+        // 720p halved is exactly the 640 floor. 1000 px halved would be under it.
+        assert_eq!(auto_long_side(1280, 24, 48), 640);
+        assert_eq!(auto_long_side(1000, 24, 48), 1000);
+        // A bundle that compares from 112 px divides further: 4K by four, 1080p by three (the floor).
+        assert_eq!(auto_long_side(3840, 28, 112), 960);
+        assert_eq!(auto_long_side(1920, 28, 112), 640);
         // A small file is read at its own size, never enlarged.
-        assert_eq!(auto_long_side(500, 28), 500);
-        assert_eq!(auto_long_side(4000, 112), 4000);
-        assert_eq!(auto_long_side(0, 28), 1);
+        assert_eq!(auto_long_side(500, 28, 112), 500);
+        assert_eq!(auto_long_side(4000, 112, 112), 4000);
+        assert_eq!(auto_long_side(0, 28, 112), 1);
     }
 
     #[test]
@@ -155,12 +185,13 @@ pub struct FaceVector {
 
 /// The faces on one still, through the same detection size, gates, alignment,
 /// and embedder a scan uses.
-pub fn face_vectors(perception: &mut dyn Perception, frame: &RgbImage) -> Result<Vec<FaceVector>, String> {
-    let det_long = auto_long_side(frame.width().max(frame.height()), perception.min_face_px());
+pub fn face_vectors(perception: &mut dyn Perception, frame: &RgbImage, bundle_compare_px: u32) -> Result<Vec<FaceVector>, String> {
+    let compare_px = perception.compare_px(bundle_compare_px);
+    let det_long = detection_long_side(perception, frame.width().max(frame.height()), bundle_compare_px);
     let mut out = Vec::new();
     for det in perception.detect(frame, det_long)? {
         let mut face = FaceVector { rect: det.rect, det_short: det.det_short, score: det.score, reject: None, embedding: None };
-        match perception.assess(frame, &det) {
+        match perception.assess(frame, &det, compare_px) {
             Err(reject) => face.reject = Some(reject.copy().0.into()),
             Ok(_) => match perception.align(frame, &det, 0)? {
                 None => face.reject = Some(Reject::Unaligned.copy().0.into()),

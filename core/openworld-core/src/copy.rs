@@ -58,7 +58,7 @@ pub const SCAN_KILLED: Copy = ("scan_killed", "The system closed OpenWorld befor
 pub const RESULT_UNWRITTEN: Copy = ("result_unwritten", "The result could not be written.");
 
 // Why a face was not compared.
-pub const WHY_SMALL: Copy = ("why_small", "The face is under 112 pixels across in the original file.");
+pub const WHY_SMALL: Copy = ("why_small", "The face is too small in the file to compare.");
 pub const WHY_UNALIGNED: Copy = ("why_unaligned", "The eyes, nose, and mouth could not be found.");
 pub const WHY_CONFIDENCE: Copy = ("why_confidence", "The detector was not sure this is a face.");
 pub const WHY_POSE: Copy = ("why_pose", "The face is turned too far from the camera.");
@@ -255,15 +255,15 @@ pub fn frames_note(analyzed: u64, decoded: u64) -> Option<Line> {
     })
 }
 
-/// The detection size this scan used, chosen so a face 112 px across in the original is found.
-pub fn detection_line(long_side: u32, original_long: u32) -> Line {
-    let args = [("long_side", long_side.into()), ("original", original_long.into())];
+/// The detection size this scan used, chosen so the smallest face that is compared is found.
+pub fn detection_line(long_side: u32, original_long: u32, face_px: u32) -> Line {
+    let args = [("long_side", long_side.into()), ("original", original_long.into()), ("face", face_px.into())];
     if long_side >= original_long {
         Line::with("detect_full", "Faces were looked for at full resolution.".into(), &args)
     } else {
         Line::with(
             "detect_scaled",
-            format!("Faces were looked for at {long_side} px, sized so a face 112 px across in the file is found."),
+            format!("Faces were looked for at {long_side} px, sized so a face {face_px} px across in the file is found."),
             &args,
         )
     }

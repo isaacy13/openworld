@@ -7,6 +7,11 @@
 //! through the library's own decode, detection size, gates, alignment, and
 //! embedder (`perception::face_vectors`), on the CPU.
 //!
+//! A line of the list may end with a tab and a factor of its own. With
+//! `--canvas WxH` the resized picture is laid in the middle of a gray frame of
+//! that size, so a small face is detected the way a scan of a frame that big
+//! would detect it: on the frame shrunk by the scan's own rule.
+//!
 //! `pack` turns a list of photos into a network poster pack bound to the
 //! bundle's embedder. The shipping `openworld` command has no way to do that,
 //! so a person cannot enroll a stranger's photo with it.
@@ -15,7 +20,9 @@ use image::RgbImage;
 use openworld_core::bundle::{load_bundles, Bundle};
 use openworld_core::decode::for_each_frame;
 use openworld_core::onnx_exec::{self, FaceModels};
-use openworld_core::perception::{auto_long_side, face_vectors, FaceVector, Perception};
+use openworld_core::geom::shrink_area;
+use openworld_core::quality::FACE_COMPARE_PX;
+use openworld_core::perception::{detection_long_side, face_vectors, FaceVector, Perception};
 use openworld_core::posters::{write_network_pack, Poster, PosterClass};
 use serde_json::json;
 use std::io::{BufRead, Write};
@@ -27,7 +34,7 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("vectors") => vectors(&args[1..]),
         Some("pack") => pack(&args[1..]),
-        _ => Err("usage: openworld-eval vectors|pack --bundles DIR --bundle ID --list FILE [--enlarge F] ...".into()),
+        _ => Err("usage: openworld-eval vectors|pack --bundles DIR --bundle ID --list FILE [--enlarge F] [--canvas WxH] ...".into()),
     };
     if let Err(message) = result {
         eprintln!("{message}");
@@ -71,15 +78,39 @@ fn first_frame(path: &Path) -> Option<RgbImage> {
     first
 }
 
-/// LFW faces are about 94 px. Enlarging the picture lets a face pass the
-/// 112 px compare rule; the embedder still reads the same 112 px aligned crop.
-fn enlarged(frame: RgbImage, factor: f32) -> RgbImage {
+/// LFW faces are about 94 px. Enlarging the picture shows the embedder at its
+/// best; shrinking it shows what a small face in a real frame gives.
+fn resized(frame: RgbImage, factor: f32) -> RgbImage {
     if factor == 1.0 {
         return frame;
     }
     let w = (frame.width() as f32 * factor).round().max(1.0) as u32;
     let h = (frame.height() as f32 * factor).round().max(1.0) as u32;
+    if factor < 1.0 {
+        return shrink_area(&frame, w, h);
+    }
     image::imageops::resize(&frame, w, h, image::imageops::FilterType::CatmullRom)
+}
+
+fn canvas_size(args: &[String]) -> Result<Option<(u32, u32)>, String> {
+    let Some(text) = flag(args, "--canvas") else { return Ok(None) };
+    let size = text.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)));
+    match size {
+        Some((w, h)) if (1..=8192).contains(&w) && (1..=8192).contains(&h) => Ok(Some((w, h))),
+        _ => Err("--canvas is WIDTHxHEIGHT".into()),
+    }
+}
+
+/// The picture in the middle of a gray frame. Returns the frame and where the picture went.
+fn on_canvas(picture: RgbImage, canvas: Option<(u32, u32)>) -> (RgbImage, (u32, u32)) {
+    let Some((w, h)) = canvas else { return (picture, (0, 0)) };
+    if picture.width() > w || picture.height() > h {
+        return (picture, (0, 0));
+    }
+    let mut frame = RgbImage::from_pixel(w, h, image::Rgb([118, 118, 118]));
+    let at = ((w - picture.width()) / 2, (h - picture.height()) / 2);
+    image::imageops::replace(&mut frame, &picture, at.0 as i64, at.1 as i64);
+    (frame, at)
 }
 
 /// `reject` is the quality-gate code (`why_small`, `why_pose`, ...) or null when compared.
@@ -96,26 +127,37 @@ fn face_json(face: &FaceVector) -> serde_json::Value {
 fn vectors(args: &[String]) -> Result<(), String> {
     let bundle = bundle(args)?;
     let factor = enlarge_factor(args)?;
+    let canvas = canvas_size(args)?;
+    // The size the manifest asks for, not the size the published curve allows:
+    // this is the tool that measures whether it holds.
+    let compare_px = bundle.compare_face_px;
     let list = flag(args, "--list").ok_or("--list is required")?;
     let mut models = models(&bundle)?;
     let reader = std::io::BufReader::new(std::fs::File::open(list).map_err(|e| e.to_string())?);
     let stdout = std::io::stdout();
     let mut out = stdout.lock();
     for line in reader.lines() {
-        let path = PathBuf::from(line.map_err(|e| e.to_string())?.trim());
-        if path.as_os_str().is_empty() {
+        let line = line.map_err(|e| e.to_string())?;
+        let (name, own) = match line.trim().split_once('\t') {
+            Some((name, factor)) => (name, Some(factor.parse::<f32>().map_err(|_| format!("bad factor: {line}"))?)),
+            None => (line.trim(), None),
+        };
+        if name.is_empty() {
             continue;
         }
+        let path = PathBuf::from(name);
         let row = match first_frame(&path) {
             None => json!({"path": path, "error": "decode"}),
-            Some(frame) => {
-                let frame = enlarged(frame, factor);
-                let det_long = auto_long_side(frame.width().max(frame.height()), models.min_face_px());
-                let faces = face_vectors(&mut models, &frame)?;
+            Some(picture) => {
+                let (frame, at) = on_canvas(resized(picture, own.unwrap_or(factor)), canvas);
+                let det_long = detection_long_side(&models, frame.width().max(frame.height()), compare_px);
+                let faces = face_vectors(&mut models, &frame, compare_px)?;
                 json!({
                     "path": path,
                     "width": frame.width(),
                     "height": frame.height(),
+                    "picture_at": [at.0, at.1],
+                    "compare_face_px": compare_px,
                     "detection_long_side": det_long,
                     "provider": models.provider(),
                     "faces": faces.iter().map(face_json).collect::<Vec<_>>(),
@@ -168,8 +210,9 @@ fn pack(args: &[String]) -> Result<(), String> {
             left_out.push(json!({"id": id, "reason": "decode"}));
             continue;
         };
-        let frame = enlarged(frame, factor);
-        let faces = face_vectors(&mut models, &frame)?;
+        let frame = resized(frame, factor);
+        // A poster photo keeps the full rule, as the update does.
+        let faces = face_vectors(&mut models, &frame, FACE_COMPARE_PX)?;
         let face = center_face(faces, &frame);
         let Some(embedding) = face.as_ref().and_then(|f| f.embedding.clone()) else {
             let reason = face.and_then(|f| f.reject).unwrap_or_else(|| "no_face".into());

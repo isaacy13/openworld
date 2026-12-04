@@ -628,10 +628,10 @@ impl Perception for Faulty {
             _ => self.1.detect(frame, det_long),
         }
     }
-    fn assess(&self, frame: &RgbImage, det: &Detection) -> Result<Measured, Reject> {
+    fn assess(&self, frame: &RgbImage, det: &Detection, compare_px: u32) -> Result<Measured, Reject> {
         match self.0 {
             Fault::Gate(reject) => Err(reject),
-            _ => self.1.assess(frame, det),
+            _ => self.1.assess(frame, det, compare_px),
         }
     }
     fn align(&mut self, frame: &RgbImage, det: &Detection, index: u64) -> Result<Option<Aligned>, String> {

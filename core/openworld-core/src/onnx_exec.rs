@@ -54,10 +54,86 @@ pub struct FaceModels {
     detector_kind: DetectorKind,
     /// The square the detector was exported with. `None` is a dynamic input.
     side: Option<u32>,
+    /// The pinned detector read at each frame's own shape, when that was
+    /// checked against the square reading at load. `None` reads squares.
+    own_shape: Option<OwnShape>,
     embedder: Session,
     embedder_kind: EmbedderKind,
     dim: usize,
     provider: &'static str,
+}
+
+/// Sessions of the pinned detector with its declared input size changed
+/// (`onnx_shape`). The weights are the pinned ones.
+struct OwnShape {
+    model: Vec<u8>,
+    accelerate: bool,
+    /// One session for every shape. The CPU provider takes any size.
+    free: Option<Session>,
+    /// A session per frame shape, for providers that compile a fixed shape
+    /// (Core ML, NNAPI). A video is one shape; the last few are kept.
+    sized: Vec<((u32, u32), Session)>,
+}
+
+/// Frame shapes kept ready on a provider that needs fixed shapes.
+const SIZED_SESSIONS: usize = 3;
+
+impl OwnShape {
+    /// The detector with its input size set free, kept only when it reads the
+    /// square picture exactly as the pinned model does, and reads a picture of
+    /// another shape into planes of that shape.
+    fn checked(model: &[u8], accelerate: bool, provider: &str, pinned: &mut Session, side: u32) -> Option<Self> {
+        if !side.is_multiple_of(64) {
+            return None;
+        }
+        let free_model = crate::onnx_shape::with_input_size(model, None)?;
+        let (mut free, _) = crate::runtime::session(&free_model, accelerate).ok()?;
+        let picture = check_picture(side, side);
+        let pinned_planes = run(pinned, &picture).ok()?;
+        let free_planes = run(&mut free, &picture).ok()?;
+        let same = pinned_planes.len() == free_planes.len()
+            && pinned_planes.iter().zip(&free_planes).all(|((name, a), (other, b))| {
+                name == other && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() <= 1e-3 * (1.0 + x.abs()))
+            });
+        // Half the height is half the cells, on every plane.
+        let half = run(&mut free, &check_picture(side, side / 2)).ok()?;
+        let shaped = half.len() == pinned_planes.len() && half.iter().zip(&pinned_planes).all(|((_, h), (_, p))| h.len() * 2 == p.len());
+        if !same || !shaped {
+            return None;
+        }
+        let free = (provider == "CPUExecutionProvider").then_some(free);
+        Some(Self { model: model.to_vec(), accelerate, free, sized: Vec::new() })
+    }
+
+    /// The session that reads a `w` x `h` picture. `None` when one cannot be built.
+    fn session(&mut self, w: u32, h: u32) -> Option<&mut Session> {
+        if self.free.is_some() {
+            return self.free.as_mut();
+        }
+        if let Some(at) = self.sized.iter().position(|(size, _)| *size == (w, h)) {
+            let last = self.sized.remove(at);
+            self.sized.push(last);
+        } else {
+            let sized = crate::onnx_shape::with_input_size(&self.model, Some((w, h)))?;
+            let (session, _) = crate::runtime::session(&sized, self.accelerate).ok()?;
+            if self.sized.len() >= SIZED_SESSIONS {
+                self.sized.remove(0);
+            }
+            self.sized.push(((w, h), session));
+        }
+        self.sized.last_mut().map(|(_, session)| session)
+    }
+}
+
+/// A fixed picture of noise for comparing two sessions. Not a face.
+fn check_picture(w: u32, h: u32) -> Array4<f32> {
+    let mut state = 0x2545_F491_4F6C_DD1Du64;
+    Array4::from_shape_fn((1, 3, h as usize, w as usize), |_| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        (state >> 56) as f32
+    })
 }
 
 /// Load the bundle's detector and embedder from the bytes the catalog verified.
@@ -83,7 +159,8 @@ pub fn load(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Res
         EmbedderKind::ArcFace
     };
     let dim = check_embedder(&mut embedder)?;
-    Ok(FaceModels { detector, detector_kind, side, embedder, embedder_kind, dim, provider })
+    let own_shape = side.and_then(|side| OwnShape::checked(&detector_bytes, accelerate, provider, &mut detector, side));
+    Ok(FaceModels { detector, detector_kind, side, own_shape, embedder, embedder_kind, dim, provider })
 }
 
 /// A model whose tensors name external data makes ONNX Runtime read those
@@ -259,7 +336,9 @@ impl Perception for FaceModels {
 
     fn min_face_px(&self) -> u32 {
         match self.detector_kind {
-            DetectorKind::Yunet => 28,
+            // On LFW faces shrunk onto a frame, YuNet found 97 in 100 at 24 px,
+            // and 92 at 20 px. `eval/` reports its recall by size on WIDER FACE.
+            DetectorKind::Yunet => 24,
             DetectorKind::Scrfd => 24,
         }
     }
@@ -299,6 +378,10 @@ impl Perception for FaceModels {
             .collect())
     }
 
+    /// Cuts out the pixels around the face and stops there: no network runs.
+    /// A track offers many frames and keeps five, so the second look at the
+    /// landmarks and the warp wait for `embed`.
+    ///
     /// Landmarks found on a face the network saw under 112 px land several
     /// original pixels off; on 12-megapixel photos of LFW faces that cost
     /// about 0.02 of cosine. Those landmarks are read again near the face.
@@ -306,18 +389,28 @@ impl Perception for FaceModels {
         let Some(points) = det.landmarks else {
             return Ok(None);
         };
+        if arcface::similarity(&points, &arcface::TEMPLATE_112).is_none() {
+            return Ok(None);
+        }
         let seen = self.network_short(det, frame);
-        let points = if seen < det.rect.short() as f32 && seen < CROP as f32 {
-            self.landmarks_near(frame, det.rect)?.unwrap_or(points)
-        } else {
-            points
-        };
-        Ok(arcface::warp_112(frame, &points).map(Aligned::Face))
+        let reread = seen < det.rect.short() as f32 && seen < CROP as f32;
+        Ok(patch_around(frame, det.rect, points, reread))
     }
 
     fn embed(&mut self, aligned: &Aligned) -> Result<Vec<f32>, String> {
-        let Aligned::Face(face) = aligned else {
-            return Err("The embedder was given a demo marker. Refusing.".into());
+        let warped;
+        let face = match aligned {
+            Aligned::Face(face) => face,
+            Aligned::Patch { pixels, rect, points, reread } => {
+                let read = if *reread { self.landmarks_in(pixels, *rect)? } else { None };
+                // Points read again that cannot be warped fall back to the first reading.
+                warped = read
+                    .and_then(|points| arcface::warp_112(pixels, &points))
+                    .or_else(|| arcface::warp_112(pixels, points))
+                    .ok_or("The face could not be aligned. Refusing.")?;
+                &warped
+            }
+            Aligned::Marker { .. } => return Err("The embedder was given a demo marker. Refusing.".into()),
         };
         let layout = match self.embedder_kind {
             EmbedderKind::ArcFace => Layout::RgbArcFace,
@@ -360,8 +453,15 @@ impl FaceModels {
         }
         let whole = Rect { x: 0, y: 0, w, h };
         let Some(side) = self.side else {
-            return self.faces_dynamic(image);
+            return self.faces_at_own_shape(image, false);
         };
+        if self.own_shape.is_some() {
+            match self.faces_near_and_far(image, side) {
+                Ok(faces) => return Ok(faces),
+                // A provider that will not build this shape: squares, from here on.
+                Err(_) => self.own_shape = None,
+            }
+        }
         let fit = Letterbox::within(w, h, side);
         let square = letterbox_image(image, &fit, side);
         let mut faces = self.faces_in(&square, &fit, side, whole, (w, h))?;
@@ -377,14 +477,39 @@ impl FaceModels {
         Ok(faces)
     }
 
-    /// A dynamic input reads the picture once, padded to the largest stride.
-    fn faces_dynamic(&mut self, image: &RgbImage) -> Result<Vec<FaceBox>, String> {
+    /// One pass at the picture's own shape finds the small and middle faces.
+    /// A face that fills a large picture is wider than the network can take
+    /// in, so a picture larger than the size the detector was made for is
+    /// also read shrunk to that size, as the square reading always did.
+    fn faces_near_and_far(&mut self, image: &RgbImage, side: u32) -> Result<Vec<FaceBox>, String> {
+        let mut faces = self.faces_at_own_shape(image, true)?;
+        let (w, h) = image.dimensions();
+        if w.max(h) > side {
+            let (small, map) = geom::resize_long_side_smooth(image, side);
+            for face in self.faces_at_own_shape(&small, true)? {
+                let rect = map.to_original(face.rect);
+                if let Some(rect) = rect.clamp(w, h) {
+                    faces.push(FaceBox { rect, score: face.score, landmarks: face.landmarks.map(|points| map.points_to_original(points)) });
+                }
+            }
+            nms(&mut faces, 0.4);
+        }
+        Ok(faces)
+    }
+
+    /// Reads the picture once, at its own size padded to the largest stride:
+    /// with the detector's own dynamic input, or with the pinned detector's
+    /// input size set to this picture (`reshaped`).
+    fn faces_at_own_shape(&mut self, image: &RgbImage, reshaped: bool) -> Result<Vec<FaceBox>, String> {
         let (w, h) = image.dimensions();
         let (pw, ph) = (w.div_ceil(32) * 32, h.div_ceil(32) * 32);
-        let mut padded = RgbImage::new(pw, ph);
-        imageops::replace(&mut padded, image, 0, 0);
-        let input = to_tensor(&padded, self.layout());
-        let outputs = run(&mut self.detector, &input)?;
+        let input = to_tensor_padded(image, pw, ph, self.layout());
+        let outputs = if reshaped {
+            let session = self.own_shape.as_mut().and_then(|own| own.session(pw, ph)).ok_or("The detector could not read this size.")?;
+            run(session, &input)?
+        } else {
+            run(&mut self.detector, &input)?
+        };
         let mut faces = self.decode(&outputs, pw, ph)?;
         faces.retain_mut(|face| match source_rect(face.rect.x as f32, face.rect.y as f32, (face.rect.x + face.rect.w) as f32, (face.rect.y + face.rect.h) as f32, (w, h)) {
             Some(rect) => {
@@ -425,28 +550,14 @@ impl FaceModels {
     /// Five landmarks from a second pass over the face's own neighbourhood of
     /// `frame`, twice the face across, where the network sees the face at up to
     /// half its input instead of shrunk with the whole frame.
-    pub fn landmarks_near(&mut self, frame: &RgbImage, face: Rect) -> Result<Option<[(f32, f32); 5]>, String> {
-        let (w, h) = frame.dimensions();
-        let reach = face.w.max(face.h);
-        let (cx, cy) = (face.x + face.w / 2, face.y + face.h / 2);
-        let (x0, y0) = (cx.saturating_sub(reach), cy.saturating_sub(reach));
-        let (x1, y1) = ((cx + reach).min(w), (cy + reach).min(h));
-        if x1 <= x0 || y1 <= y0 {
-            return Ok(None);
-        }
-        let region = Rect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-        let view = imageops::crop_imm(frame, region.x, region.y, region.w, region.h).to_image();
-        let side = self.side.unwrap_or(640);
-        let (view, map) = geom::resize_long_side_smooth(&view, side);
-        let faces = self.detect_on(&view)?;
+    /// The five points of the face at `face`, read again on the patch cut around it.
+    fn landmarks_in(&mut self, patch: &RgbImage, face: Rect) -> Result<Option<[(f32, f32); 5]>, String> {
+        let faces = self.detect_on(patch)?;
         Ok(faces
             .into_iter()
             .filter_map(|found| {
-                let rect = map.to_original(found.rect);
-                let rect = Rect { x: rect.x + region.x, y: rect.y + region.y, ..rect };
-                let points = found.landmarks?.map(|(x, y)| map.point_to_original((x, y)));
-                let points = points.map(|(x, y)| (x + region.x as f32, y + region.y as f32));
-                (rect.iou(face) >= 0.5).then_some((rect.iou(face), points))
+                let overlap = found.rect.iou(face);
+                (overlap >= 0.5).then_some((overlap, found.landmarks?))
             })
             .max_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, points)| points))
@@ -537,23 +648,74 @@ enum Layout {
 }
 
 /// NCHW float input. One pass over the pixels, writing each plane in order.
+/// A face wider than this in its patch is shrunk to it. The warp to 112 px
+/// then halves the picture at most, which a two-by-two sample reads without
+/// skipping pixels; a 600 px face warped directly would skip four in five.
+const PATCH_FACE_PX: u32 = 224;
+
+/// Twice the face box around its center, clipped to the frame, with the box
+/// and points moved into it.
+fn patch_around(frame: &RgbImage, face: Rect, points: [(f32, f32); 5], reread: bool) -> Option<Aligned> {
+    let (w, h) = frame.dimensions();
+    let reach = face.w.max(face.h);
+    let (cx, cy) = (face.x + face.w / 2, face.y + face.h / 2);
+    let (x0, y0) = (cx.saturating_sub(reach), cy.saturating_sub(reach));
+    let (x1, y1) = ((cx + reach).min(w), (cy + reach).min(h));
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    let view = imageops::crop_imm(frame, x0, y0, x1 - x0, y1 - y0).to_image();
+    let short = face.short().max(1);
+    let (pixels, map) = if short > PATCH_FACE_PX {
+        let long = view.width().max(view.height());
+        let target = (u64::from(long) * u64::from(PATCH_FACE_PX)).div_ceil(u64::from(short)) as u32;
+        geom::resize_long_side_smooth(&view, target.max(1))
+    } else {
+        (view, FrameMap::identity())
+    };
+    let (kx, ky) = (1.0 / map.det_to_orig_x, 1.0 / map.det_to_orig_y);
+    let rect = Rect {
+        x: ((face.x - x0) as f32 * kx).round() as u32,
+        y: ((face.y - y0) as f32 * ky).round() as u32,
+        w: ((face.w as f32 * kx).round() as u32).max(1),
+        h: ((face.h as f32 * ky).round() as u32).max(1),
+    };
+    let points = points.map(|(x, y)| ((x - x0 as f32) * kx, (y - y0 as f32) * ky));
+    Some(Aligned::Patch { pixels, rect, points, reread })
+}
+
 fn to_tensor(image: &RgbImage, layout: Layout) -> Array4<f32> {
+    to_tensor_padded(image, image.width(), image.height(), layout)
+}
+
+/// The picture as a `pw` x `ph` NCHW tensor, black to the right and below.
+/// Rows are written plane by plane straight from the picture's bytes.
+fn to_tensor_padded(image: &RgbImage, pw: u32, ph: u32, layout: Layout) -> Array4<f32> {
     let (w, h) = image.dimensions();
-    let plane = (w * h) as usize;
-    let mut data = vec![0f32; 3 * plane];
+    let (w, h, pw, ph) = (w.min(pw) as usize, h.min(ph) as usize, pw as usize, ph as usize);
+    let plane = pw * ph;
     let (scale, offset, bgr) = match layout {
         Layout::RgbScrfd => (1.0 / 128.0, -127.5 / 128.0, false),
         Layout::RgbArcFace => (1.0 / 127.5, -1.0, false),
         Layout::RgbRaw => (1.0, 0.0, false),
         Layout::BgrRaw => (1.0, 0.0, true),
     };
-    for (i, pixel) in image.pixels().enumerate() {
-        for c in 0..3 {
-            let channel = if bgr { 2 - c } else { c };
-            data[channel * plane + i] = f32::from(pixel[c]) * scale + offset;
+    // Padding is a black pixel, which is `offset` after scaling.
+    let mut data = vec![offset; 3 * plane];
+    let (first, rest) = data.split_at_mut(plane);
+    let (second, third) = rest.split_at_mut(plane);
+    let (red, green, blue) = if bgr { (third, second, first) } else { (first, second, third) };
+    let stride = image.width() as usize * 3;
+    for (y, line) in image.as_raw().chunks_exact(stride.max(1)).take(h).enumerate() {
+        let at = y * pw;
+        let (r, g, b) = (&mut red[at..at + w], &mut green[at..at + w], &mut blue[at..at + w]);
+        for (x, px) in line.chunks_exact(3).take(w).enumerate() {
+            r[x] = f32::from(px[0]) * scale + offset;
+            g[x] = f32::from(px[1]) * scale + offset;
+            b[x] = f32::from(px[2]) * scale + offset;
         }
     }
-    Array4::from_shape_vec((1, 3, h as usize, w as usize), data).expect("tensor shape matches its data")
+    Array4::from_shape_vec((1, 3, ph, pw), data).expect("tensor shape matches its data")
 }
 
 /// The picture on a black square of side `dst`, shrunk by `fit.scale` with an

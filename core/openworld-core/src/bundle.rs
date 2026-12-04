@@ -14,6 +14,7 @@
 
 use crate::copy::{self, Line};
 use crate::posters::sha256_hex;
+use crate::quality::{FACE_COMPARE_PX, SMALLEST_COMPARE_PX};
 use serde::Deserialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -41,6 +42,9 @@ pub struct Curve {
     /// False match rate at the locked cutoff, and what it was measured on.
     pub fmr: Option<f64>,
     pub fmr_source: String,
+    /// The smallest face, in original-frame pixels, the cutoff was measured
+    /// on and held for. Absent when the curve did not measure small faces.
+    pub compare_face_px: Option<u32>,
 }
 
 #[derive(Clone, Debug)]
@@ -52,6 +56,8 @@ pub struct Bundle {
     pub unofficial_notice: String,
     pub best_for: String,
     pub threshold: f32,
+    /// The smallest face the manifest asks to compare. `compare_px` is what a scan uses.
+    pub compare_face_px: u32,
     pub estimate_factor: f64,
     pub detector: String,
     pub detector_version: String,
@@ -70,6 +76,14 @@ impl Bundle {
 
     pub fn curve_exists(&self) -> bool {
         self.curve.is_some()
+    }
+
+    /// The smallest face, in original-frame pixels, a scan compares. Under
+    /// 112 px only as far down as this bundle's own curve measured the locked
+    /// cutoff: a manifest cannot claim a size its curve does not hold.
+    pub fn compare_px(&self) -> u32 {
+        let measured = self.curve.as_ref().and_then(|c| c.compare_face_px).unwrap_or(FACE_COMPARE_PX);
+        self.compare_face_px.max(measured).clamp(SMALLEST_COMPARE_PX, FACE_COMPARE_PX)
     }
 
     pub fn real_posters_allowed(&self) -> bool {
@@ -113,6 +127,9 @@ struct Manifest {
     unofficial_notice: String,
     best_for: String,
     threshold: f32,
+    /// The smallest face to compare, in pixels across in the original file.
+    #[serde(default = "full_compare_px")]
+    compare_face_px: u32,
     estimate_factor: f64,
     #[serde(default)]
     curve: String,
@@ -144,6 +161,10 @@ struct WeightFile {
     #[allow(dead_code)]
     url: String,
     path: String,
+}
+
+fn full_compare_px() -> u32 {
+    FACE_COMPARE_PX
 }
 
 fn bundle_line(code: &str, id: &str, template: &str) -> Line {
@@ -188,6 +209,9 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
     }
     if !(manifest.threshold > 0.0 && manifest.threshold < 1.0) || !(manifest.estimate_factor > 0.0) {
         return Err(bundle_line("bundle_threshold", &id, "The bundle {id} threshold is not between 0 and 1. Refusing."));
+    }
+    if !(SMALLEST_COMPARE_PX..=FACE_COMPARE_PX).contains(&manifest.compare_face_px) {
+        return Err(bundle_line("bundle_compare_size", &id, "The bundle {id} compare size is not between 32 and 112 pixels. Refusing."));
     }
     let curve_bytes = curve_bytes(dir, &manifest.curve);
     if manifest.official && !pinned_official(&id, &bytes, curve_bytes.as_deref()) {
@@ -239,6 +263,7 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
         unofficial_notice: manifest.unofficial_notice,
         best_for: manifest.best_for,
         threshold: manifest.threshold,
+        compare_face_px: manifest.compare_face_px,
         estimate_factor: manifest.estimate_factor,
         detector: manifest.models.detector,
         detector_version: manifest.models.detector_version,
@@ -281,6 +306,11 @@ fn read_curve(bytes: &[u8]) -> Option<Curve> {
         real_posters_allowed: value.get("real_posters_allowed").and_then(|v| v.as_bool()).unwrap_or(false),
         fmr: chance.and_then(|c| c.get("fmr_at_cutoff")).and_then(|v| v.as_f64()).filter(|f| f.is_finite() && *f >= 0.0),
         fmr_source: chance.and_then(|c| c.get("source")).and_then(|v| v.as_str()).unwrap_or("").to_string(),
+        compare_face_px: value
+            .get("small_faces")
+            .and_then(|s| s.get("compare_face_px"))
+            .and_then(|v| v.as_u64())
+            .and_then(|px| u32::try_from(px).ok()),
     })
 }
 
@@ -415,6 +445,31 @@ pub(crate) mod tests {
         assert_eq!(curve.fmr, Some(1e-6));
         // An unofficial bundle's curve never turns real posters on.
         assert!(curve.real_posters_allowed && !bundle.real_posters_allowed());
+    }
+
+    #[test]
+    fn small_faces_are_compared_only_as_far_as_the_curve_measured() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = dev_bundle(root.path(), "dev", 0.5, &[]);
+        // No word in the manifest, no curve: the full size.
+        assert_eq!(load_bundle(&dir).unwrap().compare_px(), 112);
+        // The manifest asks for 48 px, and nothing measured it.
+        edit(&dir, "estimate_factor = 1.0", "estimate_factor = 1.0\ncompare_face_px = 48\ncurve = \"curve.json\"");
+        assert_eq!(load_bundle(&dir).unwrap().compare_px(), 112);
+        let curve = |px: u32| format!(r#"{{"schema": "openworld.curve.v1", "small_faces": {{"compare_face_px": {px}}}}}"#);
+        // The curve measured down to 64 px only.
+        fs::write(dir.join("curve.json"), curve(64)).unwrap();
+        assert_eq!(load_bundle(&dir).unwrap().compare_px(), 64);
+        fs::write(dir.join("curve.json"), curve(48)).unwrap();
+        assert_eq!(load_bundle(&dir).unwrap().compare_px(), 48);
+        // A curve that measured smaller faces than the manifest asks for does not lower it.
+        fs::write(dir.join("curve.json"), curve(40)).unwrap();
+        assert_eq!(load_bundle(&dir).unwrap().compare_px(), 48);
+        for bad in ["8", "200"] {
+            let dir = dev_bundle(root.path(), "bad", 0.5, &[]);
+            edit(&dir, "estimate_factor = 1.0", &format!("estimate_factor = 1.0\ncompare_face_px = {bad}"));
+            assert_eq!(load_bundle(&dir).unwrap_err().code, "bundle_compare_size", "{bad}");
+        }
     }
 
     #[test]

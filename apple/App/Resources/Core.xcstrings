@@ -2168,13 +2168,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The face is under 112 pixels across in the original file."
+            "value": "The face is too small in the file to compare."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El rostro mide menos de 112 píxeles de ancho en el archivo original."
+            "value": "El rostro es demasiado pequeño en el archivo para compararlo."
           }
         }
       }

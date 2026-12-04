@@ -60,8 +60,13 @@ impl Perception for Markers {
             .collect())
     }
 
+    /// Markers were measured at 112 px and up, whatever the bundle compares.
+    fn compare_px(&self, _bundle_px: u32) -> u32 {
+        FACE_COMPARE_PX
+    }
+
     /// A marker is square and frontal by construction. Only its size is gated.
-    fn assess(&self, _frame: &RgbImage, det: &Detection) -> Result<Measured, Reject> {
+    fn assess(&self, _frame: &RgbImage, det: &Detection, _compare_px: u32) -> Result<Measured, Reject> {
         if det.rect.short() < FACE_COMPARE_PX {
             return Err(Reject::Small);
         }
@@ -77,7 +82,7 @@ impl Perception for Markers {
     fn embed(&mut self, aligned: &Aligned) -> Result<Vec<f32>, String> {
         match aligned {
             Aligned::Marker { id, rect, frame } => Ok(probe(*id, rect.x, rect.y, rect.w, rect.h, *frame).0),
-            Aligned::Face(_) => Err("A demo pack cannot score a face. Refusing.".into()),
+            Aligned::Face(_) | Aligned::Patch { .. } => Err("A demo pack cannot score a face. Refusing.".into()),
         }
     }
 

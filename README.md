@@ -14,7 +14,7 @@ Import only: no camera, no watch folder, no background scan. Nothing is uploaded
 
 ```text
 your file → decode one frame at a time (FFmpeg on a computer; AVFoundation / MediaCodec on a phone)
-          → YuNet finds faces at a size chosen so a 112 px face is found
+          → YuNet reads each frame at its own shape, at a size chosen so the smallest face that is compared is found
           → the tracker follows each face
           → hard quality gates: size, landmarks, confidence, pose, blur, exposure
           → the 5 best frames of each face are embedded once by SFace and averaged

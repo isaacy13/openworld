@@ -1898,6 +1898,13 @@ fn rgb_frame_len(width: u32, height: u32) -> Option<usize> {
     if bytes == 0 { None } else { Some(bytes) }
 }
 
+/// What the reading thread hands the scan: one whole picture, the end, or a cut.
+enum FrameRead {
+    Frame(Vec<u8>),
+    End,
+    Torn,
+}
+
 /// `turn` lets FFmpeg turn the picture by the stream's display rotation. A
 /// picture whose orientation tag the scan applies itself is read as stored:
 /// newer FFmpeg also reads image tags, and the picture would turn twice.
@@ -1949,13 +1956,15 @@ fn decode_video(path: &Path, info: &Probe, turn: bool, on_frame: &mut impl FnMut
     let mut stdout = child.stdout.take().ok_or(MediaError::BadCodec)?;
     let child = Arc::new(Mutex::new(child));
     let (beat, dog) = watch(&child, STALL);
-    let mut decoded = 0u64;
-    let mut stopped = false;
-    let mut extra = 0u64;
-    let mut torn = false;
-    let mut buf = vec![0u8; frame_bytes];
-    loop {
+    // FFmpeg decodes the next picture while the scan reads this one: a thread
+    // fills one buffer ahead, and buffers are handed back so none is allocated
+    // per frame. The scan still sees every picture, in order, one at a time.
+    let (ahead, frames) = mpsc::sync_channel::<FrameRead>(1);
+    let (spare, spares) = mpsc::channel::<Vec<u8>>();
+    let reader = std::thread::spawn(move || loop {
+        let mut buf = spares.try_recv().unwrap_or_else(|_| vec![0u8; frame_bytes]);
         let mut filled = 0;
+        let mut torn = false;
         while filled < frame_bytes {
             match stdout.read(&mut buf[filled..]) {
                 Ok(0) => break,
@@ -1969,30 +1978,58 @@ fn decode_video(path: &Path, info: &Probe, turn: bool, on_frame: &mut impl FnMut
                 }
             }
         }
-        if filled == 0 || torn {
-            break;
+        let read = if torn || (filled != 0 && filled != frame_bytes) {
+            FrameRead::Torn
+        } else if filled == 0 {
+            FrameRead::End
+        } else {
+            FrameRead::Frame(buf)
+        };
+        let last = !matches!(read, FrameRead::Frame(_));
+        // The scan stopped listening: it stopped, and FFmpeg is stopped below.
+        if ahead.send(read).is_err() || last {
+            return;
         }
-        if filled != frame_bytes {
-            torn = true;
-            break;
-        }
+    });
+    let mut decoded = 0u64;
+    let mut stopped = false;
+    let mut extra = 0u64;
+    let mut torn = false;
+    loop {
+        let buf = match frames.recv() {
+            Ok(FrameRead::Frame(buf)) => buf,
+            Ok(FrameRead::End) => break,
+            Ok(FrameRead::Torn) | Err(_) => {
+                torn = true;
+                break;
+            }
+        };
         // FFmpeg can repeat a one-frame GIF's picture; those repeats are not pictures
         // of the file. Past any other count the pictures are real and are scanned:
         // the count that disagrees then makes the scan incomplete.
         if info.frames_exact && info.frames == 1 && decoded >= 1 {
             extra += 1;
+            let _ = spare.send(buf);
             continue;
         }
-        let image = RgbImage::from_raw(info.width, info.height, std::mem::take(&mut buf)).ok_or(MediaError::BadCodec)?;
+        let image = RgbImage::from_raw(info.width, info.height, buf).ok_or(MediaError::BadCodec)?;
         let keep = on_frame(decoded, &image);
-        buf = image.into_raw();
+        let _ = spare.send(image.into_raw());
         decoded += 1;
         if !keep {
             stopped = true;
             break;
         }
     }
-    drop(beat);
+    // A reader waiting to hand over a picture nobody will take is let go; one
+    // blocked in a read is freed when FFmpeg is stopped.
+    drop(frames);
+    if stopped || torn {
+        if let Ok(mut child) = child.lock() {
+            let _ = child.kill();
+        }
+    }
+    let _ = reader.join();
     let stalled = dog.join().unwrap_or(true);
     let mut child = child.lock().map_err(|_| MediaError::BadCodec)?;
     if stopped || torn {

@@ -11,7 +11,7 @@
 
 use crate::bundle::Bundle;
 use crate::onnx_exec;
-use crate::perception::{auto_long_side, cosine, Aligned, Perception};
+use crate::perception::{cosine, detection_long_side, Aligned, Perception};
 use image::{Rgb, RgbImage};
 use serde::Serialize;
 
@@ -72,7 +72,7 @@ pub fn bench(bundle: &Bundle) -> Result<Bench, String> {
         let mut sizes = Vec::new();
         let mut embed_ms = 0.0;
         for (width, height) in SIZES {
-            let det_long = auto_long_side(width.max(height), models.min_face_px());
+            let det_long = detection_long_side(&models, width.max(height), bundle.compare_px());
             let timing = models.time(det_long).ok_or("The networks did not run. Refusing.")?;
             embed_ms = timing.embed_ms;
             sizes.push(SizeRun {

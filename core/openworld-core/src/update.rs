@@ -21,7 +21,8 @@ use crate::bundle::{load_bundles, Bundle};
 use crate::copy::{self, Copy, Line};
 use crate::decode::{still_from_bytes, MediaError};
 use crate::engine::Event;
-use crate::perception::{auto_long_side, valid_vector, Perception};
+use crate::perception::{detection_long_side, valid_vector, Perception};
+use crate::quality::FACE_COMPARE_PX;
 use crate::posters::{hash_response_body, load_pack, sha256_hex, write_network_pack, Poster, PosterClass, PosterPack, MAX_AGE};
 use crate::quality::Reject;
 use crate::timeutil::format_rfc3339;
@@ -322,14 +323,15 @@ fn check_photo(url: Option<&str>, transport: &mut dyn Transport, perception: &mu
         MediaError::TooLarge => copy::SKIP_PHOTO_TOO_LARGE,
         MediaError::BadCodec => copy::SKIP_NOT_PICTURE,
     })?;
-    let det_long = auto_long_side(frame.width().max(frame.height()), perception.min_face_px());
+    // A poster photo is the reference: it needs the full compare size.
+    let det_long = detection_long_side(perception, frame.width().max(frame.height()), FACE_COMPARE_PX);
     let found = perception.detect(&frame, det_long)?;
     let det = match found.as_slice() {
         [one] => one,
         [] => return Err(copy::SKIP_NO_FACE.into()),
         _ => return Err(copy::SKIP_SEVERAL_FACES.into()),
     };
-    perception.assess(&frame, det).map_err(Reject::copy)?;
+    perception.assess(&frame, det, FACE_COMPARE_PX).map_err(Reject::copy)?;
     let aligned = perception.align(&frame, det, 0)?.ok_or(Reject::Unaligned.copy())?;
     let embedding = perception.embed(&aligned)?;
     if !valid_vector(&embedding, perception.dim()) {
@@ -776,8 +778,8 @@ mod pack_tests {
         fn detect(&mut self, frame: &RgbImage, det_long: u32) -> Result<Vec<Detection>, String> {
             Markers.detect(frame, det_long)
         }
-        fn assess(&self, frame: &RgbImage, det: &Detection) -> Result<Measured, Reject> {
-            Markers.assess(frame, det)
+        fn assess(&self, frame: &RgbImage, det: &Detection, compare_px: u32) -> Result<Measured, Reject> {
+            Markers.assess(frame, det, compare_px)
         }
         fn align(&mut self, frame: &RgbImage, det: &Detection, index: u64) -> Result<Option<Aligned>, String> {
             Markers.align(frame, det, index)

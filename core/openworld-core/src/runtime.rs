@@ -191,19 +191,23 @@ fn candidates(accelerate: bool) -> Vec<Candidate> {
 pub fn session(bytes: &[u8], accelerate: bool) -> Result<(Session, &'static str), String> {
     ensure()?;
     for candidate in candidates(accelerate) {
-        let built = Session::builder()
-            .map_err(|err| err.to_string())
+        let built = builder()
             .and_then(|builder| builder.with_execution_providers([(candidate.dispatch)()]).map_err(|err| err.to_string()))
             .and_then(|mut builder| builder.commit_from_memory(bytes).map_err(|err| err.to_string()));
         if let Ok(session) = built {
             return Ok((session, candidate.name));
         }
     }
-    let session = Session::builder()
-        .map_err(|err| err.to_string())?
-        .commit_from_memory(bytes)
-        .map_err(|err| err.to_string())?;
+    let session = builder()?.commit_from_memory(bytes).map_err(|err| err.to_string())?;
     Ok((session, "CPUExecutionProvider"))
+}
+
+/// The runtime's worker threads sleep between passes instead of spinning.
+/// A scan decodes, shrinks, and detects at once, on the same cores; threads
+/// that spin while they wait take those cores from the other two, and keep a
+/// phone warm for nothing.
+fn builder() -> Result<ort::session::builder::SessionBuilder, String> {
+    Session::builder().map_err(|err| err.to_string())?.with_intra_op_spinning(false).map_err(|err| err.to_string())
 }
 
 /// The warning class for a provider name.

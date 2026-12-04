@@ -460,7 +460,7 @@ fn core_es(code: &str) -> Option<&'static str> {
         "why_confidence" => "El detector no estaba seguro de que esto sea un rostro.",
         "why_exposure" => "El rostro está demasiado oscuro o demasiado claro.",
         "why_pose" => "El rostro está girado demasiado respecto a la cámara.",
-        "why_small" => "El rostro mide menos de 112 píxeles de ancho en el archivo original.",
+        "why_small" => "El rostro es demasiado pequeño en el archivo para compararlo.",
         "why_unaligned" => "No se pudieron encontrar los ojos, la nariz y la boca.",
         _ => return None,
     })

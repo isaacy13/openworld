@@ -12,13 +12,18 @@ use crate::geom::Rect;
 use image::imageops::{self, FilterType};
 use image::RgbImage;
 
-/// A face is compared only when the original-frame box is at least this short side.
+/// A face is compared only when the original-frame box is at least this short
+/// side, unless the bundle's curve was measured on smaller faces
+/// (`Bundle::compare_px`). Poster photos always need this size.
 pub const FACE_COMPARE_PX: u32 = 112;
+/// No bundle compares a face smaller than this, whatever its manifest says.
+pub const SMALLEST_COMPARE_PX: u32 = 32;
 /// Nose offset from the eye-mouth midline, in eye distances. About 35 degrees of turn.
 const MAX_YAW: f32 = 0.40;
 /// Nose height between the eyes (0) and the mouth (1). A frontal face is near 0.5.
 const PITCH_RANGE: (f32, f32) = (0.20, 0.80);
-/// Variance of the Laplacian on a 112 px gray face. Below this the face is a smear.
+/// Variance of the Laplacian on the gray face, at 112 px or at the face's own
+/// size when it is smaller. Below this the face is a smear.
 pub const MIN_SHARPNESS: f32 = 12.0;
 /// Mean gray on the face, out of 255.
 const EXPOSURE_RANGE: (f32, f32) = (35.0, 225.0);
@@ -66,8 +71,9 @@ pub fn assess(
     score: f32,
     min_score: f32,
     landmarks: Option<&[(f32, f32); 5]>,
+    compare_px: u32,
 ) -> Result<Measured, Reject> {
-    if rect.short() < FACE_COMPARE_PX {
+    if rect.short() < compare_px.max(SMALLEST_COMPARE_PX) {
         return Err(Reject::Small);
     }
     let Some(points) = landmarks else {
@@ -89,7 +95,9 @@ pub fn assess(
     if !(sharpness >= MIN_SHARPNESS) {
         return Err(Reject::Blur);
     }
-    let rank = score.clamp(0.0, 1.0) * (sharpness / 100.0).min(1.0) * (1.0 - yaw.abs());
+    // A larger face carries more of the person, up to the size the embedder reads.
+    let detail = rect.short().min(FACE_COMPARE_PX) as f32 / FACE_COMPARE_PX as f32;
+    let rank = score.clamp(0.0, 1.0) * (sharpness / 100.0).min(1.0) * (1.0 - yaw.abs()) * detail;
     Ok(Measured { sharpness, yaw, pitch, brightness, rank })
 }
 
@@ -120,7 +128,9 @@ pub fn pose(points: &[(f32, f32); 5]) -> Option<(f32, f32)> {
     (yaw.is_finite() && pitch.is_finite()).then_some((yaw, pitch))
 }
 
-/// The face box as a 112 px gray square, the inner part where the face is.
+/// The inner part of the face box as a gray square: 112 px, or the face's own
+/// size when it is smaller. Enlarging a small face would soften it, and a
+/// sharp small face would then read as a blurred one.
 fn face_gray(frame: &RgbImage, rect: Rect) -> Option<image::GrayImage> {
     let rect = rect.clamp(frame.width(), frame.height())?;
     // The inner 80% of the box leaves out hair and background.
@@ -131,7 +141,8 @@ fn face_gray(frame: &RgbImage, rect: Rect) -> Option<image::GrayImage> {
         return None;
     }
     let view = imageops::crop_imm(frame, inner.x, inner.y, inner.w, inner.h).to_image();
-    let small = imageops::resize(&view, 112, 112, FilterType::Triangle);
+    let side = inner.w.min(inner.h).min(FACE_COMPARE_PX);
+    let small = imageops::resize(&view, side, side, FilterType::Triangle);
     Some(imageops::grayscale(&small))
 }
 
@@ -214,15 +225,34 @@ mod tests {
         let frame = textured(400, 400);
         let rect = Rect { x: 100, y: 100, w: 200, h: 200 };
         let points = scaled(TEMPLATE_112, 200.0 / 112.0, 100.0).map(|(x, y)| (x, y + 100.0));
-        assert!(assess(&frame, rect, 0.9, 0.8, Some(&points)).is_ok());
-        assert_eq!(assess(&frame, Rect { w: 100, ..rect }, 0.9, 0.8, Some(&points)), Err(Reject::Small));
-        assert_eq!(assess(&frame, rect, 0.9, 0.8, None), Err(Reject::Unaligned));
-        assert_eq!(assess(&frame, rect, 0.7, 0.8, Some(&points)), Err(Reject::Confidence));
-        assert_eq!(assess(&frame, rect, f32::NAN, 0.8, Some(&points)), Err(Reject::Confidence));
+        let full = FACE_COMPARE_PX;
+        assert!(assess(&frame, rect, 0.9, 0.8, Some(&points), full).is_ok());
+        assert_eq!(assess(&frame, Rect { w: 100, ..rect }, 0.9, 0.8, Some(&points), full), Err(Reject::Small));
+        assert_eq!(assess(&frame, rect, 0.9, 0.8, None, full), Err(Reject::Unaligned));
+        assert_eq!(assess(&frame, rect, 0.7, 0.8, Some(&points), full), Err(Reject::Confidence));
+        assert_eq!(assess(&frame, rect, f32::NAN, 0.8, Some(&points), full), Err(Reject::Confidence));
         let flat = RgbImage::from_pixel(400, 400, Rgb([128, 128, 128]));
-        assert_eq!(assess(&flat, rect, 0.9, 0.8, Some(&points)), Err(Reject::Blur));
+        assert_eq!(assess(&flat, rect, 0.9, 0.8, Some(&points), full), Err(Reject::Blur));
         let dark = RgbImage::from_pixel(400, 400, Rgb([5, 5, 5]));
-        assert_eq!(assess(&dark, rect, 0.9, 0.8, Some(&points)), Err(Reject::Exposure));
+        assert_eq!(assess(&dark, rect, 0.9, 0.8, Some(&points), full), Err(Reject::Exposure));
+    }
+
+    #[test]
+    fn a_bundle_measured_on_small_faces_compares_them_and_ranks_them_lower() {
+        let frame = textured(400, 400);
+        let big = Rect { x: 100, y: 100, w: 200, h: 200 };
+        let big_points = scaled(TEMPLATE_112, 200.0 / 112.0, 100.0).map(|(x, y)| (x, y + 100.0));
+        let small = Rect { x: 100, y: 100, w: 56, h: 56 };
+        let small_points = scaled(TEMPLATE_112, 0.5, 100.0).map(|(x, y)| (x, y + 100.0));
+        assert_eq!(assess(&frame, small, 0.9, 0.8, Some(&small_points), FACE_COMPARE_PX), Err(Reject::Small));
+        let kept = assess(&frame, small, 0.9, 0.8, Some(&small_points), 48).unwrap();
+        // The texture is sharp at its own size; enlarged to 112 px it would not be.
+        assert!(kept.sharpness >= MIN_SHARPNESS);
+        assert!(kept.rank < assess(&frame, big, 0.9, 0.8, Some(&big_points), 48).unwrap().rank);
+        assert_eq!(assess(&frame, Rect { w: 40, ..small }, 0.9, 0.8, Some(&small_points), 48), Err(Reject::Small));
+        // No manifest takes the size under the smallest any bundle may compare.
+        let tiny = Rect { x: 100, y: 100, w: 20, h: 20 };
+        assert_eq!(assess(&frame, tiny, 0.9, 0.8, Some(&small_points), 8), Err(Reject::Small));
     }
 
     #[test]

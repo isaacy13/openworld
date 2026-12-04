@@ -59,7 +59,7 @@
       </div>
       <ol class="steps">
         <li><h3>Decode</h3><p>Every frame of the file is read into memory, one at a time. Frames are never written to disk.</p><span class="tag">photo · video · GIF · HEIC</span></li>
-        <li><h3>Detect</h3><p>The YuNet detector looks for faces. A face is compared only when it is at least 112 pixels across in your file.</p><span class="tag">YuNet 2023mar · MIT</span></li>
+        <li><h3>Detect</h3><p>The YuNet detector looks for faces. A face is compared only when it is large enough in your file for the measured error rate to hold: 48 pixels across.</p><span class="tag">YuNet 2023mar · MIT</span></li>
         <li><h3>Gate</h3><p>A face that is turned away, blurred, too dark, or too bright is not compared. The result lists it and says why.</p><span class="tag">pose · blur · exposure · landmarks</span></li>
         <li><h3>Track</h3><p>A face in a video needs three good frames, or one second on screen, before it can become a candidate.</p><span class="tag">3 frames or 1 s</span></li>
         <li><h3>Compare</h3><p>The SFace network turns the face into numbers and compares them with every enabled poster, against a locked cutoff.</p><span class="tag">SFace 2021dec · cutoff 0.63</span></li>

@@ -19,7 +19,7 @@ use crate::bundle::Bundle;
 use crate::copy::{self, Line};
 use crate::estimate::Coverage;
 use crate::outdir;
-use crate::perception::{self, auto_long_side, Aligned, Detection, Perception};
+use crate::perception::{self, detection_long_side, Aligned, Detection, Perception};
 use crate::posters::{Poster, PosterClass, PosterPack};
 use crate::quality::Reject;
 use crate::report::{
@@ -27,7 +27,6 @@ use crate::report::{
 };
 use crate::timeutil::format_rfc3339;
 use crate::track::{ByteTrack, TrackDet};
-use image::imageops::{self, FilterType};
 use image::RgbImage;
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -143,6 +142,7 @@ struct Entry {
     t: f64,
     rank: f32,
     aligned: Aligned,
+    /// The face for the person looking at the result, already at the size it is written.
     crop: RgbImage,
 }
 
@@ -176,6 +176,8 @@ pub struct Engine {
     cfg: EngineConfig,
     perception: Box<dyn Perception + Send>,
     cutoff: f32,
+    /// The smallest face, in original-frame pixels, this scan compares.
+    compare_px: u32,
     tracker: ByteTrack,
     open: BTreeMap<u64, TrackState>,
     done: Vec<TrackItem>,
@@ -195,6 +197,7 @@ impl Engine {
     pub fn new(bundle: Bundle, pack: PosterPack, cfg: EngineConfig, perception: Box<dyn Perception + Send>) -> Result<Self, Line> {
         pack.check_vectors(perception.dim())?;
         let cutoff = perception.cutoff(bundle.threshold);
+        let compare_px = perception.compare_px(bundle.compare_px());
         let tracker = ByteTrack::new(perception.high_score());
         Ok(Self {
             bundle,
@@ -202,6 +205,7 @@ impl Engine {
             cfg,
             perception,
             cutoff,
+            compare_px,
             tracker,
             open: BTreeMap::new(),
             done: Vec::new(),
@@ -265,7 +269,7 @@ impl Engine {
         // Sized per frame: a motion photo's cover or a later TIFF page can be larger
         // than the first picture. The report names the largest.
         let original_long = frame.width().max(frame.height());
-        let det_long = auto_long_side(original_long, self.perception.min_face_px());
+        let det_long = detection_long_side(self.perception.as_ref(), original_long, self.bundle.compare_px());
         if original_long > self.original_long {
             self.original_long = original_long;
             self.det_long = det_long;
@@ -372,7 +376,7 @@ impl Engine {
                 },
             );
         }
-        let assessed = self.perception.assess(frame, det);
+        let assessed = self.perception.assess(frame, det, self.compare_px);
         let state = self.open.get_mut(&id).expect("track was just opened");
         state.last = index;
         state.face_px = state.face_px.max(det.rect.short());
@@ -398,7 +402,7 @@ impl Engine {
             return Ok(());
         };
         let state = self.open.get_mut(&id).expect("track is open");
-        let entry = Entry { t, rank: measured.rank, aligned, crop: crop_of(frame, det) };
+        let entry = Entry { t, rank: measured.rank, aligned, crop: shrink(&crop_of(frame, det), CROP_LONG) };
         match slot {
             Slot::Push => state.top.push(entry),
             Slot::Replace(i) => state.top[i] = entry,
@@ -607,7 +611,7 @@ impl Engine {
             coverage_line: Some(self.cfg.coverage.line()),
             coverage_banner: (self.cfg.coverage == Coverage::Measured).then(|| Line::of(copy::BRIEF_FACE)),
             detection_long_side: self.det_long,
-            detection_line: (self.det_long > 0).then(|| copy::detection_line(self.det_long, self.original_long)),
+            detection_line: (self.det_long > 0).then(|| copy::detection_line(self.det_long, self.original_long, self.compare_px)),
             provider: self.perception.provider().into(),
             execution: execution.as_str().into(),
             device_note: execution.device_note().map(Line::of),
@@ -729,12 +733,7 @@ fn crop_of(frame: &RgbImage, det: &Detection) -> RgbImage {
 }
 
 fn shrink(image: &RgbImage, long: u32) -> RgbImage {
-    let (w, h) = image.dimensions();
-    if w.max(h) <= long {
-        return image.clone();
-    }
-    let scale = long as f32 / w.max(h) as f32;
-    imageops::resize(image, ((w as f32 * scale) as u32).max(1), ((h as f32 * scale) as u32).max(1), FilterType::Triangle)
+    crate::geom::resize_long_side_smooth(image, long).0
 }
 
 fn encode_jpeg(image: &RgbImage, quality: u8) -> Vec<u8> {

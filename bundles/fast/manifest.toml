@@ -8,6 +8,10 @@ best_for = "Phones and long video."
 # million, rounded up (eval/real_faces.py). Strict on purpose: a scan compares
 # every face in a file with every poster, so a looser cutoff gives strangers cards.
 threshold = 0.63
+# The smallest face compared, in pixels across in the original file. The curve
+# measures the cutoff on faces shrunk to this size; the library compares small
+# faces only as far down as the curve says the cutoff held.
+compare_face_px = 48
 estimate_factor = 1.0
 curve = "curve.json"
 

@@ -30,6 +30,7 @@ pub mod measure;
 #[cfg(feature = "network")]
 pub mod net;
 pub mod onnx_exec;
+pub mod onnx_shape;
 pub mod outdir;
 pub mod perception;
 pub mod posters;

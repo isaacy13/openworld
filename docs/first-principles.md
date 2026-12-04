@@ -1,0 +1,77 @@
+# First-principles review, 2026-12-04
+
+The owner asked for every limit in these specs to be checked against measurement instead of against the earlier text: which limits are physics, which are trust, and which were assumptions. This file records what was measured, what changed in the code, what was tried and dropped, and what stays out on purpose. [decisions.md](decisions.md) section 11 carries the decisions.
+
+Numbers marked **official** come from `eval/real_faces.py`, through the Rust library, and are in `bundles/fast/curve.json`. Numbers marked **exploratory** come from one-off scripts on the same weights and the same LFW photos; they chose what to build and are not published claims.
+
+## 1. Assumptions that were wrong
+
+### "Compare only when the face is about 112 px" was not a physical limit
+
+The rule came from the embedder's input size: SFace and ArcFace read a 112 px aligned crop, so a face under 112 px "has too little detail". Three things were wrong with that.
+
+- The published curve itself is measured on LFW faces of about 94 px, enlarged 2x. Enlarging adds no detail. The locked cutoff has always described 94 px faces.
+- The risk the rule guards is a false candidate on a stranger. Shrinking a face does not raise the false match rate. It lowers the scores of everyone, strangers and true matches alike. What rises is the miss rate, and a miss is already what a face that is "not compared" is.
+- So refusing a 60 px face does not protect anyone. It only guarantees the miss.
+
+**Official**, LFW, each photo shrunk until its face is the size shown, laid in a 1280x720 frame and read by the scan's own detector, gates, and embedder, then compared with every full-detail LFW photo, at the locked cutoff 0.63:
+
+{{SMALL_TABLE}}
+
+**Exploratory**, same photos, with sensor noise and JPEG compression added to each small face, misses at the locked cutoff: 48 px, 38% from one frame and 30% from five; 32 px, 66% and 50%; 24 px, 92% and 76%. False matches stayed at or under the full-size rate in every case. Real footage is worse than clean press photos, in misses, not in false matches.
+
+**What changed.** A bundle's manifest may ask for a compare size under 112 px (`compare_face_px`; Fast asks for 48). The library honors it only as far down as that bundle's published curve says the locked cutoff held (`small_faces.compare_face_px`), and otherwise stays at 112. The check is in the evaluation, the pin is the curve's SHA-256, and the fallback is the old rule. Poster photos keep the full 112 px rule: a poster is the reference, and a weak reference would lower every score against it.
+
+A small face is ranked under a large one when a track picks its five best frames, so a person who walks toward the camera is compared from their largest sharp frames.
+
+### "Detection must shrink the frame until a 112 px face is 28 px" lost most faces in a wide shot
+
+With the old rule a 1080p frame was searched at 640 px and a 4K frame at 960 px: a face had to be about 84 px (1080p) or 112 px (4K) in the file to be found at all. With a 48 px compare size the frame is searched at half its size in both cases (960 px and 1920 px).
+
+YuNet's recall by face size on the detection image, **exploratory**, 100 LFW faces: 16 px, 75%; 20 px, 92%; 24 px, 97%; 28 px, 99%. The detector's stated minimum is now 24 px, and the detection size is the file's size divided by a whole number, so the shrink is an exact block average with no resampling blur.
+
+### "The detector only takes 640x640" cost three passes on a 4K frame
+
+The pinned YuNet file declares a fixed 640x640 input, so a wide frame was letterboxed into a square (40% of it padding) and a 4K frame was read as overlapping square tiles. The network itself is fully convolutional. `onnx_shape.rs` rewrites only the declared height and width of the one picture input, in memory, after the file's SHA-256 has been checked; every node and every weight is copied byte for byte. At load the reshaped detector and the pinned one read the same test picture, and the reshaped one is used only if their outputs agree. If they do not, or a provider refuses the shape, the scan goes back to squares and tiles.
+
+A frame is now read once at its own shape, plus one cheap pass on the frame shrunk to 640 px for faces too large for the first pass.
+
+### "The neural networks are the cost" was half true
+
+On a 4-core x86 laptop CPU, more than half of a 4K scan was not the networks: a slow resize, a decoder that waited while the detector ran, landmark work on faces that were never compared, and ONNX Runtime threads spinning on cores the decoder needed. After the changes (area-average shrink shared across cores, a reader thread one frame ahead, alignment done only for the frames a track keeps, no spinning):
+
+| File | Before | After | Smallest face found, before → after |
+|---|---|---|---|
+| 1080p, 30 fps | 27 ms a frame | 27 ms a frame | 84 px → 48 px |
+| 4K, 30 fps | 115 ms a frame | 62 ms a frame | 112 px → 48 px |
+
+Measured here on 6-second H.264 clips, start-up included. The time bought by the cheaper pipeline was spent on searching four times as many pixels. At the old detection sizes the same code runs at 18 ms (1080p) and 53 ms (4K) a frame.
+
+## 2. Tricks that were tried and dropped
+
+Measured on all 174.6 million different-person LFW pairs, **exploratory**. None of these is in the code.
+
+- **Averaging a face with its mirror image.** No gain at a matched false match rate.
+- **Fusing pixels before embedding** (averaging aligned crops of one track into one sharper crop). Worse than averaging the embeddings, which the scan already does.
+- **More than five frames per track.** Eight frames gave about one point over five. Not worth the time.
+- **Cohort score normalization** (scoring a face against a background set and normalizing). Catastrophic with this embedder: misses rose to about 83%.
+- **A cutoff per face size.** Not needed: the single locked cutoff held at every size measured.
+
+## 3. Limits that are real
+
+- **Old poster photos.** On the cross-age set the Fast bundle misses most true matches (see `held_out_pairs.calfw` in the curve). No geometry trick fixes this; it needs a stronger embedder, and the strong public ones are trained on data whose licenses do not allow shipping. This is the largest real limit on what a scan can find.
+- **Tiny, noisy faces.** Under about 32 px the information is gone: misses pass 50% even with five frames.
+- **Subgroup error rates** are still unmeasured. LFW has no labels for them.
+- **Poster photos from fbi.gov** are behind a browser challenge. The app will not impersonate a browser to get past it. That is a trust line, not a technical one.
+
+## 4. What stays out, though it could be built
+
+- **Live camera or background scanning.** Technically it is the same pipeline with a camera in front. It stays out: a person choosing one file and reading an estimate first is the difference between this tool and covert street scanning, and that difference is what the public is asked to trust.
+- **Enrolling anyone who is not on a public poster.** Unchanged.
+- **Lowering the cutoff for small or brief faces.** A small face gets the same cutoff and the same three-frames-or-one-second rule as any other.
+
+## 5. Not verified here
+
+- Phones. The reshaped detector is checked at load on every device and falls back if it disagrees, but its speed under Core ML and NNAPI, and phone heat at the larger detection size, are not measured. The estimate times the networks at the new detection size on the device; its decode constant was not refitted.
+- The desktop, Android, and Apple shells were not built in this session (no GTK, Android SDK, or Xcode in the container). Their code did not change except for one translated sentence.
+- Real posters remain off: the poster-photo measurement could not run (see above), exactly as before.

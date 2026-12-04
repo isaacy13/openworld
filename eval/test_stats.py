@@ -297,6 +297,41 @@ def synthetic_curve(gap=0.0, stranger_card=False):
     return json.loads(json.dumps(curve))
 
 
+class SmallFaces(unittest.TestCase):
+    def test_a_small_face_is_scored_against_every_other_full_photo(self):
+        # Photos 0 and 1 are person 0; photo 2 is person 1; photo 3 is person 2.
+        people = [0, 0, 1, 2]
+        gallery = np.eye(4, dtype=np.float32)
+        gallery[1] = [0.8, 0.6, 0, 0]
+        # Small photo 0 looks like itself, and too much like person 1's photo.
+        probes = np.array([[0.6, 0.0, 0.8, 0.0], [0.0, 1.0, 0.0, 0.0]], dtype=np.float32)
+        out = rf.cross_statistics(probes, [0, 1], gallery, [0, 1, 2, 3], people, 0.7)
+        # Its own photo is left out: 2 probes x 2 photos of other people, and one same-person pair each.
+        self.assertEqual(out["impostor_pairs"], 4)
+        self.assertEqual(out["genuine_pairs"], 2)
+        self.assertEqual(out["false_match"]["count"], 1)
+        self.assertEqual(out["false_non_match"]["count"], 2)
+        self.assertEqual(out["measured_cutoff"], 0.8001)
+        first = rf.first_pair_misses(probes, [0, 1], gallery, [0, 1, 2, 3], np.array(people), 0.4)
+        self.assertEqual((first["count"], first["trials"]), (0, 1))
+
+    def test_the_compare_size_is_the_smallest_with_nothing_failing_above_it(self):
+        self.assertEqual(rf.smallest_holding({48: True, 64: True, 80: True}, 48), 48)
+        self.assertEqual(rf.smallest_holding({48: False, 64: True, 80: True}, 48), 64)
+        self.assertEqual(rf.smallest_holding({48: True, 64: False, 80: True}, 48), 80)
+        self.assertIsNone(rf.smallest_holding({48: True, 64: True, 80: False}, 48))
+
+    def test_a_full_run_fails_when_the_manifest_asks_for_too_small_a_face(self):
+        curve = synthetic_curve()
+        self.assertEqual(rf.full_run_rules(curve), [])
+        curve["small_faces"] = {"manifest_compare_face_px": 48, "compare_face_px": 48}
+        self.assertEqual(rf.full_run_rules(curve), [])
+        curve["small_faces"]["compare_face_px"] = 64
+        self.assertIn("Raise compare_face_px", rf.full_run_rules(curve)[0])
+        del curve["small_faces"]["compare_face_px"]
+        self.assertIn("only from 112 px", rf.full_run_rules(curve)[0])
+
+
 class Scans(unittest.TestCase):
     def test_stills_count_found_strangers_and_the_cosine_gap(self):
         probes, reports, library = still_case()

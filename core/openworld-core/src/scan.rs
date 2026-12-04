@@ -10,7 +10,7 @@ use crate::decode::{self, MediaError};
 use crate::engine::{DecodeEnd, Engine, EngineConfig, Event, StopFlag};
 use crate::estimate::{Coverage, Device, Estimate, EstimateInput};
 use crate::outdir;
-use crate::perception::{auto_long_side, Perception, Timing, PERCEPTION_FIDUCIAL};
+use crate::perception::{auto_long_side, detection_long_side, Perception, Timing, PERCEPTION_FIDUCIAL};
 use crate::posters::{load_pack, PosterPack};
 use crate::report::{self, ScanReport};
 use serde::{Deserialize, Serialize};
@@ -386,8 +386,7 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
     };
     let bundle = require_bundle(&req.bundles, &req.bundle)?;
     let pack = load_pack(&req.posters, now).ok();
-    let (min_face, timing, provider) = timing_for(&bundle, pack.as_ref(), req.accelerate, long);
-    let det_long = auto_long_side(long, min_face);
+    let (det_long, compare_px, timing, provider) = timing_for(&bundle, pack.as_ref(), req.accelerate, long);
     let (mut frames, mut fps, mut cover) = (frames, fps, cover);
     if req.coverage == Coverage::Measured {
         if let Some(keep) = on_screen_frames(fps, frames, delays) {
@@ -403,6 +402,7 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
         original_long_side: long,
         original_short_side: short,
         detection_long_side: det_long,
+        compare_px,
         coverage: req.coverage,
         timing,
         execution: crate::runtime::execution(&provider),
@@ -416,26 +416,31 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
 /// Timings measured once per bundle, provider, and detection size in this process.
 static TIMINGS: Mutex<Option<HashMap<String, (Timing, String)>>> = Mutex::new(None);
 
-/// The smallest face the detector finds, its timing here, and the provider that ran.
-fn timing_for(bundle: &Bundle, pack: Option<&PosterPack>, accelerate: bool, long: u32) -> (u32, Option<Timing>, String) {
+/// The detection size for this file, the smallest face compared, the networks'
+/// timing here, and the provider that ran.
+fn timing_for(bundle: &Bundle, pack: Option<&PosterPack>, accelerate: bool, long: u32) -> (u32, u32, Option<Timing>, String) {
+    // Without networks to ask, the sizes are the bundle's with the usual detector reach.
+    let unloaded = || (auto_long_side(long, 24, bundle.compare_px()), bundle.compare_px(), None, "CPUExecutionProvider".to_string());
     let demo = pack.is_some_and(|p| p.demo());
     if demo || !bundle.weights_ready {
         #[cfg(feature = "fixture")]
         if demo {
             let mut markers = crate::fixture::Markers;
-            return (markers.min_face_px(), markers.time(long), "fixture".into());
+            let det_long = detection_long_side(&markers, long, bundle.compare_px());
+            return (det_long, markers.compare_px(bundle.compare_px()), markers.time(long), "fixture".into());
         }
-        return (28, None, "CPUExecutionProvider".into());
+        return unloaded();
     }
     let mut perception = match crate::onnx_exec::load(bundle, accelerate, false) {
         Ok(models) => models,
-        Err(_) => return (28, None, "CPUExecutionProvider".into()),
+        Err(_) => return unloaded(),
     };
-    let det_long = auto_long_side(long, perception.min_face_px());
+    let det_long = detection_long_side(&perception, long, bundle.compare_px());
+    let compare_px = perception.compare_px(bundle.compare_px());
     let key = format!("{}:{accelerate}:{det_long}", bundle.id);
     if let Ok(cache) = TIMINGS.lock() {
         if let Some((timing, provider)) = cache.as_ref().and_then(|map| map.get(&key)) {
-            return (perception.min_face_px(), Some(*timing), provider.clone());
+            return (det_long, compare_px, Some(*timing), provider.clone());
         }
     }
     let timing = perception.time(det_long);
@@ -443,9 +448,8 @@ fn timing_for(bundle: &Bundle, pack: Option<&PosterPack>, accelerate: bool, long
     if let (Some(timing), Ok(mut cache)) = (timing, TIMINGS.lock()) {
         cache.get_or_insert_with(HashMap::new).insert(key, (timing, provider.clone()));
     }
-    let min = perception.min_face_px();
     keep_perception(bundle, accelerate, Box::new(perception));
-    (min, timing, provider)
+    (det_long, compare_px, timing, provider)
 }
 
 /// A regular file this process can open. A directory and a missing path are not.

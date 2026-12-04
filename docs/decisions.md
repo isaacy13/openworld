@@ -76,6 +76,18 @@ The cutoff is measured on the CPU provider. `openworld bench` times each provide
 
 The owner accepted these two rates on 2026-10-19 (`GATE_FMR`, `GATE_GROUP_FMR`). Changing either is the owner's call. The cutoff rule (§1) stays a separate failure. The picker line says either that real FBI photos stay off or that real posters are on because the poster-photo check passed. Passing it is not legal review or source clearance.
 
+## 11. Faces are compared as far down as the curve holds (2026-12-04)
+
+The owner asked for the limits in these specs to be checked against measurement. [first-principles.md](first-principles.md) has the numbers. This section corrects §3 and the 112 px rule in the older specs.
+
+- The 112 px compare rule was the embedder's input size, not a measured limit. Shrinking a face lowers every score; it does not raise the false match rate. A bundle's manifest may ask for a smaller compare size (`compare_face_px`). The library uses it only down to the size at which that bundle's published curve shows the locked cutoff still holds (`small_faces.compare_face_px`), and uses 112 px when the curve does not say. Fast asks for **48 px**. The cutoff, the three-frames-or-one-second rule, and the other gates are the same for every face.
+- A full evaluation run fails when the manifest asks for a smaller size than holds. Nobody sets the size by hand below what was measured.
+- **Poster photos keep the 112 px rule.** So do the demo markers.
+- The detection size follows from the compare size: the file's size divided by a whole number, chosen so the smallest compared face reaches the detector at its minimum (YuNet: 24 px, was 28), never under 640 px. For Fast that is half the file's size. The results still name the size.
+- The pinned detector reads a frame at the frame's own shape. Only the declared input size is changed, in memory, after the SHA-256 check; the weights are untouched; the reshaped detector must agree with the pinned one at load or the scan uses squares and tiles as before.
+- Misses on small faces in real footage are higher than the curve's clean photos show. The curve says so in `not`.
+- Live camera scanning, background scanning, and a lower cutoff for hard faces stay out. They were reconsidered and are excluded for trust, not for difficulty.
+
 ## Still open
 
 Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the first full run of the poster-photo curve (§10), which waits on the FBI: www.fbi.gov serves poster photos only to browsers, and OpenWorld will not pose as one ([fbi-access-request.md](fbi-access-request.md)).
