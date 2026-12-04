@@ -6,7 +6,7 @@ These corrections were approved by the project owner after the production-readin
 
 A scan compares every face in a file with every enabled poster. At a false-match rate *f*, *N* posters, and *M* compared faces, chance alone gives about *f·N·M* false candidates. At the old cutoff (*f* ≈ 1e-5 on LFW), a 2,000-face video against 500 posters would give about 9 false cards.
 
-- Fast's cutoff is the lowest LFW all-pairs score with a false-match rate at or under **one in a million**, rounded up: **0.63**. Misses go up; that is accepted.
+- Fast's cutoff is the lowest LFW all-pairs score with a false-match rate at or under **one in a million**, rounded up: **0.63** (now **0.60**, see §13). Misses go up; that is accepted.
 - A video face is a candidate only after it passes the quality gates on **3 frames or across 1 second**, and its template (the mean of its best gated frames) passes the cutoff. A still decides on its one face.
 - Every result states the chance line: how many false candidates chance alone gives this scan, from the bundle's measured rate.
 - Real FBI posters stay off. Turning them on needs a curve on poster-like photos and a per-scan false-candidate rate the owner accepts (§10).
@@ -87,6 +87,16 @@ The owner asked for the limits in these specs to be checked against measurement.
 - The pinned detector reads a frame at the frame's own shape. Only the declared input size is changed, in memory, after the SHA-256 check; the weights are untouched; the reshaped detector must agree with the pinned one at load or the scan uses squares and tiles as before.
 - Misses on small faces in real footage are higher than the curve's clean photos show. The curve says so in `not`.
 - Live camera scanning, background scanning, and a lower cutoff for hard faces stay out. They were reconsidered and are excluded for trust, not for difficulty.
+
+## 13. Fast's cutoff is 0.60, measured on corrected labels (2026-12-04)
+
+This corrects the number in §1; the rule there stands.
+
+- LFW files a few photographs under two names and a few people under two names. Those pairs were being counted as different people who look identical, and they set the cutoff. `eval/lfw_corrections.json` lists each correction with evidence that does not rest on reading a face: the same name respelled, a documented other name, or two files that are the same photograph. Twins, siblings, and lookalikes stay in as different people. Three photos that only look mislabeled stay in too.
+- On the corrected labels the cutoff at one in a million is **0.558**, and its identity-bootstrap range is 0.510 to 0.595. Before, it was 0.586 with a range of 0.52 to 0.73.
+- The manifest threshold is **0.60**: above the top of that range and above what each small-face size needs. At 0.60 the false match rate is 0.34 in a million (upper bound 0.96).
+- Misses, one photo against one poster: 26.5% before, **17.6%** now. Cross-age (CALFW): 73% before, **64%** now. Stills through the scan: 65% of enrolled people found before, 88% now. No stranger got a card.
+- The curve reports the as-labeled cutoff beside the corrected one.
 
 ## 12. No camera, ever (2026-12-04)
 

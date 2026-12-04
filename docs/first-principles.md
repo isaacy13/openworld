@@ -56,6 +56,10 @@ On a 4-core x86 laptop CPU, more than half of a 4K scan was not the networks: a 
 
 Measured here on 6-second H.264 clips, start-up included. The time bought by the cheaper pipeline was spent on searching four times as many pixels. At the old detection sizes the same code runs at 18 ms (1080p) and 53 ms (4K) a frame.
 
+### "0.63 is what one in a million costs" was mostly the test set's label mistakes
+
+Found after the first version of this review. The pairs of "different people" that scored highest in LFW, and so set the cutoff, were largely not different people: one photograph filed under two names, and one person filed under two spellings. With the provable ones corrected ([decisions §13](decisions.md)), the cutoff is 0.558 with a narrow uncertainty range, the manifest threshold moved from 0.63 to **0.60**, and misses of one photo against one poster fell from 26.5% to 17.6%. The tables above were measured at 0.63; `bundles/fast/curve.json` has the figures at 0.60 (small faces hold at 48 px there too, with about 22% missed).
+
 ## 2. Tricks that were tried and dropped
 
 Measured on all 174.6 million different-person LFW pairs, **exploratory**. None of these is in the code.
