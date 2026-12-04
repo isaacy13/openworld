@@ -104,4 +104,4 @@ The owner removed the live camera and the in-app recorder from every "later" lis
 
 ## Still open
 
-Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the first full run of the poster-photo curve (§10), which waits on the FBI: www.fbi.gov serves poster photos only to browsers, and OpenWorld will not pose as one ([fbi-access-request.md](fbi-access-request.md)).
+Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.

@@ -322,7 +322,23 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest -PskipRustCore --stacktrace
+          # After the tests, the first screen as a person sees it, kept for review. Never fails the job.
+          script: |
+            ./gradlew connectedDebugAndroidTest -PskipRustCore --stacktrace
+            mkdir -p "$RUNNER_TEMP/android-shots"
+            adb install -r app/build/outputs/apk/debug/*.apk || true
+            adb shell am start -W -n app.openworld/.MainActivity || true
+            sleep 10
+            adb exec-out screencap -p > "$RUNNER_TEMP/android-shots/first-screen.png" || true
+            adb shell cmd uimode night yes || true
+            sleep 4
+            adb exec-out screencap -p > "$RUNNER_TEMP/android-shots/first-screen-dark.png" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: android-shots
+          path: ${{ runner.temp }}/android-shots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
