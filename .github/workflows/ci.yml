@@ -329,6 +329,8 @@ jobs:
             adb install -r app/build/outputs/apk/debug/*.apk || true
             adb shell am start -W -n app.openworld/.MainActivity || true
             sleep 10
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
+            sleep 2
             adb exec-out screencap -p > "$RUNNER_TEMP/android-shots/first-screen.png" || true
             adb shell cmd uimode night yes || true
             sleep 4
