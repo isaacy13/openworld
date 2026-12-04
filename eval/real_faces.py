@@ -404,6 +404,32 @@ def gate_summary(rows, paths):
 # LFW all pairs.
 
 
+def load_corrections(path=None):
+    """LFW's provable label mistakes (lfw_corrections.json): other names of one person, and files to leave out."""
+    spec = json.loads((path or Path(__file__).with_name("lfw_corrections.json")).read_text())
+    alias = {}
+    for entry in spec["same_person"]:
+        first, *others = entry["names"]
+        alias.update({name: first for name in others})
+    return {"alias": alias, "drop": {entry["drop"] for entry in spec["same_photograph"]},
+            "counts": {"names_merged": len(alias), "photos_left_out": len(spec["same_photograph"])}}
+
+
+CORRECTIONS = load_corrections()
+
+
+def lfw_person(path):
+    """The person in an LFW photo: its folder, under one name when the folder is another name of someone."""
+    name = Path(path).parent.name
+    return CORRECTIONS["alias"].get(name, name)
+
+
+def lfw_touched(folder: str):
+    """True for a folder a correction names: it cannot stand for a stranger or for one whole person."""
+    alias = CORRECTIONS["alias"]
+    return folder in alias or folder in alias.values() or any(d.rsplit("_", 1)[0] == folder for d in CORRECTIONS["drop"])
+
+
 def lfw_images(data: Path, limit_people=None):
     people = sorted(p for p in (data / "lfw").iterdir() if p.is_dir())
     if limit_people:
@@ -634,9 +660,9 @@ def measure_small_faces(vectors, paths, chosen, found, embeddings, threshold, fl
     face is the size under test and scanned in a frame, as a face in the
     background of a phone video would be. The small face is compared with every
     full-detail photo: a poster photo is large, the face in the file is not."""
-    people = {name: i for i, name in enumerate(sorted({Path(p).parent.name for p in paths}))}
+    people = {name: i for i, name in enumerate(sorted({lfw_person(p) for p in paths}))}
     number = {p: i for i, p in enumerate(paths)}
-    person_of = np.array([people[Path(p).parent.name] for p in paths])
+    person_of = np.array([people[lfw_person(p)] for p in paths])
     gallery_photo = np.array([number[p] for p in found])
     native = {p: min(chosen[p]["rect"][2:]) / ENLARGE for p in found}
     section = {
@@ -679,15 +705,25 @@ def measure_lfw(args, vectors, data, threshold, extra_thresholds=(), compare_fac
     big = vectors.rows(paths, enlarge=ENLARGE)
     native = vectors.rows(paths, enlarge=1)
     chosen = {p: center_face(big[p]) for p in paths}
-    found = [p for p in paths if is_compared(chosen[p])]
+    as_labeled = [p for p in paths if is_compared(chosen[p])]
+    # A photo filed twice is one photo, and one person under two names is one person.
+    found = [p for p in as_labeled if Path(p).stem not in CORRECTIONS["drop"]]
     if len(found) < 2:
         raise SystemExit("fewer than two LFW photos have a compared face")
     embeddings = np.array([chosen[p]["embedding"] for p in found], dtype=np.float32)
-    names = [Path(p).parent.name for p in found]
+    names = [lfw_person(p) for p in found]
     section, cutoff = lfw_statistics(embeddings, names, threshold, extra_thresholds)
+    raw = np.array([chosen[p]["embedding"] for p in as_labeled], dtype=np.float32)
+    raw_section, raw_cutoff = lfw_statistics(raw, [Path(p).parent.name for p in as_labeled], threshold, replicates=2)
     section = {
         "images": len(paths),
-        "identities": len({Path(p).parent.name for p in paths}),
+        "identities": len({lfw_person(p) for p in paths}),
+        "label_corrections": {
+            "what": "LFW files one photograph under two names in places, and some people under two names. Those pairs are not different people. "
+                    "eval/lfw_corrections.json lists each with its evidence; twins, siblings, and lookalikes stay in.",
+            **CORRECTIONS["counts"],
+            "as_labeled": {"measured_cutoff": raw_cutoff, "false_match_at_manifest_threshold": raw_section["at_manifest_threshold"]["false_match"]},
+        },
         "faces": "enlarged 2x; the center face of each photo",
         "center_face_compared": rate(len(found), len(paths)),
         **section,
@@ -1178,7 +1214,8 @@ def summarize_phone(runs):
 def measure_scans(args, vectors, data, threshold, workdir: Path):
     """Stills and clips through `openworld scan`, against a pack of other LFW photos."""
     rng = random.Random(7)
-    people = sorted(p for p in (data / "lfw").iterdir() if p.is_dir())
+    # A folder a label correction names is nobody's stranger.
+    people = sorted(p for p in (data / "lfw").iterdir() if p.is_dir() and not lfw_touched(p.name))
     pairs = [p for p in people if len(list(p.glob("*.jpg"))) >= 2]
     singles = [p for p in people if len(list(p.glob("*.jpg"))) == 1]
     enrolled = rng.sample(pairs, args.scan_people)
@@ -1671,7 +1708,7 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
         "threshold": threshold,
         "picker_line": picker_line_for(allowed),
         "real_posters_allowed": allowed,
-        "cutoff_rule": f"Lowest LFW all-pairs score with a false match rate at or under {CUTOFF_FMR:g}, on faces enlarged 2x. The manifest threshold may not be under it.",
+        "cutoff_rule": f"Lowest LFW all-pairs score with a false match rate at or under {CUTOFF_FMR:g}, on faces enlarged 2x, after LFW's provable label mistakes are corrected (lfw.label_corrections). The manifest threshold may not be under it.",
         "measured_cutoff": cutoff,
         "sample": sample,
         "chance": {

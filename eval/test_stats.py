@@ -297,6 +297,25 @@ def synthetic_curve(gap=0.0, stranger_card=False):
     return json.loads(json.dumps(curve))
 
 
+class LabelCorrections(unittest.TestCase):
+    def test_other_names_are_one_person_and_a_photo_filed_twice_is_left_out(self):
+        self.assertEqual(rf.lfw_person("lfw/Sepp_Blatter/Sepp_Blatter_0001.jpg"), "Joseph_Blatter")
+        self.assertEqual(rf.lfw_person("lfw/Joseph_Blatter/Joseph_Blatter_0001.jpg"), "Joseph_Blatter")
+        self.assertEqual(rf.lfw_person("lfw/Jeb_Bush/Jeb_Bush_0012.jpg"), "Jeb_Bush")
+        self.assertIn("Carlos_Ruckauf_0001", rf.CORRECTIONS["drop"])
+        for folder in ("Sepp_Blatter", "Joseph_Blatter", "Carlos_Ruckauf"):
+            self.assertTrue(rf.lfw_touched(folder))
+        self.assertFalse(rf.lfw_touched("Jeb_Bush"))
+
+    def test_every_correction_states_its_evidence(self):
+        spec = json.loads((Path(rf.__file__).with_name("lfw_corrections.json")).read_text())
+        for entry in spec["same_person"]:
+            self.assertEqual(len(entry["names"]), 2)
+            self.assertTrue(entry["why"])
+        for entry in spec["same_photograph"]:
+            self.assertGreaterEqual(entry["correlation"], 0.85)
+
+
 class SmallFaces(unittest.TestCase):
     def test_a_small_face_is_scored_against_every_other_full_photo(self):
         # Photos 0 and 1 are person 0; photo 2 is person 1; photo 3 is person 2.

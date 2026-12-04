@@ -1,0 +1,32 @@
+{
+  "what": "Label mistakes in LFW that the measurement corrects. Only mistakes with evidence that does not rest on anyone's reading of a face: a name that is plainly the same name, a documented other name, or two files that are the same photograph. Twins, siblings, and lookalikes stay in as different people. So do photos that only look mislabeled.",
+  "method": "Same photograph: the middle of one file (rows and columns 60 to 190, gray) found inside the other by normalized cross-correlation (OpenCV TM_CCOEFF_NORMED) at 0.85 or more. The value is listed.",
+  "same_person": [
+    {"names": ["Choi_Sung-hong", "Sung_Hong_Choi"], "why": "the same name in two orders"},
+    {"names": ["Nan_Wang", "Wang_Nan"], "why": "the same name in two orders"},
+    {"names": ["Wang_Yingfan", "Yingfan_Wang"], "why": "the same name in two orders"},
+    {"names": ["Chyung_Dai-chul", "Dai_Chul_Chyung"], "why": "the same name in two orders"},
+    {"names": ["Hasan_Wirayuda", "Hassan_Wirajuda"], "why": "two spellings of one name"},
+    {"names": ["Noer_Moeis", "Noer_Muis"], "why": "two spellings of one name"},
+    {"names": ["Odai_Hussein", "Uday_Hussein"], "why": "two spellings of one name"},
+    {"names": ["John_Gruden", "Jon_Gruden"], "why": "two spellings of one name"},
+    {"names": ["Ruano_Pascual", "Virgina_Ruano_Pascal"], "why": "one name, with and without the first name"},
+    {"names": ["Mireya_Elisa_Moscoso_Rodriguez", "Mireya_Moscoso"], "why": "one name, long and short"},
+    {"names": ["Bill_Pryor", "William_Pryor_Jr"], "why": "one name, short and formal"},
+    {"names": ["Joseph_Blatter", "Sepp_Blatter"], "why": "documented other name: Joseph 'Sepp' Blatter"},
+    {"names": ["Doc_Rivers", "Glenn_Rivers"], "why": "documented other name: Glenn 'Doc' Rivers"},
+    {"names": ["Felipe_De_Borbon", "Prince_Felipe"], "why": "documented title: Felipe de Borbon, then Prince of Asturias"},
+    {"names": ["Cristina_Fernandez", "Cristina_Kirchner"], "why": "documented other name: Cristina Fernandez de Kirchner"},
+    {"names": ["Talisa_Bratt", "Talisa_Soto"], "why": "documented married name"},
+    {"names": ["Bison_Dele", "Brian_Williams"], "why": "documented former name: Bison Dele was born Brian Williams"}
+  ],
+  "same_photograph": [
+    {"drop": "Carlos_Beltran_0001", "same_as": "Raul_Ibanez_0001", "correlation": 1.00},
+    {"drop": "Bart_Hendricks_0001", "same_as": "Ricky_Ray_0001", "correlation": 1.00},
+    {"drop": "Emmy_Rossum_0001", "same_as": "Eva_Amurri_0001", "correlation": 0.99},
+    {"drop": "Andrew_Caldecott_0001", "same_as": "Andrew_Gilligan_0001", "correlation": 0.95},
+    {"drop": "Gabrielle_Rose_0001", "same_as": "Martha_Bowen_0002", "correlation": 0.89},
+    {"drop": "Carlos_Ruckauf_0001", "same_as": "Eduardo_Duhalde_0014", "correlation": 0.85}
+  ],
+  "left_in_on_purpose": "Recep_Tayyip_Erdogan_0004, Michael_Schumacher_0008, and Jeb_Bush_0012 each score high against many photos of one other person. No evidence beyond the faces was found here, so they count as different people. LFW's own errata page could settle them; it was not reachable when this file was written."
+}

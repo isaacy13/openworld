@@ -88,6 +88,10 @@ The owner asked for the limits in these specs to be checked against measurement.
 - Misses on small faces in real footage are higher than the curve's clean photos show. The curve says so in `not`.
 - Live camera scanning, background scanning, and a lower cutoff for hard faces stay out. They were reconsidered and are excluded for trust, not for difficulty.
 
+## 12. No camera, ever (2026-12-04)
+
+The owner removed the live camera and the in-app recorder from every "later" list. OpenWorld reads a photo or video the person already has. No shell asks for the camera permission, and none may be added. The older "parked" and "later" notes in [design-gaps.md](design-gaps.md) and [frictionless-ux.md](frictionless-ux.md) are corrected.
+
 ## Still open
 
 Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the first full run of the poster-photo curve (§10), which waits on the FBI: www.fbi.gov serves poster photos only to browsers, and OpenWorld will not pose as one ([fbi-access-request.md](fbi-access-request.md)).
