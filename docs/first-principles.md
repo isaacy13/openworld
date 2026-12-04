@@ -16,7 +16,16 @@ The rule came from the embedder's input size: SFace and ArcFace read a 112 px al
 
 **Official**, LFW, each photo shrunk until its face is the size shown, laid in a 1280x720 frame and read by the scan's own detector, gates, and embedder, then compared with every full-detail LFW photo, at the locked cutoff 0.63:
 
-{{SMALL_TABLE}}
+| Face size | Photos compared | False match rate | Cutoff this size would need | Misses, one photo against one poster |
+|---|---|---|---|---|
+| 48 px | 71.5% | 0.74 in a million (86 of 116 million) | 0.5783 | 30.6% |
+| 64 px | 99.5% | 0.73 in a million (118 of 162 million) | 0.5773 | 29.5% |
+| 80 px | 99.8% | 0.90 in a million (143 of 159 million) | 0.6203 | 31.6% |
+| about 94 px, enlarged 2x (the main curve) | 96.5% | 0.75 in a million (61 of 81 million) | 0.586 | 26.5% |
+
+The cutoff each size would need is under the locked 0.63 at every size, so 48 px holds. At 48 px about a quarter of the photos are refused as too small, because the detector's box came out a few pixels under 48; the rest behave like larger faces.
+
+The same run found more small faces in WIDER FACE (labeled faces of 48 to 63 px: 90% found). It also compared more detections that sit on no labeled face (34 detections across 3,226 crowded images, up from 9). Each of those is one more comparison at the same false match rate, and the chance line of a scan counts them.
 
 **Exploratory**, same photos, with sensor noise and JPEG compression added to each small face, misses at the locked cutoff: 48 px, 38% from one frame and 30% from five; 32 px, 66% and 50%; 24 px, 92% and 76%. False matches stayed at or under the full-size rate in every case. Real footage is worse than clean press photos, in misses, not in false matches.
 
@@ -42,7 +51,7 @@ On a 4-core x86 laptop CPU, more than half of a 4K scan was not the networks: a 
 
 | File | Before | After | Smallest face found, before → after |
 |---|---|---|---|
-| 1080p, 30 fps | 27 ms a frame | 27 ms a frame | 84 px → 48 px |
+| 1080p, 30 fps | 27 ms a frame | 28 ms a frame | 84 px → 48 px |
 | 4K, 30 fps | 115 ms a frame | 62 ms a frame | 112 px → 48 px |
 
 Measured here on 6-second H.264 clips, start-up included. The time bought by the cheaper pipeline was spent on searching four times as many pixels. At the old detection sizes the same code runs at 18 ms (1080p) and 53 ms (4K) a frame.
