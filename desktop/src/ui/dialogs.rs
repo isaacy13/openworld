@@ -25,7 +25,7 @@ fn sheet(title: &str, content: &impl IsA<gtk::Widget>, width: i32, height: i32) 
 pub fn read_all(ui: &Rc<Ui>, lines: &[Line]) {
     let list = vbox(10);
     for line in lines {
-        list.append(&icon_line("channel-secure-symbolic", strings::say(line)));
+        list.append(&icon_line(super::widgets::promise_icon(&line.code), strings::say(line)));
     }
     list.set_margin_start(24);
     list.set_margin_end(24);

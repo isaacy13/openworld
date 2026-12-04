@@ -38,9 +38,6 @@ pub struct Scan {
     another: RefCell<Option<gtk::Button>>,
 }
 
-/// Disclosure lines that promise something about the file. They carry the lock.
-const PRIVACY_LINES: [&str; 5] = ["on_device", "nothing_uploaded", "nobody_enrolled", "no_training", "no_agency"];
-
 impl Scan {
     pub fn build(narrow: &adw::Breakpoint) -> Self {
         let scanning = vbox(18);
@@ -211,9 +208,7 @@ impl Scan {
         let disclosure = card(6);
         disclosure.append(&heading(strings::text(S::Disclosure)));
         for line in &report.disclosure {
-            // The lock is a promise about the file. A caution is not one.
-            let icon = if PRIVACY_LINES.contains(&line.code.as_str()) { "channel-secure-symbolic" } else { "dialog-information-symbolic" };
-            disclosure.append(&icon_line(icon, strings::say(line)));
+            disclosure.append(&icon_line(widgets::promise_icon(&line.code), strings::say(line)));
         }
         self.result_box.append(&disclosure);
 

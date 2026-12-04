@@ -157,6 +157,17 @@ fn square(image: gtk::Image, size: i32) -> gtk::Widget {
     image.upcast()
 }
 
+/// Lines that promise something about the file carry the lock. A caution is
+/// not a promise, and carries the information icon.
+pub fn promise_icon(code: &str) -> &'static str {
+    const PROMISES: [&str; 5] = ["on_device", "nothing_uploaded", "nobody_enrolled", "no_training", "no_agency"];
+    if PROMISES.contains(&code) {
+        "channel-secure-symbolic"
+    } else {
+        "dialog-information-symbolic"
+    }
+}
+
 /// A wide pill button.
 pub fn pill(label: &str, class: Option<&str>) -> gtk::Button {
     let button = gtk::Button::with_label(label);

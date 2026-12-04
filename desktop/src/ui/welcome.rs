@@ -29,7 +29,7 @@ pub fn build(ui: &Rc<Ui>, narrow: &adw::Breakpoint) -> adw::ToolbarView {
         Ok(legal) => {
             let list = vbox(10);
             for line in &legal.first_run {
-                list.append(&icon_line("channel-secure-symbolic", strings::say(line)));
+                list.append(&icon_line(widgets::promise_icon(&line.code), strings::say(line)));
             }
             content.append(&list);
             let links = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(3).build();
