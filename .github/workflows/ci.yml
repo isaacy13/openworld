@@ -216,6 +216,10 @@ jobs:
         with:
           # Checks gradle-wrapper.jar against Gradle's published wrapper checksums.
           validate-wrappers: true
+          # Maven Central answers runners with 429 Too Many Requests, so the dependency
+          # cache is saved from every branch, not only the default one. Dependency
+          # verification still checks every cached artifact against the committed pins.
+          cache-read-only: false
       # Gradle dependency verification. The build is run once with every artifact it resolves
       # (Google Maven, Maven Central, the plugin portal) hashed by Gradle, for the debug and
       # release builds and the JVM tests, and the result must agree with the committed
@@ -302,6 +306,8 @@ jobs:
       - name: Fast weights, kept only when the pinned SHA-256 matches
         run: python3 scripts/fetch_weights.py fast
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          cache-read-only: false
       - name: app and test APKs, before the emulator starts
         working-directory: android
         run: ./gradlew assembleDebug assembleDebugAndroidTest -PskipRustCore --stacktrace
