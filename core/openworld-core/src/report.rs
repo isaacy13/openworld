@@ -179,11 +179,7 @@ impl ScanReport {
 
 /// A finished scan keeps the clearance sentence. An unfinished or refused one does not.
 pub fn disclosure(include_clearance: bool) -> Vec<Line> {
-    copy::DISCLOSURE
-        .iter()
-        .filter(|line| include_clearance || **line != copy::NO_CLEARANCE)
-        .map(|line| Line::of(*line))
-        .collect()
+    copy::DISCLOSURE.iter().filter(|line| include_clearance || **line != copy::NO_CLEARANCE).map(|line| Line::of(*line)).collect()
 }
 
 pub fn refused(copy: Copy) -> ScanReport {

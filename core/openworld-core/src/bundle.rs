@@ -449,8 +449,7 @@ pub(crate) mod tests {
         let curve = r#"{"schema": "openworld.curve.v1", "picker_line": "Measured.", "real_posters_allowed": true, "chance": {"fmr_at_cutoff": 1e-6, "source": "LFW"}}"#;
         fs::write(root.path().join("outside.json"), curve).unwrap();
         fs::write(dir.join("curve.json"), curve).unwrap();
-        fs::write(dir.join("manifest.toml"), fs::read_to_string(dir.join("manifest.toml")).unwrap() + "")
-            .unwrap();
+        fs::write(dir.join("manifest.toml"), fs::read_to_string(dir.join("manifest.toml")).unwrap() + "").unwrap();
         edit(&dir, "estimate_factor = 1.0", "estimate_factor = 1.0\ncurve = \"../outside.json\"");
         assert!(load_bundle(&dir).unwrap().curve.is_none());
         edit(&dir, "curve = \"../outside.json\"", "curve = \"curve.json\"");

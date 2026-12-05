@@ -210,9 +210,13 @@ fn run(cli: Cli) -> Result<i32, String> {
         Cmd::Copy => answer(json_mode, call(Call::Copy {}), |v| {
             v["copy"].as_object().map(|m| m.iter().map(|(k, t)| format!("{k}: {}", t.as_str().unwrap_or(""))).collect()).unwrap_or_default()
         }),
-        Cmd::Leave { url } => answer(json_mode, call(Call::Leave { url }), |v| vec![text(&v["message"]), v["url"].as_str().unwrap_or("").into()]),
+        Cmd::Leave { url } => {
+            answer(json_mode, call(Call::Leave { url }), |v| vec![text(&v["message"]), v["url"].as_str().unwrap_or("").into()])
+        }
         Cmd::Delete { out } => answer(json_mode, call(Call::Delete { out }), |v| vec![text(&v["headline"])]),
-        Cmd::Sweep { root } => answer(json_mode, call(Call::Sweep { root }), |v| vec![format!("Removed {} expired results.", v["removed"])]),
+        Cmd::Sweep { root } => {
+            answer(json_mode, call(Call::Sweep { root }), |v| vec![format!("Removed {} expired results.", v["removed"])])
+        }
         Cmd::Posters { action } => {
             let value = match action {
                 PosterCmd::Check { posters } => call(Call::PostersCheck { posters }),
@@ -221,7 +225,9 @@ fn run(cli: Cli) -> Result<i32, String> {
                         Event::PostersPage { page, pages } if !json_mode => {
                             eprintln!("FBI list page {page}{}.", pages.map(|p| format!(" of {p}")).unwrap_or_default())
                         }
-                        Event::PostersChecked { checked, posters } if !json_mode => eprintln!("{checked} of {posters} poster photos checked."),
+                        Event::PostersChecked { checked, posters } if !json_mode => {
+                            eprintln!("{checked} of {posters} poster photos checked.")
+                        }
                         _ => {}
                     };
                     invoke::run(Call::PostersUpdate { bundles, bundle, posters: out }, None, &mut progress)
@@ -231,7 +237,12 @@ fn run(cli: Cli) -> Result<i32, String> {
             answer(json_mode, value, |v| {
                 let p = &v["posters"];
                 let mut lines = vec![
-                    format!("Pack {} from {}, fetched {}.", p["id"].as_str().unwrap_or(""), p["source"].as_str().unwrap_or(""), p["created_at"].as_str().unwrap_or("")),
+                    format!(
+                        "Pack {} from {}, fetched {}.",
+                        p["id"].as_str().unwrap_or(""),
+                        p["source"].as_str().unwrap_or(""),
+                        p["created_at"].as_str().unwrap_or("")
+                    ),
                     format!("{} missing, {} wanted.", p["missing"], p["wanted"]),
                     format!("SHA-256 {}", p["sha256"].as_str().unwrap_or("")),
                 ];
@@ -300,12 +311,8 @@ fn bundle_lines(value: &Value) -> Vec<String> {
 }
 
 fn estimate_lines(value: &Value) -> Vec<String> {
-    let mut lines = vec![
-        "Estimate".to_string(),
-        format!("{}.", text(&value["human"])),
-        text(&value["detection_line"]),
-        text(&value["coverage_line"]),
-    ];
+    let mut lines =
+        vec!["Estimate".to_string(), format!("{}.", text(&value["human"])), text(&value["detection_line"]), text(&value["coverage_line"])];
     if value["coverage_banner"].is_object() {
         lines.push(text(&value["coverage_banner"]));
     }
@@ -320,7 +327,12 @@ fn estimate_lines(value: &Value) -> Vec<String> {
 fn event_line(event: &Event) -> Option<String> {
     match event {
         Event::Face { frame_label, crop, .. } => Some(format!("Face. {} {}", frame_label.text, crop.clone().unwrap_or_default())),
-        Event::Track { track } => Some(format!("{} {} {}", track.frames.text, track.label.text, track.reason.as_ref().map(|r| r.text.clone()).unwrap_or_default())),
+        Event::Track { track } => Some(format!(
+            "{} {} {}",
+            track.frames.text,
+            track.label.text,
+            track.reason.as_ref().map(|r| r.text.clone()).unwrap_or_default()
+        )),
         Event::Progress { .. } | Event::PostersPage { .. } | Event::PostersChecked { .. } => None,
     }
 }
@@ -361,10 +373,26 @@ fn report_lines(report: &ScanReport) -> Vec<String> {
     if let Some(reason) = &report.reason {
         lines.push(reason.text.clone());
     }
-    for line in [&report.perception_note, &report.frames_line, &report.faces_line, &report.classes, &report.coverage_line, &report.coverage_banner, &report.detection_line, &report.device_note, &report.chance].into_iter().flatten() {
+    for line in [
+        &report.perception_note,
+        &report.frames_line,
+        &report.faces_line,
+        &report.classes,
+        &report.coverage_line,
+        &report.coverage_banner,
+        &report.detection_line,
+        &report.device_note,
+        &report.chance,
+    ]
+    .into_iter()
+    .flatten()
+    {
         lines.push(line.text.clone());
     }
-    lines.push(format!("Bundle: {} {}. Posters: {} ({}).", report.bundle.name, report.bundle.version, report.posters.id, report.posters.sha256));
+    lines.push(format!(
+        "Bundle: {} {}. Posters: {} ({}).",
+        report.bundle.name, report.bundle.version, report.posters.id, report.posters.sha256
+    ));
     lines.extend(report.warnings.iter().map(|w| w.text.clone()));
     for card in &report.candidates {
         lines.push(String::new());
@@ -412,7 +440,15 @@ fn ask_path(question: &str) -> Result<PathBuf, String> {
     Ok(PathBuf::from(answer.trim()))
 }
 
-fn analyze(json_mode: bool, bundles: &Path, input: Option<PathBuf>, posters: Option<PathBuf>, out: Option<PathBuf>, choices: &Choices, yes: bool) -> Result<i32, String> {
+fn analyze(
+    json_mode: bool,
+    bundles: &Path,
+    input: Option<PathBuf>,
+    posters: Option<PathBuf>,
+    out: Option<PathBuf>,
+    choices: &Choices,
+    yes: bool,
+) -> Result<i32, String> {
     if !json_mode {
         print_lines([copy::NO_CAMERA.1.to_string()]);
     }
@@ -452,7 +488,9 @@ fn analyze(json_mode: bool, bundles: &Path, input: Option<PathBuf>, posters: Opt
 
 #[cfg(feature = "fixture")]
 fn demo(json_mode: bool, bundles: &Path, out: &Path) -> Result<i32, String> {
-    if openworld_core::outdir::creation_blocked(out) || (out.exists() && std::fs::read_dir(out).map(|mut d| d.next().is_some()).unwrap_or(true)) {
+    if openworld_core::outdir::creation_blocked(out)
+        || (out.exists() && std::fs::read_dir(out).map(|mut d| d.next().is_some()).unwrap_or(true))
+    {
         return answer(json_mode, invoke::refusal(Line::of(copy::R_OUT_FOREIGN)), |_| vec![]);
     }
     let posters = out.join("posters");
@@ -461,7 +499,11 @@ fn demo(json_mode: bool, bundles: &Path, out: &Path) -> Result<i32, String> {
     }
     let input = out.join("input.png");
     if openworld_core::fixture::demo_scene().image.save(&input).is_err() {
-        return answer(json_mode, invoke::refusal(Line::with("still_unwritten", "The still could not be written. Refusing.".into(), &[])), |_| vec![]);
+        return answer(
+            json_mode,
+            invoke::refusal(Line::with("still_unwritten", "The still could not be written. Refusing.".into(), &[])),
+            |_| vec![],
+        );
     }
     let req = ScanRequest::new(input, bundles.to_path_buf(), posters, out.join("result"));
     scan(json_mode, false, &req)
@@ -489,7 +531,11 @@ fn fixture_still(json_mode: bool, out: &Path, scene: bool, blank: bool, id: Opti
     }
     match image.save(out) {
         Ok(()) => answer(json_mode, serde_json::json!({ "ok": true, "still": out }), |_| vec![out.display().to_string()]),
-        Err(_) => answer(json_mode, invoke::refusal(Line::with("still_unwritten", "The still could not be written. Refusing.".into(), &[])), |_| vec![]),
+        Err(_) => answer(
+            json_mode,
+            invoke::refusal(Line::with("still_unwritten", "The still could not be written. Refusing.".into(), &[])),
+            |_| vec![],
+        ),
     }
 }
 

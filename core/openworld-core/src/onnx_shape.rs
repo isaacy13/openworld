@@ -264,7 +264,8 @@ mod tests {
         let mut out = None;
         edit(&graph, &mut |number, body| {
             if number == list && find(body, field::VALUE_NAME).as_deref() == Some(name.as_bytes()) {
-                let shape = find(body, field::VALUE_TYPE).and_then(|t| find(&t, field::TYPE_TENSOR)).and_then(|t| find(&t, field::TENSOR_SHAPE));
+                let shape =
+                    find(body, field::VALUE_TYPE).and_then(|t| find(&t, field::TYPE_TENSOR)).and_then(|t| find(&t, field::TENSOR_SHAPE));
                 let mut dims = Vec::new();
                 if let Some(shape) = &shape {
                     edit(shape, &mut |_, dim| {
@@ -286,7 +287,8 @@ mod tests {
         let node = message(&[(1, b"x"), (2, b"y"), (4, b"Relu")]);
         let output = value_info("y", &[1, 6400, 1]);
         let between = value_info("mid", &[1, 16, 320, 320]);
-        let tensors: Vec<Vec<u8>> = weights.iter().map(|name| message(&[(field::TENSOR_NAME, name.as_bytes()), (9, &[1, 2, 3, 4])])).collect();
+        let tensors: Vec<Vec<u8>> =
+            weights.iter().map(|name| message(&[(field::TENSOR_NAME, name.as_bytes()), (9, &[1, 2, 3, 4])])).collect();
         let mut graph = message(&[(1, &node), (2, b"graph")]);
         for tensor in &tensors {
             put_bytes(&mut graph, field::GRAPH_INITIALIZER, tensor);

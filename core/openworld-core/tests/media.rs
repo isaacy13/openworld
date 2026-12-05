@@ -395,11 +395,34 @@ fn a_larger_video_track_is_scanned_as_shown() {
     // The first track is a small blank. A player shows the larger one, the scene.
     let lab = Lab::new();
     let small = lab.path("blank.mp4");
-    ffmpeg(["-f", "lavfi", "-i", "color=c=black:s=64x64:r=10:d=0.1", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", small.to_str().unwrap()]);
+    ffmpeg([
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=black:s=64x64:r=10:d=0.1",
+        "-an",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        small.to_str().unwrap(),
+    ]);
     let (shown, _) = scene(MISSING_ID, &frames(0..6));
     let movie = h264(&lab, &sequence(8, 0..6, &shown), 10, "scene.mp4");
     let both = lab.path("both.mp4");
-    ffmpeg(["-i", small.to_str().unwrap(), "-i", movie.to_str().unwrap(), "-map", "0:v:0", "-map", "1:v:0", "-c", "copy", both.to_str().unwrap()]);
+    ffmpeg([
+        "-i",
+        small.to_str().unwrap(),
+        "-i",
+        movie.to_str().unwrap(),
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:v:0",
+        "-c",
+        "copy",
+        both.to_str().unwrap(),
+    ]);
     let report = lab.scan(&both);
     assert_eq!(report.counts.frames_decoded, 8, "{}", describe(&report));
     assert_candidate(&report, MISSING_POSTER);
@@ -687,11 +710,13 @@ fn scene_clip(lab: &Lab) -> Vec<u8> {
 
 /// A blank clip of `count` frames at `fps`.
 fn blank_clip(lab: &Lab, count: u32, fps: u32) -> Vec<u8> {
-    let frames: Vec<RgbImage> = (0..count).map(|i| {
-        let mut f = blank(64, 64);
-        f.put_pixel(i, 0, image::Rgb([0, 0, 0]));
-        f
-    }).collect();
+    let frames: Vec<RgbImage> = (0..count)
+        .map(|i| {
+            let mut f = blank(64, 64);
+            f.put_pixel(i, 0, image::Rgb([0, 0, 0]));
+            f
+        })
+        .collect();
     fs::read(h264(lab, &frames, fps, &format!("blank-{count}.mp4"))).unwrap()
 }
 
@@ -732,7 +757,15 @@ fn a_phone_that_pushes_only_a_motion_photos_still_gets_an_incomplete_scan() {
     ));
     let photo = lab.write("motion.jpg", &jpeg_with_xmp(&blank_cover(), xmp.as_bytes(), &clip));
     let mut req = lab.request(&photo);
-    req.media = Some(openworld_core::MediaFacts { width: 64, height: 64, fps: 0.0, frames: 1, duration_sec: 0.0, video: false, container_unix: None });
+    req.media = Some(openworld_core::MediaFacts {
+        width: 64,
+        height: 64,
+        fps: 0.0,
+        frames: 1,
+        duration_sec: 0.0,
+        video: false,
+        container_unix: None,
+    });
     let mut job = open_pushed_job(&req, std::time::SystemTime::now()).unwrap();
     assert!(job.engine().push(0, &blank(64, 64), &mut |_| {}));
     let report = job.finish(openworld_core::DecodeEnd { clean: true, declared_frames: Some(1), reason: None }, &mut |_| {});
@@ -801,7 +834,19 @@ fn an_avif_motion_photo_keeps_a_face_that_is_not_on_the_still() {
     let lab = Lab::new();
     let clip = scene_clip(&lab);
     let still = lab.path("blank.avif");
-    ffmpeg(["-f", "lavfi", "-i", "color=c=black:s=64x64", "-frames:v", "1", "-c:v", "libaom-av1", "-still-picture", "1", still.to_str().unwrap()]);
+    ffmpeg([
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=black:s=64x64",
+        "-frames:v",
+        "1",
+        "-c:v",
+        "libaom-av1",
+        "-still-picture",
+        "1",
+        still.to_str().unwrap(),
+    ]);
     let photo = lab.write("motion.avif", &avif_motion(&fs::read(&still).unwrap(), &clip));
     let report = lab.scan(&photo);
     assert_eq!(report.counts.frames_decoded, 9, "{}", describe(&report));

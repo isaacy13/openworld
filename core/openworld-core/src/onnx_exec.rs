@@ -162,17 +162,13 @@ pub fn load(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Res
     let embedder_bytes = bundle.verified_bytes("embedder").map_err(|err| err.text)?;
     inline_only(&detector_bytes, "detector")?;
     inline_only(&embedder_bytes, "embedder")?;
-    let (mut detector, provider) = crate::runtime::session(&detector_bytes, accelerate)
-        .map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
+    let (mut detector, provider) =
+        crate::runtime::session(&detector_bytes, accelerate).map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
     let (mut embedder, _) = crate::runtime::session(&embedder_bytes, accelerate_embedder)
         .map_err(|err| format!("The embedder did not load. Refusing. {err}"))?;
     let side = square_side(&detector);
     let detector_kind = check_detector(&mut detector, side.unwrap_or(640))?;
-    let embedder_kind = if bundle.embedder.to_ascii_lowercase().starts_with("sface") {
-        EmbedderKind::SFace
-    } else {
-        EmbedderKind::ArcFace
-    };
+    let embedder_kind = if bundle.embedder.to_ascii_lowercase().starts_with("sface") { EmbedderKind::SFace } else { EmbedderKind::ArcFace };
     let dim = check_embedder(&mut embedder)?;
     let own_shape = side.and_then(|side| OwnShape::checked(&detector_bytes, accelerate, provider, &mut detector, side));
     Ok(FaceModels { detector, detector_kind, side, own_shape, embedder, embedder_kind, dim, provider })
@@ -319,9 +315,8 @@ fn run_zeros(session: &mut Session, w: u32, h: u32) -> Result<Vec<(String, Vec<f
 }
 
 fn run(session: &mut Session, input: &Array4<f32>) -> Result<Vec<(String, Vec<f32>)>, String> {
-    let outputs = session
-        .run(ort::inputs![TensorRef::from_array_view(input).map_err(|err| err.to_string())?])
-        .map_err(|err| err.to_string())?;
+    let outputs =
+        session.run(ort::inputs![TensorRef::from_array_view(input).map_err(|err| err.to_string())?]).map_err(|err| err.to_string())?;
     let mut planes = Vec::new();
     for (name, value) in &outputs {
         let (_shape, data) = value.try_extract_tensor::<f32>().map_err(|err| err.to_string())?;
@@ -549,12 +544,20 @@ impl FaceModels {
             run(&mut self.detector, &input)?
         };
         let mut faces = self.decode(&outputs, pw, ph)?;
-        faces.retain_mut(|face| match source_rect(face.rect.x as f32, face.rect.y as f32, (face.rect.x + face.rect.w) as f32, (face.rect.y + face.rect.h) as f32, (w, h)) {
-            Some(rect) => {
-                face.rect = rect;
-                true
+        faces.retain_mut(|face| {
+            match source_rect(
+                face.rect.x as f32,
+                face.rect.y as f32,
+                (face.rect.x + face.rect.w) as f32,
+                (face.rect.y + face.rect.h) as f32,
+                (w, h),
+            ) {
+                Some(rect) => {
+                    face.rect = rect;
+                    true
+                }
+                None => false,
             }
-            None => false,
         });
         Ok(faces)
     }
@@ -570,7 +573,9 @@ impl FaceModels {
         match self.detector_kind {
             DetectorKind::Scrfd => scrfd_faces(outputs, w, h),
             DetectorKind::Yunet => {
-                let planes = yunet_planes(outputs).filter(|planes| yunet::fits(w, h, planes)).ok_or("The detector output was not recognized. Refusing.")?;
+                let planes = yunet_planes(outputs)
+                    .filter(|planes| yunet::fits(w, h, planes))
+                    .ok_or("The detector output was not recognized. Refusing.")?;
                 Ok(yunet::decode(w, h, &planes, YUNET_SCORE))
             }
         }
@@ -615,7 +620,9 @@ impl FaceModels {
         let tiled = region.w != size.0 || region.h != size.1;
         let mut out = Vec::new();
         for face in decoded {
-            let map = |x: f32, y: f32| ((x - fit.pad_x.round()) / fit.scale + region.x as f32, (y - fit.pad_y.round()) / fit.scale + region.y as f32);
+            let map = |x: f32, y: f32| {
+                ((x - fit.pad_x.round()) / fit.scale + region.x as f32, (y - fit.pad_y.round()) / fit.scale + region.y as f32)
+            };
             let (x1, y1) = map(face.rect.x as f32, face.rect.y as f32);
             let (x2, y2) = map((face.rect.x + face.rect.w) as f32, (face.rect.y + face.rect.h) as f32);
             if tiled && touches_inner_edge((x1, y1, x2, y2), region, size) {
@@ -832,10 +839,7 @@ mod tests {
         let square = letterbox_image(&image, &fit, 640);
         let (x0, y0) = (fit.pad_x.ceil() as u32, fit.pad_y.ceil() as u32);
         let (x1, y1) = ((640.0 - fit.pad_x).floor() as u32, (640.0 - fit.pad_y).floor() as u32);
-        let holes = (y0..y1)
-            .flat_map(|y| (x0..x1).map(move |x| (x, y)))
-            .filter(|&(x, y)| square.get_pixel(x, y).0 == [0, 0, 0])
-            .count();
+        let holes = (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))).filter(|&(x, y)| square.get_pixel(x, y).0 == [0, 0, 0]).count();
         assert_eq!(holes, 0);
     }
 

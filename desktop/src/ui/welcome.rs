@@ -15,8 +15,7 @@ const LINKED: [&str; 3] = ["terms", "privacy", "biometric"];
 
 pub fn build(ui: &Rc<Ui>, narrow: &adw::Breakpoint) -> adw::ToolbarView {
     let content = vbox(20);
-    let title =
-        gtk::Label::builder().label(strings::text(S::Welcome)).wrap(true).accessible_role(gtk::AccessibleRole::Heading).build();
+    let title = gtk::Label::builder().label(strings::text(S::Welcome)).wrap(true).accessible_role(gtk::AccessibleRole::Heading).build();
     title.add_css_class("ow-title");
     content.append(&title);
 

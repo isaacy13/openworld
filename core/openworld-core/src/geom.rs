@@ -273,7 +273,11 @@ pub fn blank(w: u32, h: u32) -> RgbImage {
 }
 
 fn measured_step(fps: f64) -> f64 {
-    if fps <= 5.0 { 1.0 } else { fps / 5.0 }
+    if fps <= 5.0 {
+        1.0
+    } else {
+        fps / 5.0
+    }
 }
 
 /// Frame indexes the detector will see.
@@ -336,9 +340,7 @@ pub fn frames_on_screen(delays: &[f64]) -> Vec<u64> {
         if !when.is_finite() || when + 1e-9 >= end {
             break;
         }
-        let idx = match starts.binary_search_by(|start| {
-            start.partial_cmp(&when).unwrap_or(std::cmp::Ordering::Less)
-        }) {
+        let idx = match starts.binary_search_by(|start| start.partial_cmp(&when).unwrap_or(std::cmp::Ordering::Less)) {
             Ok(found) => found,
             Err(insert) => insert.saturating_sub(1),
         };
@@ -449,7 +451,8 @@ mod tests {
         let reference = image::imageops::resize(&big, 640, 360, image::imageops::FilterType::Triangle);
         let worst = small.as_raw().iter().zip(reference.as_raw()).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
         assert!(worst <= 40, "{worst}");
-        let mean: f64 = small.as_raw().iter().zip(reference.as_raw()).map(|(a, b)| f64::from(a.abs_diff(*b))).sum::<f64>() / small.as_raw().len() as f64;
+        let mean: f64 = small.as_raw().iter().zip(reference.as_raw()).map(|(a, b)| f64::from(a.abs_diff(*b))).sum::<f64>()
+            / small.as_raw().len() as f64;
         assert!(mean < 6.0, "{mean}");
         // Enlarging is handed to the smooth filter.
         assert_eq!(shrink_area(&flat, 2000, 1554).dimensions(), (2000, 1554));

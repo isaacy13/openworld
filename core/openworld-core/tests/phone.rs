@@ -301,7 +301,8 @@ fn the_c_interface_scans_pushed_frames_and_refuses_what_it_cannot_read() {
     // A turned frame: the shell says how far to turn it to show it upright.
     let (shown, _) = scene(MISSING_ID, &[0]);
     let stored = image::imageops::rotate270(&shown);
-    let request = json!({"v": 1, "bundles": catalog(), "posters": lab.posters, "out": lab.out(), "media": {"width": W, "height": H, "frames": 1}});
+    let request =
+        json!({"v": 1, "bundles": catalog(), "posters": lab.posters, "out": lab.out(), "media": {"width": W, "height": H, "frames": 1}});
     let job = start(&request).unwrap();
     assert_eq!(ffi::ow_job_wants(job, 0), 1);
     let (w, h) = stored.dimensions();
@@ -341,7 +342,9 @@ fn the_c_interface_scans_pushed_frames_and_refuses_what_it_cannot_read() {
 #[test]
 fn a_stop_token_ends_a_pushed_job_as_incomplete() {
     let lab = Lab::new();
-    for (reason, code) in [("heat", "stopped_heat"), ("battery", "stopped_battery"), ("background", "stopped_background"), ("cancel", "cancelled")] {
+    for (reason, code) in
+        [("heat", "stopped_heat"), ("battery", "stopped_battery"), ("background", "stopped_background"), ("cancel", "cancelled")]
+    {
         let request = json!({"v": 1, "bundles": catalog(), "posters": lab.posters, "out": lab.out(), "media": {"width": W, "height": H, "frames": 90, "fps": 30.0, "video": true}});
         let job = start(&request).unwrap();
         let token = ffi::ow_job_stop_token(job);

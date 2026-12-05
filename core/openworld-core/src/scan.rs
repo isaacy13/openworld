@@ -220,7 +220,8 @@ pub fn open_job(req: &ScanRequest, fps: f64, video: bool, warnings: Vec<Line>, n
     let perception = perception_for(&bundle, &pack, req.accelerate).map_err(report::refused_line)?;
     // Every refusal comes before the result folder is touched.
     pack.check_vectors(perception.dim()).map_err(report::refused_line)?;
-    let protect: Vec<&Path> = [req.input.as_path(), req.posters.as_path(), req.bundles.as_path()].into_iter().filter(|p| !p.as_os_str().is_empty()).collect();
+    let protect: Vec<&Path> =
+        [req.input.as_path(), req.posters.as_path(), req.bundles.as_path()].into_iter().filter(|p| !p.as_os_str().is_empty()).collect();
     outdir::prepare(&req.out, &protect).map_err(report::refused_line)?;
     let stop = StopFlag::default();
     let cfg = EngineConfig {
@@ -264,10 +265,7 @@ fn check_media(media: &MediaFacts) -> Result<(), ScanReport> {
 pub fn open_pushed_job(req: &ScanRequest, now: SystemTime) -> Result<Job, ScanReport> {
     let media = req.media.as_ref().ok_or_else(|| report::refused(copy::R_BAD_REQUEST))?;
     check_media(media)?;
-    let container = media
-        .container_unix
-        .and_then(crate::timeutil::system_time_from_unix)
-        .or_else(|| decode::container_created(&req.input));
+    let container = media.container_unix.and_then(crate::timeutil::system_time_from_unix).or_else(|| decode::container_created(&req.input));
     let warnings = media_warnings(mtime_of(req), container, now);
     // Pictures that are not a video, like the pages of a TIFF or a multi-image
     // HEIC, each decide alone, as a still does.
@@ -364,8 +362,15 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
     let now = SystemTime::now();
     let (frames, fps, duration, long, short, cover, delays, container) = if let Some(media) = &req.media {
         check_media(media)?;
-        let duration = if media.duration_sec > 0.0 { media.duration_sec } else if media.fps > 0.0 { media.frames as f64 / media.fps } else { 0.0 };
-        let container = media.container_unix.and_then(crate::timeutil::system_time_from_unix).or_else(|| decode::container_created(&req.input));
+        let duration = if media.duration_sec > 0.0 {
+            media.duration_sec
+        } else if media.fps > 0.0 {
+            media.frames as f64 / media.fps
+        } else {
+            0.0
+        };
+        let container =
+            media.container_unix.and_then(crate::timeutil::system_time_from_unix).or_else(|| decode::container_created(&req.input));
         (media.frames, media.fps, duration, media.width.max(media.height), media.width.min(media.height), false, None, container)
     } else {
         if !input_readable(&req.input) {
@@ -382,7 +387,16 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
             0.0
         };
         let delays = (req.coverage == Coverage::Measured && probed.video).then(|| decode::picture_delays(&req.input)).flatten();
-        (probed.frames.max(1), probed.fps, duration, probed.width.max(probed.height), probed.width.min(probed.height), probed.motion_cover, delays, probed.container_created)
+        (
+            probed.frames.max(1),
+            probed.fps,
+            duration,
+            probed.width.max(probed.height),
+            probed.width.min(probed.height),
+            probed.motion_cover,
+            delays,
+            probed.container_created,
+        )
     };
     let bundle = require_bundle(&req.bundles, &req.bundle)?;
     let pack = load_pack(&req.posters, now).ok();

@@ -66,9 +66,7 @@ fn still(id: u16, module: u32, x: u32, y: u32) -> RgbImage {
 
 /// A clip of `frames` blank frames at 30 fps with the marker on frames `on`.
 fn clip(id: u16, frames: u32, on: std::ops::Range<u32>) -> Vec<RgbImage> {
-    (0..frames)
-        .map(|n| if on.contains(&n) { still(id, fixture::SCENE_MODULE, 40, 40) } else { crate::geom::blank(400, 320) })
-        .collect()
+    (0..frames).map(|n| if on.contains(&n) { still(id, fixture::SCENE_MODULE, 40, 40) } else { crate::geom::blank(400, 320) }).collect()
 }
 
 pub fn self_test(bundle: &Bundle, pack: &PosterPack) -> SelfTest {
@@ -78,9 +76,11 @@ pub fn self_test(bundle: &Bundle, pack: &PosterPack) -> SelfTest {
     for (k, id) in posters.iter().cycle().take(40).enumerate() {
         let (x, y) = (8 + (k as u32 * 7) % 200, 8 + (k as u32 * 5) % 150);
         out.genuine_trials += 1;
-        out.genuine_candidates += u32::from(found(&scan(bundle, pack, &[still(*id, fixture::SCENE_MODULE, x, y)], Coverage::Complete, 0.0)));
+        out.genuine_candidates +=
+            u32::from(found(&scan(bundle, pack, &[still(*id, fixture::SCENE_MODULE, x, y)], Coverage::Complete, 0.0)));
         out.impostor_trials += 1;
-        out.impostor_candidates += u32::from(found(&scan(bundle, pack, &[still(300 + k as u16, fixture::SCENE_MODULE, x, y)], Coverage::Complete, 0.0)));
+        out.impostor_candidates +=
+            u32::from(found(&scan(bundle, pack, &[still(300 + k as u16, fixture::SCENE_MODULE, x, y)], Coverage::Complete, 0.0)));
     }
     for k in 0..10u32 {
         let report = scan(bundle, pack, &[still(7, 8, 20 + k * 9, 30)], Coverage::Complete, 0.0);
@@ -89,7 +89,9 @@ pub fn self_test(bundle: &Bundle, pack: &PosterPack) -> SelfTest {
     }
     out.one_frame_video_candidates = u32::from(found(&scan(bundle, pack, &clip(7, 30, 12..13), Coverage::Complete, 30.0)));
     // Two frames at 30 fps: seen, under three quality frames and under a second.
-    out.brief_complete_found = u32::from(scan(bundle, pack, &clip(7, 30, 13..15), Coverage::Complete, 30.0).tracks.iter().any(|t| t.status == TrackStatus::TooBrief));
+    out.brief_complete_found = u32::from(
+        scan(bundle, pack, &clip(7, 30, 13..15), Coverage::Complete, 30.0).tracks.iter().any(|t| t.status == TrackStatus::TooBrief),
+    );
     out.brief_measured_found = u32::from(!scan(bundle, pack, &clip(7, 30, 13..15), Coverage::Measured, 30.0).tracks.is_empty());
     out.second_complete_found = u32::from(found(&scan(bundle, pack, &clip(7, 60, 10..40), Coverage::Complete, 30.0)));
     out.second_measured_found = u32::from(found(&scan(bundle, pack, &clip(7, 60, 10..40), Coverage::Measured, 30.0)));

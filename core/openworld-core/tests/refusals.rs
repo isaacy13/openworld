@@ -39,7 +39,9 @@ fn a_file_that_is_not_a_picture_is_refused() {
     let lab = Lab::new();
     let mut png = png_bytes(&blank(64, 64));
     png.truncate(40);
-    for (name, bytes) in [("notes.txt", b"not a photo".to_vec()), ("empty.png", Vec::new()), ("cut.png", png), ("noise.mp4", vec![7u8; 4096])] {
+    for (name, bytes) in
+        [("notes.txt", b"not a photo".to_vec()), ("empty.png", Vec::new()), ("cut.png", png), ("noise.mp4", vec![7u8; 4096])]
+    {
         let req = lab.request(lab.write(name, &bytes));
         let report = run(&req);
         // A file the header reader rejects is refused; one it accepts and then cannot decode is incomplete.
@@ -119,8 +121,16 @@ fn the_poster_pack_must_be_whole_fresh_and_valid() {
                 fs::write(dir.join("snapshot.sha256"), openworld_core::posters::sha256_hex(b"{")).unwrap();
             }),
         ),
-        ("another schema", copy::R_PACK_UNREADABLE, Box::new(|dir: &Path| edit_pack(dir, |v| v["schema"] = json!("openworld.poster_pack.v0")))),
-        ("an unknown perception", copy::R_PACK_PERCEPTION, Box::new(|dir: &Path| edit_pack(dir, |v| v["perception"] = json!("not-a-perception")))),
+        (
+            "another schema",
+            copy::R_PACK_UNREADABLE,
+            Box::new(|dir: &Path| edit_pack(dir, |v| v["schema"] = json!("openworld.poster_pack.v0"))),
+        ),
+        (
+            "an unknown perception",
+            copy::R_PACK_PERCEPTION,
+            Box::new(|dir: &Path| edit_pack(dir, |v| v["perception"] = json!("not-a-perception"))),
+        ),
         ("a short vector", copy::R_PACK_VECTORS, Box::new(|dir: &Path| edit_pack(dir, |v| v["posters"][1]["embedding"] = json!([1.0])))),
         ("no vector", copy::R_PACK_VECTORS, Box::new(|dir: &Path| edit_pack(dir, |v| v["posters"][0]["embedding"] = json!(null)))),
     ];
@@ -225,7 +235,12 @@ fn a_network_pack_needs_installed_weights_and_its_own_embedder() {
     let (det, emb) = stub_models();
     let catalog_dir = lab.path("catalog");
     dev_bundle(&catalog_dir, "stub", 0.5, &[("detector", "det.onnx", &det), ("embedder", "emb.onnx", &emb)]);
-    dev_bundle(&catalog_dir, "broken", 0.5, &[("detector", "det.onnx", b"not an onnx model"), ("embedder", "emb.onnx", b"not an onnx model")]);
+    dev_bundle(
+        &catalog_dir,
+        "broken",
+        0.5,
+        &[("detector", "det.onnx", b"not an onnx model"), ("embedder", "emb.onnx", b"not an onnx model")],
+    );
     let embedder = openworld_core::posters::sha256_hex(&emb);
     let request = |bundles: &Path, bundle: &str, posters: std::path::PathBuf| {
         let mut req = lab.request(&input);
@@ -247,7 +262,11 @@ fn a_network_pack_needs_installed_weights_and_its_own_embedder() {
     let fast_refusal = if fast_ready { copy::R_PACK_EMBEDDER } else { copy::R_NO_WEIGHTS };
     assert_refused_early(&request(&catalog(), "fast", pack.clone()), fast_refusal);
     // Weights that are pinned but are not a model.
-    let report = run(&request(&catalog_dir, "broken", network_pack(&lab.path("p2"), Some(&openworld_core::posters::sha256_hex(b"not an onnx model")))));
+    let report = run(&request(
+        &catalog_dir,
+        "broken",
+        network_pack(&lab.path("p2"), Some(&openworld_core::posters::sha256_hex(b"not an onnx model"))),
+    ));
     assert_eq!(report.refusal.as_deref(), Some("runtime"), "{}", describe(&report));
     assert_not_a_clearance(&report);
     // Vectors from another embedder, or from no named one, mean nothing to this one.

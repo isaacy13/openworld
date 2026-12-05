@@ -19,11 +19,11 @@
 use image::RgbImage;
 use openworld_core::bundle::{load_bundles, Bundle};
 use openworld_core::decode::for_each_frame;
-use openworld_core::onnx_exec::{self, FaceModels};
 use openworld_core::geom::shrink_area;
-use openworld_core::quality::FACE_COMPARE_PX;
+use openworld_core::onnx_exec::{self, FaceModels};
 use openworld_core::perception::{detection_long_side, face_vectors, FaceVector, Perception};
 use openworld_core::posters::{write_network_pack, Poster, PosterClass};
+use openworld_core::quality::FACE_COMPARE_PX;
 use serde_json::json;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};

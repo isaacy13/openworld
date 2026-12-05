@@ -105,10 +105,7 @@ mod tests {
         let later = parse_rfc3339("2026-10-07T05:09:00Z").unwrap();
         assert_eq!(format_rfc3339(later), "2026-10-07T05:09:00Z");
         let early = parse_rfc3339("1960-01-01T00:00:00Z").unwrap();
-        assert_eq!(
-            SystemTime::UNIX_EPOCH.duration_since(early).unwrap().as_secs(),
-            315_619_200
-        );
+        assert_eq!(SystemTime::UNIX_EPOCH.duration_since(early).unwrap().as_secs(), 315_619_200);
         assert_eq!(format_rfc3339(early), "1960-01-01T00:00:00Z");
     }
 

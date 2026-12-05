@@ -276,7 +276,10 @@ enum MotionVideo {
     None,
     /// The XMP names a motion photo, and the video length cannot be read.
     Broken,
-    Span { start: u64, end: u64 },
+    Span {
+        start: u64,
+        end: u64,
+    },
 }
 
 /// The clip copied out of a motion photo. Private to this user, removed on drop.
@@ -416,9 +419,7 @@ fn open_container_cover(path: &Path) -> Result<RgbImage, MediaError> {
     cover.ok_or(MediaError::BadCodec)
 }
 
-const XMP_UUID: [u8; 16] = [
-    0xBE, 0x7A, 0xCF, 0xCB, 0x97, 0xA9, 0x42, 0xE8, 0x9C, 0x71, 0x99, 0x94, 0x91, 0xE3, 0xAF, 0xAC,
-];
+const XMP_UUID: [u8; 16] = [0xBE, 0x7A, 0xCF, 0xCB, 0x97, 0xA9, 0x42, 0xE8, 0x9C, 0x71, 0x99, 0x94, 0x91, 0xE3, 0xAF, 0xAC];
 
 struct MotionClaim {
     claimed: bool,
@@ -457,10 +458,7 @@ fn still_image_brand(file: &mut File) -> bool {
     if &header[4..8] != b"ftyp" {
         return false;
     }
-    matches!(
-        &header[8..12],
-        b"avif" | b"avis" | b"heic" | b"heix" | b"hevc" | b"heif" | b"mif1" | b"msf1"
-    )
+    matches!(&header[8..12], b"avif" | b"avis" | b"heic" | b"heix" | b"hevc" | b"heif" | b"mif1" | b"msf1")
 }
 
 fn note_motion_xmp(claim: &mut MotionClaim, parsed: MotionXmp) {
@@ -847,9 +845,7 @@ fn read_tiff_page<R: Read + Seek>(decoder: &mut tiff::decoder::Decoder<R>) -> Re
         (tiff::ColorType::CMYK(8), tiff::decoder::DecodingResult::U8(bytes)) => cmyk_to_rgb(&bytes, width, height)?,
         (tiff::ColorType::YCbCr(8), tiff::decoder::DecodingResult::U8(bytes)) => ycbcr_to_rgb(&bytes, width, height)?,
         (_, tiff::decoder::DecodingResult::U8(bytes)) => samples_to_rgb(&bytes, width, height, samples)?,
-        (_, tiff::decoder::DecodingResult::U16(samples_wide)) => {
-            samples_u16_to_rgb(&samples_wide, width, height, samples, bits)?
-        }
+        (_, tiff::decoder::DecodingResult::U16(samples_wide)) => samples_u16_to_rgb(&samples_wide, width, height, samples, bits)?,
         _ => return Err(MediaError::BadCodec),
     };
     let mut image = DynamicImage::ImageRgb8(rgb);
@@ -1055,7 +1051,11 @@ fn tiff_page_count(bytes: &[u8]) -> Option<u32> {
         ifd = read_u32(bytes, next, little)? as usize;
         count += 1;
     }
-    if count == 0 { None } else { Some(count) }
+    if count == 0 {
+        None
+    } else {
+        Some(count)
+    }
 }
 
 fn tiff_stored_size(bytes: &[u8]) -> Option<(u32, u32)> {
@@ -1087,11 +1087,7 @@ fn tiff_ifd_value(bytes: &[u8], ifd: usize, little: bool, wanted: u16) -> Option
         let format = read_u16(bytes, cursor + 2, little)?;
         let count = read_u32(bytes, cursor + 4, little)?;
         if tag == wanted && count == 1 && (format == 3 || format == 4) {
-            return if format == 3 {
-                Some(u32::from(read_u16(bytes, cursor + 8, little)?))
-            } else {
-                read_u32(bytes, cursor + 8, little)
-            };
+            return if format == 3 { Some(u32::from(read_u16(bytes, cursor + 8, little)?)) } else { read_u32(bytes, cursor + 8, little) };
         }
         cursor += 12;
     }
@@ -1107,13 +1103,7 @@ fn tiff_little(bytes: &[u8]) -> Option<bool> {
 }
 
 /// The high 8 bits of a 9- to 16-bit sample are the picture that is scanned.
-fn samples_u16_to_rgb(
-    samples_wide: &[u16],
-    width: u32,
-    height: u32,
-    samples: usize,
-    bits: u8,
-) -> Result<RgbImage, MediaError> {
+fn samples_u16_to_rgb(samples_wide: &[u16], width: u32, height: u32, samples: usize, bits: u8) -> Result<RgbImage, MediaError> {
     let shift = u32::from(bits.saturating_sub(8));
     let narrow: Vec<u8> = samples_wide.iter().map(|value| (u32::from(*value) >> shift) as u8).collect();
     samples_to_rgb(&narrow, width, height, samples)
@@ -1166,10 +1156,8 @@ fn still_size(path: &Path) -> Option<(u32, u32)> {
     if orientation == Orientation::NoTransforms {
         orientation = webp_exif_orientation(path).or_else(|| png_exif_orientation(path)).unwrap_or(orientation);
     }
-    let turned = matches!(
-        orientation,
-        Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipH | Orientation::Rotate270FlipH
-    );
+    let turned =
+        matches!(orientation, Orientation::Rotate90 | Orientation::Rotate270 | Orientation::Rotate90FlipH | Orientation::Rotate270FlipH);
     Some(if turned { (h, w) } else { (w, h) })
 }
 
@@ -1360,7 +1348,9 @@ fn animated_webp(path: &Path) -> bool {
         return false;
     };
     chunks.iter().any(|(tag, start, size)| {
-        tag == b"ANIM" || tag == b"ANMF" || (tag == b"VP8X" && *size >= 1 && read_at(&mut file, *start, 1).is_some_and(|b| b[0] & 0x02 != 0))
+        tag == b"ANIM"
+            || tag == b"ANMF"
+            || (tag == b"VP8X" && *size >= 1 && read_at(&mut file, *start, 1).is_some_and(|b| b[0] & 0x02 != 0))
     })
 }
 
@@ -1486,11 +1476,7 @@ fn png_exif_orientation(path: &Path) -> Option<Orientation> {
 }
 
 fn orientation_in_exif(payload: &[u8]) -> Option<Orientation> {
-    let tiff = if payload.len() >= 6 && &payload[..6] == b"Exif\0\0" {
-        &payload[6..]
-    } else {
-        payload
-    };
+    let tiff = if payload.len() >= 6 && &payload[..6] == b"Exif\0\0" { &payload[6..] } else { payload };
     Orientation::from_exif(tiff_orientation_tag(tiff)?)
 }
 
@@ -1534,11 +1520,7 @@ fn tiff_orientation_tag(tiff: &[u8]) -> Option<u8> {
 
 fn read_u16(bytes: &[u8], offset: usize, little: bool) -> Option<u16> {
     let pair = bytes.get(offset..offset + 2)?;
-    Some(if little {
-        u16::from_le_bytes([pair[0], pair[1]])
-    } else {
-        u16::from_be_bytes([pair[0], pair[1]])
-    })
+    Some(if little { u16::from_le_bytes([pair[0], pair[1]]) } else { u16::from_be_bytes([pair[0], pair[1]]) })
 }
 
 fn read_u32(bytes: &[u8], offset: usize, little: bool) -> Option<u32> {
@@ -1587,12 +1569,8 @@ fn probe_video(path: &Path) -> Result<Probe, MediaError> {
     // The header crop can be a few pixels smaller than the picture this decoder
     // writes. The first frame is that picture. Allocating the header size asks
     // for a short buffer and refuses a file a player shows.
-    let width = json_u32(value.pointer("/frames/0/width"))
-        .filter(|n| *n > 0)
-        .unwrap_or(header_width);
-    let height = json_u32(value.pointer("/frames/0/height"))
-        .filter(|n| *n > 0)
-        .unwrap_or(header_height);
+    let width = json_u32(value.pointer("/frames/0/width")).filter(|n| *n > 0).unwrap_or(header_width);
+    let height = json_u32(value.pointer("/frames/0/height")).filter(|n| *n > 0).unwrap_or(header_height);
     // The average is the rate a player uses. Theora and IVF leave it at 0/0
     // and put the real rate on r_frame_rate. A timebase is not that rate.
     // An animated PNG can leave the average at 0/0 and put a 100000 timebase
@@ -1606,16 +1584,9 @@ fn probe_video(path: &Path) -> Result<Probe, MediaError> {
         }
     };
     let nb = json_u32(stream.get("nb_frames")).map(u64::from);
-    let duration = value
-        .get("format")
-        .and_then(|f| f.get("duration"))
-        .and_then(|v| v.as_str())
-        .and_then(|s| s.parse::<f64>().ok())
-        .unwrap_or(0.0);
-    let created = value
-        .pointer("/format/tags/creation_time")
-        .and_then(|v| v.as_str())
-        .and_then(parse_rfc3339);
+    let duration =
+        value.get("format").and_then(|f| f.get("duration")).and_then(|v| v.as_str()).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.0);
+    let created = value.pointer("/format/tags/creation_time").and_then(|v| v.as_str()).and_then(parse_rfc3339);
     if width == 0 || height == 0 || fps <= 0.0 {
         return Err(MediaError::BadCodec);
     }
@@ -1668,15 +1639,15 @@ fn probe_video(path: &Path) -> Result<Probe, MediaError> {
     // A short packet count is left alone: that file was cut, and the header
     // still names samples that are no longer there.
     let stored = match (stored, packets, read.as_ref().map(|read| read.shown).filter(|n| *n > 0)) {
-        (Some(listed), Some(counted), Some(visible))
-            if header_matches_packets && counted == listed && visible > 0 && visible < listed =>
-        {
+        (Some(listed), Some(counted), Some(visible)) if header_matches_packets && counted == listed && visible > 0 && visible < listed => {
             Some(visible)
         }
         (stored, _, _) => stored,
     };
     let frames = match (stored, presented) {
-        (Some(exact), Some(presented)) if header_matches_packets && header_short.is_none() && presented > 0 && presented < exact => presented,
+        (Some(exact), Some(presented)) if header_matches_packets && header_short.is_none() && presented > 0 && presented < exact => {
+            presented
+        }
         (Some(exact), _) => exact,
         (None, Some(presented)) => presented,
         (None, None) => return Err(MediaError::BadCodec),
@@ -1720,14 +1691,7 @@ fn probe_video(path: &Path) -> Result<Probe, MediaError> {
 /// track wins a tie. A file with no default track uses every video track.
 fn shown_video_stream(path: &Path) -> Result<usize, MediaError> {
     let output = Command::new("ffprobe")
-        .args([
-            "-v",
-            "error",
-            "-show_entries",
-            "stream=codec_type,width,height:stream_disposition=default",
-            "-of",
-            "json",
-        ])
+        .args(["-v", "error", "-show_entries", "stream=codec_type,width,height:stream_disposition=default", "-of", "json"])
         .args(["-protocol_whitelist", "file"])
         .arg(ffmpeg_input(path))
         .watched_output()
@@ -1818,8 +1782,7 @@ fn video_packets(path: &Path, shown: usize) -> Option<Packets> {
     if stored == 0 {
         return None;
     }
-    let mut timed: Option<Vec<(f64, Option<f64>)>> =
-        kept.iter().map(|(time, duration)| time.map(|time| (time, *duration))).collect();
+    let mut timed: Option<Vec<(f64, Option<f64>)>> = kept.iter().map(|(time, duration)| time.map(|time| (time, *duration))).collect();
     if let Some(list) = timed.as_mut() {
         list.sort_by(|a, b| a.0.total_cmp(&b.0));
         if list.windows(2).any(|pair| pair[1].0 <= pair[0].0) {
@@ -1860,11 +1823,7 @@ fn presented_frames(picture: f64, fps: f64) -> Option<u64> {
 
 /// Picture length in seconds. A track clock wins, then the video stream's own duration.
 fn picture_duration(stream: &Value, format_duration: f64) -> f64 {
-    if let Some(clock) = stream
-        .pointer("/tags/DURATION")
-        .and_then(|v| v.as_str())
-        .and_then(parse_clock)
-    {
+    if let Some(clock) = stream.pointer("/tags/DURATION").and_then(|v| v.as_str()).and_then(parse_clock) {
         if clock > 0.0 {
             return clock;
         }
@@ -1895,7 +1854,11 @@ fn parse_clock(text: &str) -> Option<f64> {
 fn rgb_frame_len(width: u32, height: u32) -> Option<usize> {
     let pixels = (width as usize).checked_mul(height as usize)?;
     let bytes = pixels.checked_mul(3)?;
-    if bytes == 0 { None } else { Some(bytes) }
+    if bytes == 0 {
+        None
+    } else {
+        Some(bytes)
+    }
 }
 
 /// What the reading thread hands the scan: one whole picture, the end, or a cut.
@@ -1908,7 +1871,12 @@ enum FrameRead {
 /// `turn` lets FFmpeg turn the picture by the stream's display rotation. A
 /// picture whose orientation tag the scan applies itself is read as stored:
 /// newer FFmpeg also reads image tags, and the picture would turn twice.
-fn decode_video(path: &Path, info: &Probe, turn: bool, on_frame: &mut impl FnMut(u64, &RgbImage) -> bool) -> Result<DecodeStats, MediaError> {
+fn decode_video(
+    path: &Path,
+    info: &Probe,
+    turn: bool,
+    on_frame: &mut impl FnMut(u64, &RgbImage) -> bool,
+) -> Result<DecodeStats, MediaError> {
     // Checked before FFmpeg starts. The unchecked product panics in debug when
     // both sides are near u32::MAX, and a wrapped length would allocate the wrong buffer.
     let frame_bytes = rgb_frame_len(info.width, info.height).ok_or(MediaError::BadCodec)?;
@@ -2122,9 +2090,7 @@ fn square_width(width: u32, num: u32, den: u32) -> u32 {
 /// Pictures per second from the average, or from `r_frame_rate` when the
 /// average is missing. `parse_ratio` rejects 0 and a timebase of 1000 or more.
 fn stream_frame_rate(stream: &Value) -> f64 {
-    frame_rate_field(stream.get("avg_frame_rate"))
-        .or_else(|| frame_rate_field(stream.get("r_frame_rate")))
-        .unwrap_or(0.0)
+    frame_rate_field(stream.get("avg_frame_rate")).or_else(|| frame_rate_field(stream.get("r_frame_rate"))).unwrap_or(0.0)
 }
 
 /// Pictures per second from the first picture's duration. Zero is not a rate,
@@ -2132,14 +2098,16 @@ fn stream_frame_rate(stream: &Value) -> f64 {
 fn frame_duration_rate(value: &Value) -> Option<f64> {
     let duration = json_f64(value.pointer("/frames/0/duration_time"))
         .filter(|duration| *duration > 0.0)
-        .or_else(|| {
-            json_f64(value.pointer("/frames/0/pkt_duration_time")).filter(|duration| *duration > 0.0)
-        })?;
+        .or_else(|| json_f64(value.pointer("/frames/0/pkt_duration_time")).filter(|duration| *duration > 0.0))?;
     if !duration.is_finite() {
         return None;
     }
     let fps = 1.0 / duration;
-    if fps > 0.0 && fps < 1000.0 { Some(fps) } else { None }
+    if fps > 0.0 && fps < 1000.0 {
+        Some(fps)
+    } else {
+        None
+    }
 }
 
 fn frame_rate_field(value: Option<&Value>) -> Option<f64> {
@@ -2249,9 +2217,7 @@ fn delays_from_times(times: &[f64], last_duration: Option<f64>) -> Option<Vec<f6
         }
         delays.push(gap);
     }
-    let last = last_duration
-        .filter(|delay| delay.is_finite() && *delay >= 0.0)
-        .or_else(|| delays.last().copied())?;
+    let last = last_duration.filter(|delay| delay.is_finite() && *delay >= 0.0).or_else(|| delays.last().copied())?;
     delays.push(last);
     if delays.iter().all(|delay| *delay == 0.0) {
         return None;
@@ -2463,11 +2429,7 @@ fn dateutc(data: &[u8], mut pos: usize, end: usize, depth: u32) -> Option<i64> {
             }
             return None;
         }
-        let child_end = if unknown {
-            end
-        } else {
-            body.saturating_add(size as usize).min(end)
-        };
+        let child_end = if unknown { end } else { body.saturating_add(size as usize).min(end) };
         if matches!(id, 0x1A45DFA3 | 0x18538067 | 0x1549A966) {
             if let Some(ns) = dateutc(data, body, child_end, depth + 1) {
                 return Some(ns);
@@ -2533,7 +2495,8 @@ mod tests {
     #[test]
     fn a_jpeg_cut_short_is_told_from_a_whole_one_with_data_after_it() {
         let dir = tempfile::tempdir().unwrap();
-        let image = image::RgbImage::from_fn(320, 240, |x, y| image::Rgb([(x * 7 % 256) as u8, (y * 13 % 256) as u8, ((x ^ y) % 256) as u8]));
+        let image =
+            image::RgbImage::from_fn(320, 240, |x, y| image::Rgb([(x * 7 % 256) as u8, (y * 13 % 256) as u8, ((x ^ y) % 256) as u8]));
         let whole = dir.path().join("whole.jpg");
         image.save(&whole).unwrap();
         let bytes = std::fs::read(&whole).unwrap();
@@ -2820,10 +2783,8 @@ mod tests {
     }
 
     fn rgb_tiff(pages: &[(u32, u32, &[u8], u16)]) -> Vec<u8> {
-        let coded: Vec<_> = pages
-            .iter()
-            .map(|(width, height, rgb, orientation)| (*width, *height, 2u16, 3u16, *orientation, *rgb))
-            .collect();
+        let coded: Vec<_> =
+            pages.iter().map(|(width, height, rgb, orientation)| (*width, *height, 2u16, 3u16, *orientation, *rgb)).collect();
         coded_tiff(&coded)
     }
 
@@ -2854,10 +2815,7 @@ mod tests {
         let second = RgbImage::from_raw(2, 2, vec![9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6]).unwrap();
         let path = write_bytes(
             "tifpages",
-            &rgb_tiff(&[
-                (first.width(), first.height(), first.as_raw(), 1),
-                (second.width(), second.height(), second.as_raw(), 1),
-            ]),
+            &rgb_tiff(&[(first.width(), first.height(), first.as_raw(), 1), (second.width(), second.height(), second.as_raw(), 1)]),
         );
         let pages = super::read_tiff_pages(&path).unwrap();
         let info = super::probe(&path).unwrap();
@@ -2950,10 +2908,7 @@ mod tests {
     fn a_sixteen_bit_tiff_keeps_the_high_byte_and_the_orientation_tag() {
         let shown = RgbImage::from_raw(3, 2, vec![10, 0, 0, 20, 0, 0, 30, 0, 0, 40, 0, 0, 50, 0, 0, 60, 0, 0]).unwrap();
         let stored = image::imageops::rotate270(&shown);
-        let path = write_bytes(
-            "tif16",
-            &wide_tiff(&[(stored.width(), stored.height(), 2, 3, 6, stored.as_raw())]),
-        );
+        let path = write_bytes("tif16", &wide_tiff(&[(stored.width(), stored.height(), 2, 3, 6, stored.as_raw())]));
         let pages = super::read_tiff_pages(&path).unwrap();
         let _ = fs::remove_file(&path);
         assert_eq!(pages[0].dimensions(), shown.dimensions());
@@ -2979,14 +2934,7 @@ mod tests {
 
     #[test]
     fn cmyk_and_studio_ycbcr_become_rgb() {
-        let cmyk = coded_tiff(&[(
-            3,
-            1,
-            5,
-            4,
-            1,
-            &[0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0],
-        )]);
+        let cmyk = coded_tiff(&[(3, 1, 5, 4, 1, &[0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 0])]);
         let path = write_bytes("tifcmyk", &cmyk);
         let pages = super::read_tiff_pages(&path).unwrap();
         let _ = fs::remove_file(&path);
@@ -3372,19 +3320,10 @@ mod tests {
         // DateUTC is nanoseconds before 2001-01-01. 1960 is still a clock.
         fs::write(&mkv, matroska_clock(-1_293_926_400_000_000_000)).unwrap();
         let mkv_before = super::container_created(&mkv).expect("a 1960 matroska clock");
-        assert_eq!(
-            std::time::SystemTime::UNIX_EPOCH
-                .duration_since(mkv_before)
-                .expect("before 1970")
-                .as_secs(),
-            315_619_200
-        );
+        assert_eq!(std::time::SystemTime::UNIX_EPOCH.duration_since(mkv_before).expect("before 1970").as_secs(), 315_619_200);
         let now = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
         let warnings = crate::scan::media_warnings(Some(now), Some(mkv_before), now);
-        assert!(
-            warnings.iter().any(|line| line.is(crate::copy::TIMESTAMP_DISAGREE)),
-            "{warnings:?}"
-        );
+        assert!(warnings.iter().any(|line| line.is(crate::copy::TIMESTAMP_DISAGREE)), "{warnings:?}");
         fs::write(dir.path().join("still.png"), []).unwrap();
         assert!(super::container_created(&dir.path().join("still.png")).is_none());
         fs::write(&mp4, movie_clock_wide(u64::MAX)).unwrap();

@@ -77,10 +77,7 @@ pub fn check_library(path: &Path, pin: Option<&str>) -> Result<(), String> {
     if got == pin {
         Ok(())
     } else {
-        Err(format!(
-            "ONNX Runtime at {} is not the pinned build: its SHA-256 is {got}, the pin is {pin}. Refusing.",
-            path.display()
-        ))
+        Err(format!("ONNX Runtime at {} is not the pinned build: its SHA-256 is {got}, the pin is {pin}. Refusing.", path.display()))
     }
 }
 

@@ -68,7 +68,8 @@ fn pin_runtime(pins: &Path, root: &Path) {
         _ => None,
     };
     let text = fs::read_to_string(pins).unwrap_or_else(|err| panic!("{}: {err}", pins.display()));
-    let library = platform.map(|platform| library_pin(&text, platform).unwrap_or_else(|| panic!("onnxruntime.pins has no library line for {platform}")));
+    let library = platform
+        .map(|platform| library_pin(&text, platform).unwrap_or_else(|| panic!("onnxruntime.pins has no library line for {platform}")));
     let quote = |v: Option<&str>| v.map(|v| format!("Some(\"{v}\")")).unwrap_or_else(|| "None".into());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("ort_pin.rs");
     let body = format!(
@@ -94,7 +95,10 @@ fn library_pin(text: &str, platform: &str) -> Option<(String, String)> {
         let fields: Vec<&str> = line.split_whitespace().collect();
         if fields.len() == 5 && fields[0] == platform && fields[1] == "library" {
             let sha = fields[2];
-            assert!(sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), "onnxruntime.pins: {sha} is not a lowercase SHA-256");
+            assert!(
+                sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+                "onnxruntime.pins: {sha} is not a lowercase SHA-256"
+            );
             assert!(found.is_none(), "onnxruntime.pins has two library lines for {platform}");
             found = Some((sha.to_string(), fields[3].to_string()));
         }

@@ -69,7 +69,8 @@ fn is_file(path: &Path) -> bool {
 /// order: one that exists is resolved, links included, and a `..` after one that
 /// does not is applied by name, since a missing folder cannot be a link.
 fn absolute(path: &Path) -> PathBuf {
-    let mut out = if path.is_absolute() { PathBuf::new() } else { std::env::current_dir().and_then(|d| d.canonicalize()).unwrap_or_default() };
+    let mut out =
+        if path.is_absolute() { PathBuf::new() } else { std::env::current_dir().and_then(|d| d.canonicalize()).unwrap_or_default() };
     for part in path.components() {
         match part {
             Component::CurDir => {}

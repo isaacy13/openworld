@@ -76,7 +76,8 @@ pub const NOT_SENDING: Copy = ("not_sending", "OpenWorld is not sending a report
 pub const LEAVE_WANTED: Copy = ("leave_wanted", "This opens an FBI wanted poster. Do not approach, follow, or confront anyone. If someone is in immediate danger, call 911. Wanted posters typically list 1-800-CALL-FBI (1-800-225-5324) or tips.fbi.gov.");
 pub const LEAVE_MISSING: Copy = ("leave_missing", "This opens an FBI missing-person poster. It is not a criminal accusation. Do not approach, follow, or try to hold anyone, especially a child. Missing-child posters typically list NCMEC at 1-800-THE-LOST (1-800-843-5678).");
 pub const LOOKALIKE: Copy = ("lookalike", "Look-alikes, relatives, and old photos can pass the cutoff.");
-pub const DO_NOT_SHARE: Copy = ("do_not_share", "Do not post or share this result. A possible candidate can be a stranger who looks alike.");
+pub const DO_NOT_SHARE: Copy =
+    ("do_not_share", "Do not post or share this result. A possible candidate can be a stranger who looks alike.");
 pub const NETWORK_NOTE: Copy = ("network_note", "Opening a poster visits fbi.gov, and updating posters downloads them from api.fbi.gov. Those sites see your device's internet address, as any website does.");
 pub const ONLY_FBI: Copy = ("only_fbi", "OpenWorld only opens an FBI page.");
 pub const UNAUTHENTICATED: Copy = ("unauthenticated", "This file is not authenticated.");
@@ -89,7 +90,8 @@ pub const NO_TRAINING: Copy = ("no_training", "OpenWorld does not train on this 
 pub const NO_AGENCY: Copy = ("no_agency", "OpenWorld does not report anything to an agency.");
 pub const NOT_AFFILIATED: Copy = ("not_affiliated", "OpenWorld is not part of, or endorsed by, the FBI or any government agency.");
 pub const LAWFUL_USE: Copy = ("lawful_use", "Only scan files you have the right to use. Some places limit scanning other people's faces.");
-pub const GROUPS_UNMEASURED: Copy = ("groups_unmeasured", "How often this misidentifies people of different ages, sexes, and skin tones is not measured yet.");
+pub const GROUPS_UNMEASURED: Copy =
+    ("groups_unmeasured", "How often this misidentifies people of different ages, sexes, and skin tones is not measured yet.");
 pub const NOT_IDENTIFICATION: Copy = ("not_identification", "A candidate is not an identification.");
 pub const NOT_REAL_PROOF: Copy = ("not_real_proof", "On-device does not mean the file is real.");
 pub const DISCLOSURE: &[Copy] = &[
@@ -111,7 +113,8 @@ pub const DISCLOSURE: &[Copy] = &[
 
 // First run and the policies (`legal`).
 pub const WELCOME: Copy = ("welcome", "OpenWorld compares faces in a photo or video you already have with public FBI missing-person and wanted-person posters, on this device.");
-pub const DO_NOT_APPROACH: Copy = ("do_not_approach", "Do not approach, follow, confront, or try to hold anyone. If someone is in immediate danger, call 911.");
+pub const DO_NOT_APPROACH: Copy =
+    ("do_not_approach", "Do not approach, follow, confront, or try to hold anyone. If someone is in immediate danger, call 911.");
 pub const ADULTS_US: Copy = ("adults_us", "For adults in the United States.");
 pub const ACCEPT_TERMS: Copy = ("accept_terms", "By continuing, you agree to the Terms of Use, including binding individual arbitration and a class-action waiver, and to the Privacy Policy and the Biometric Data Policy.");
 pub const TERMS_CHANGED: Copy = ("terms_changed", "The terms have changed. Read them, then continue to keep using OpenWorld.");
@@ -120,7 +123,8 @@ pub const DOC_PRIVACY: Copy = ("doc_privacy", "Privacy Policy");
 pub const DOC_BIOMETRIC: Copy = ("doc_biometric", "Biometric Data Policy");
 pub const DOC_HEALTH_DATA: Copy = ("doc_health_data", "Consumer Health Data Privacy Policy");
 pub const DOC_LICENSES: Copy = ("doc_licenses", "Licenses");
-pub const FIRST_RUN: &[Copy] = &[WELCOME, NOT_AFFILIATED, NOT_IDENTIFICATION, NO_CLEARANCE, DO_NOT_APPROACH, DO_NOT_SHARE, NO_AGENCY, NOTHING_UPLOADED, ADULTS_US];
+pub const FIRST_RUN: &[Copy] =
+    &[WELCOME, NOT_AFFILIATED, NOT_IDENTIFICATION, NO_CLEARANCE, DO_NOT_APPROACH, DO_NOT_SHARE, NO_AGENCY, NOTHING_UPLOADED, ADULTS_US];
 
 // File warnings.
 pub const OLD_FILE: Copy = ("old_file", "This file is older than about 30 days.");
@@ -133,7 +137,8 @@ pub const GPU_NOTE: Copy = ("gpu_note", "This scan runs on the GPU and may warm 
 pub const HEAT_NOTE: Copy = ("heat_note", "This phone may get hot. If heat or the system stops the scan, the result is Incomplete.");
 pub const ALREADY_WARM: Copy = ("already_warm", "This phone is already warm. The scan may stop early.");
 pub const BATTERY_NOTE: Copy = ("battery_note", "A long scan uses a lot of battery.");
-pub const SUGGEST_COMPUTER: Copy = ("suggest_computer", "A computer will finish this sooner. You can still run a complete scan on this phone.");
+pub const SUGGEST_COMPUTER: Copy =
+    ("suggest_computer", "A computer will finish this sooner. You can still run a complete scan on this phone.");
 pub const ESTIMATE_CAVEAT: Copy = ("estimate_caveat", "This is a planning estimate, not a thermal measurement.");
 pub const ESTIMATE_ROUGH: Copy = ("estimate_rough", "The model could not be timed on this device, so this estimate is rough.");
 pub const BRIEF_FACE: Copy = ("brief_face", "A brief face can be missed.");
@@ -167,7 +172,8 @@ pub const R_PACK_NO_CLASS: Copy = ("no_posters_in_class", "The poster pack has n
 pub const R_INTERNAL: Copy = ("internal", "The scan library failed. Refusing.");
 pub const R_FIXTURE_OFF: Copy = ("fixture_off", "This build does not read demo posters. Refusing.");
 pub const R_OUT_CREATE: Copy = ("out_create", "The output directory could not be created. Refusing.");
-pub const R_OUT_FOREIGN: Copy = ("out_foreign", "That folder is not empty and is not an OpenWorld result. Choose an empty folder. Refusing.");
+pub const R_OUT_FOREIGN: Copy =
+    ("out_foreign", "That folder is not empty and is not an OpenWorld result. Choose an empty folder. Refusing.");
 pub const R_OUT_OVERLAP: Copy = ("out_overlap", "The result folder cannot hold the file, the posters, or the bundles. Refusing.");
 pub const R_OUT_REPLACE: Copy = ("out_replace", "The output directory could not be replaced. Refusing.");
 pub const R_BAD_REQUEST: Copy = ("bad_request", "The scan request was not understood. Refusing.");
@@ -180,10 +186,13 @@ pub const R_NO_DOCUMENT: Copy = ("no_document", "That document is not in this bu
 // Update posters. A failed update leaves the posters as they were.
 pub const R_NETWORK_OFF: Copy = ("network_off", "This build has no network code. The posters were not changed.");
 pub const R_POSTERS_FETCH: Copy = ("posters_fetch_failed", "The FBI poster list could not be fetched. The posters were not changed.");
-pub const R_POSTERS_BAD_LIST: Copy = ("posters_bad_list", "The FBI poster list was not in the expected form. The posters were not changed.");
-pub const R_POSTERS_RUNTIME: Copy = ("posters_runtime", "The face models stopped while checking poster photos. The posters were not changed.");
+pub const R_POSTERS_BAD_LIST: Copy =
+    ("posters_bad_list", "The FBI poster list was not in the expected form. The posters were not changed.");
+pub const R_POSTERS_RUNTIME: Copy =
+    ("posters_runtime", "The face models stopped while checking poster photos. The posters were not changed.");
 pub const R_POSTERS_NONE: Copy = ("posters_none", "No poster photo passed the checks. The posters were not changed.");
-pub const R_POSTERS_FOREIGN: Copy = ("posters_foreign", "That folder is not empty and is not a poster pack. Choose an empty folder. Refusing.");
+pub const R_POSTERS_FOREIGN: Copy =
+    ("posters_foreign", "That folder is not empty and is not a poster pack. Choose an empty folder. Refusing.");
 pub const R_POSTERS_UNWRITTEN: Copy = ("posters_unwritten", "The new posters could not be written. The posters were not changed.");
 // Why a poster was left out. A face on its photo that fails a gate uses the `why_*` line.
 pub const SKIP_NOT_OPEN: Copy = ("skip_not_open", "Not an open, named missing or wanted poster.");
@@ -299,31 +308,138 @@ pub fn chance_line(expected: f64, faces: u64, posters: usize, source: &str) -> L
 }
 
 pub fn plural<'a>(n: u64, one: &'a str, many: &'a str) -> &'a str {
-    if n == 1 { one } else { many }
+    if n == 1 {
+        one
+    } else {
+        many
+    }
 }
 
 /// The whole table, for shells that build a string catalog from it.
 pub fn product_copy() -> Value {
     let all: &[Copy] = &[
-        POSSIBLE_CANDIDATE, NO_CLEARANCE, INCOMPLETE, NOT_COMPARED, BELOW_CUTOFF, FACE_UNSCORED, TOO_BRIEF, FIXTURE_MARKERS,
-        NO_CLASS, CHOOSE_CLASS, CANCELLED, STOPPED_HEAT, STOPPED_BATTERY, STOPPED_BACKGROUND, NOT_FULLY_DECODED,
-        MOTION_CLIP_UNREAD, SCAN_KILLED, RESULT_UNWRITTEN, WHY_SMALL, WHY_UNALIGNED, WHY_CONFIDENCE, WHY_POSE, WHY_BLUR, WHY_EXPOSURE, BAND_NEAR, BAND_ABOVE,
-        BAND_WELL, LEAVING, NOT_SENDING, LEAVE_WANTED, LEAVE_MISSING, ONLY_FBI, UNAUTHENTICATED, ON_DEVICE, NOTHING_UPLOADED,
-        NOBODY_ENROLLED, NO_TRAINING, NO_AGENCY, NOT_AFFILIATED, LAWFUL_USE, GROUPS_UNMEASURED, LOOKALIKE, DO_NOT_SHARE,
-        NETWORK_NOTE, NOT_IDENTIFICATION, NOT_REAL_PROOF, OLD_FILE, TIMESTAMP_DISAGREE,
-        POSTERS_STALE, CPU_NOTE, GPU_NOTE, HEAT_NOTE, ALREADY_WARM, BATTERY_NOTE, SUGGEST_COMPUTER, ESTIMATE_CAVEAT,
-        ESTIMATE_ROUGH, BRIEF_FACE, COVERAGE_COMPLETE, COVERAGE_MEASURED, NOT_MEASURED, CHANCE_UNKNOWN, BUNDLE_NOTE, NO_CAMERA,
-        R_UNREADABLE, R_BAD_CODEC, R_NO_FPS, R_TOO_LARGE, R_NO_PROGRAM, R_CATALOG, R_NO_BUNDLE, R_NO_WEIGHTS, R_RUNTIME,
-        R_PACK_MISSING, R_PACK_HASH, R_PACK_EXPIRED, R_PACK_OLD, R_PACK_FUTURE, R_PACK_UNREADABLE, R_PACK_VECTORS,
-        R_PACK_NO_CLASS, R_INTERNAL,
-        R_PACK_EMBEDDER, R_PACK_PERCEPTION, R_FIXTURE_OFF, R_OUT_CREATE, R_OUT_FOREIGN, R_OUT_OVERLAP, R_OUT_REPLACE,
-        R_BAD_REQUEST, R_REAL_POSTERS_OFF, R_DELETE_FOREIGN, R_DELETE_FAILED, DELETED,
-        R_NETWORK_OFF, R_POSTERS_FETCH, R_POSTERS_BAD_LIST, R_POSTERS_RUNTIME, R_POSTERS_NONE, R_POSTERS_FOREIGN,
-        R_POSTERS_UNWRITTEN, SKIP_NOT_OPEN, SKIP_NO_PHOTO, SKIP_PHOTO_UNAVAILABLE, SKIP_PHOTO_TOO_LARGE, SKIP_NOT_PICTURE,
-        SKIP_NO_FACE, SKIP_SEVERAL_FACES,
-        WELCOME, DO_NOT_APPROACH, ADULTS_US, ACCEPT_TERMS, TERMS_CHANGED, DOC_TERMS, DOC_PRIVACY, DOC_BIOMETRIC, DOC_HEALTH_DATA,
-        DOC_LICENSES, R_NO_DOCUMENT,
-        class_note(true, true), class_note(true, false), class_note(false, true),
+        POSSIBLE_CANDIDATE,
+        NO_CLEARANCE,
+        INCOMPLETE,
+        NOT_COMPARED,
+        BELOW_CUTOFF,
+        FACE_UNSCORED,
+        TOO_BRIEF,
+        FIXTURE_MARKERS,
+        NO_CLASS,
+        CHOOSE_CLASS,
+        CANCELLED,
+        STOPPED_HEAT,
+        STOPPED_BATTERY,
+        STOPPED_BACKGROUND,
+        NOT_FULLY_DECODED,
+        MOTION_CLIP_UNREAD,
+        SCAN_KILLED,
+        RESULT_UNWRITTEN,
+        WHY_SMALL,
+        WHY_UNALIGNED,
+        WHY_CONFIDENCE,
+        WHY_POSE,
+        WHY_BLUR,
+        WHY_EXPOSURE,
+        BAND_NEAR,
+        BAND_ABOVE,
+        BAND_WELL,
+        LEAVING,
+        NOT_SENDING,
+        LEAVE_WANTED,
+        LEAVE_MISSING,
+        ONLY_FBI,
+        UNAUTHENTICATED,
+        ON_DEVICE,
+        NOTHING_UPLOADED,
+        NOBODY_ENROLLED,
+        NO_TRAINING,
+        NO_AGENCY,
+        NOT_AFFILIATED,
+        LAWFUL_USE,
+        GROUPS_UNMEASURED,
+        LOOKALIKE,
+        DO_NOT_SHARE,
+        NETWORK_NOTE,
+        NOT_IDENTIFICATION,
+        NOT_REAL_PROOF,
+        OLD_FILE,
+        TIMESTAMP_DISAGREE,
+        POSTERS_STALE,
+        CPU_NOTE,
+        GPU_NOTE,
+        HEAT_NOTE,
+        ALREADY_WARM,
+        BATTERY_NOTE,
+        SUGGEST_COMPUTER,
+        ESTIMATE_CAVEAT,
+        ESTIMATE_ROUGH,
+        BRIEF_FACE,
+        COVERAGE_COMPLETE,
+        COVERAGE_MEASURED,
+        NOT_MEASURED,
+        CHANCE_UNKNOWN,
+        BUNDLE_NOTE,
+        NO_CAMERA,
+        R_UNREADABLE,
+        R_BAD_CODEC,
+        R_NO_FPS,
+        R_TOO_LARGE,
+        R_NO_PROGRAM,
+        R_CATALOG,
+        R_NO_BUNDLE,
+        R_NO_WEIGHTS,
+        R_RUNTIME,
+        R_PACK_MISSING,
+        R_PACK_HASH,
+        R_PACK_EXPIRED,
+        R_PACK_OLD,
+        R_PACK_FUTURE,
+        R_PACK_UNREADABLE,
+        R_PACK_VECTORS,
+        R_PACK_NO_CLASS,
+        R_INTERNAL,
+        R_PACK_EMBEDDER,
+        R_PACK_PERCEPTION,
+        R_FIXTURE_OFF,
+        R_OUT_CREATE,
+        R_OUT_FOREIGN,
+        R_OUT_OVERLAP,
+        R_OUT_REPLACE,
+        R_BAD_REQUEST,
+        R_REAL_POSTERS_OFF,
+        R_DELETE_FOREIGN,
+        R_DELETE_FAILED,
+        DELETED,
+        R_NETWORK_OFF,
+        R_POSTERS_FETCH,
+        R_POSTERS_BAD_LIST,
+        R_POSTERS_RUNTIME,
+        R_POSTERS_NONE,
+        R_POSTERS_FOREIGN,
+        R_POSTERS_UNWRITTEN,
+        SKIP_NOT_OPEN,
+        SKIP_NO_PHOTO,
+        SKIP_PHOTO_UNAVAILABLE,
+        SKIP_PHOTO_TOO_LARGE,
+        SKIP_NOT_PICTURE,
+        SKIP_NO_FACE,
+        SKIP_SEVERAL_FACES,
+        WELCOME,
+        DO_NOT_APPROACH,
+        ADULTS_US,
+        ACCEPT_TERMS,
+        TERMS_CHANGED,
+        DOC_TERMS,
+        DOC_PRIVACY,
+        DOC_BIOMETRIC,
+        DOC_HEALTH_DATA,
+        DOC_LICENSES,
+        R_NO_DOCUMENT,
+        class_note(true, true),
+        class_note(true, false),
+        class_note(false, true),
     ];
     let mut map = Map::new();
     for (code, text) in all {

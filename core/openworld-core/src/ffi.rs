@@ -83,7 +83,12 @@ pub extern "C" fn ow_call(request: *const c_char, on_event: Option<OwEventFn>, u
 /// with `media` set. On refusal this returns null and writes the refusal JSON
 /// to `refusal`, which the caller frees.
 #[no_mangle]
-pub extern "C" fn ow_job_start(request: *const c_char, on_event: Option<OwEventFn>, user: *mut c_void, refusal: *mut *mut c_char) -> *mut OwJob {
+pub extern "C" fn ow_job_start(
+    request: *const c_char,
+    on_event: Option<OwEventFn>,
+    user: *mut c_void,
+    refusal: *mut *mut c_char,
+) -> *mut OwJob {
     let started = catch_unwind(AssertUnwindSafe(|| {
         let text = from_c(request).unwrap_or_default();
         let scan = scan_request(&text).map_err(|line| invoke::refusal(line).to_string())?;
@@ -221,9 +226,8 @@ pub extern "C" fn ow_job_push_yuv420(
         let (Some(y_len), Some(uv_len)) = (y_len, uv_len) else {
             return false;
         };
-        let (yp, up, vp) = unsafe {
-            (std::slice::from_raw_parts(y, y_len), std::slice::from_raw_parts(u, uv_len), std::slice::from_raw_parts(v, uv_len))
-        };
+        let (yp, up, vp) =
+            unsafe { (std::slice::from_raw_parts(y, y_len), std::slice::from_raw_parts(u, uv_len), std::slice::from_raw_parts(v, uv_len)) };
         let mut rgb = std::mem::take(&mut j.rgb);
         rgb.clear();
         rgb.reserve(width as usize * height as usize * 3);
@@ -430,7 +434,12 @@ mod tests {
     fn fewer_frames_than_promised_is_incomplete_and_a_stop_says_why() {
         let (root, posters, bundles) = setup();
         // A shell may push again and see the stop, skip, or stop delivering at once.
-        for (stop, after, code) in [(None, "", "not_fully_decoded"), (Some("heat"), "push", "stopped_heat"), (Some("battery"), "skip", "stopped_battery"), (Some("background"), "", "stopped_background")] {
+        for (stop, after, code) in [
+            (None, "", "not_fully_decoded"),
+            (Some("heat"), "push", "stopped_heat"),
+            (Some("battery"), "skip", "stopped_battery"),
+            (Some("background"), "", "stopped_background"),
+        ] {
             let out = root.path().join(format!("r-{code}"));
             let request = serde_json::json!({
                 "v": 1, "op": "scan", "bundles": bundles, "posters": posters, "out": out,

@@ -30,9 +30,9 @@ use crate::copy::{self, Copy, Line};
 use crate::decode::{still_from_bytes, MediaError};
 use crate::engine::Event;
 use crate::perception::{detection_long_side, valid_vector, Perception};
-use crate::quality::FACE_COMPARE_PX;
 use crate::posters::{hash_response_body, load_pack, sha256_hex, write_network_pack, Poster, PosterClass, PosterPack, MAX_AGE};
 use crate::quality::Reject;
+use crate::quality::FACE_COMPARE_PX;
 use crate::timeutil::format_rfc3339;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -135,7 +135,8 @@ fn read_saved_index(transport: &mut dyn Transport, now: SystemTime) -> Option<st
         return None;
     }
     let fetched = crate::timeutil::parse_rfc3339(index.get("fetched_at")?.as_str()?)?;
-    let fresh = now.duration_since(fetched).is_ok_and(|age| age <= MAX_AGE) || fetched.duration_since(now).is_ok_and(|ahead| ahead <= Duration::from_secs(3600));
+    let fresh = now.duration_since(fetched).is_ok_and(|age| age <= MAX_AGE)
+        || fetched.duration_since(now).is_ok_and(|ahead| ahead <= Duration::from_secs(3600));
     if !fresh {
         return None;
     }
@@ -277,7 +278,8 @@ pub fn update_posters(
     if saved.used > 0 {
         source.push_str(&format!("; {} photos from OpenWorld's saved copy of fbi.gov", saved.used));
     }
-    write_network_pack(&staged, &id, &source, embedder_sha256, posters, now, now + MAX_AGE).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
+    write_network_pack(&staged, &id, &source, embedder_sha256, posters, now, now + MAX_AGE)
+        .map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     commit(work.path(), dest)?;
     let pack = load_pack(dest, now).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256, from_saved_copy: saved.used })
@@ -397,7 +399,12 @@ impl From<String> for Miss {
 
 /// Download one photo and read it the way a scan reads a still: one face,
 /// through the gates, aligned, and embedded.
-fn check_photo(url: Option<&str>, transport: &mut dyn Transport, perception: &mut dyn Perception, saved: &mut SavedCopy) -> Result<Photo, Miss> {
+fn check_photo(
+    url: Option<&str>,
+    transport: &mut dyn Transport,
+    perception: &mut dyn Perception,
+    saved: &mut SavedCopy,
+) -> Result<Photo, Miss> {
     let url = url.ok_or(copy::SKIP_NO_PHOTO)?;
     // From fbi.gov; a refusal or a page that is not a picture (a challenge) tries the saved copy.
     let why = match transport.get(url, MAX_IMAGE_BYTES) {
@@ -459,7 +466,11 @@ pub fn classify_item(item: &Value) -> Option<DraftPoster> {
     }
     let classification = item.get("poster_classification").and_then(|v| v.as_str()).unwrap_or("");
     let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
-    let subjects = item.get("subjects").and_then(Value::as_array).map(|s| s.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let subjects = item
+        .get("subjects")
+        .and_then(Value::as_array)
+        .map(|s| s.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n"))
+        .unwrap_or_default();
     let page = item.get("url").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
     let class_up = classification.to_ascii_uppercase();
     let subjects_up = subjects.to_ascii_uppercase();
@@ -467,7 +478,12 @@ pub fn classify_item(item: &Value) -> Option<DraftPoster> {
     if class_up.contains("ECAP") || subjects_up.contains("ECAP") || subjects_up.contains("ENDANGERED CHILD") || page.contains("/ecap/") {
         return None;
     }
-    if class_up.contains("UNIDENTIFIED") || subjects_up.contains("UNIDENTIFIED") || title_up.contains("UNIDENTIFIED") || title_up.contains("REMAINS") || page.contains("/unidentified-persons/") {
+    if class_up.contains("UNIDENTIFIED")
+        || subjects_up.contains("UNIDENTIFIED")
+        || title_up.contains("UNIDENTIFIED")
+        || title_up.contains("REMAINS")
+        || page.contains("/unidentified-persons/")
+    {
         return None;
     }
     if subjects_up.contains("HOMICIDES AND SEXUAL ASSAULTS") || page.contains("/homicides-and-sexual-assaults/") {
@@ -559,7 +575,13 @@ mod tests {
 
     #[test]
     fn only_fbi_addresses_are_requested() {
-        for good in [LIST_URL, "https://www.fbi.gov/wanted/x/@@images/image/large", "https://fbi.gov/x", "https://WWW.FBI.GOV/x", "https://www.fbi.gov"] {
+        for good in [
+            LIST_URL,
+            "https://www.fbi.gov/wanted/x/@@images/image/large",
+            "https://fbi.gov/x",
+            "https://WWW.FBI.GOV/x",
+            "https://www.fbi.gov",
+        ] {
             assert!(fbi_url(good), "{good}");
         }
         for bad in [
@@ -607,7 +629,10 @@ mod tests {
         let photo = |images: Value| lead_photo(&json!({ "images": images }));
         let fbi = "https://www.fbi.gov/wanted/a/@@images/image/large";
         assert_eq!(photo(json!([{"original": "https://www.fbi.gov/o.jpg", "large": fbi}])).as_deref(), Some("https://www.fbi.gov/o.jpg"));
-        assert_eq!(photo(json!([{"original": "https://evil.example/o.jpg", "large": fbi, "thumb": "https://www.fbi.gov/t.jpg"}])).as_deref(), Some(fbi));
+        assert_eq!(
+            photo(json!([{"original": "https://evil.example/o.jpg", "large": fbi, "thumb": "https://www.fbi.gov/t.jpg"}])).as_deref(),
+            Some(fbi)
+        );
         // A thumbnail is too small to check, and a later photo may be someone else.
         assert_eq!(photo(json!([{"thumb": "https://www.fbi.gov/t.jpg"}, {"original": fbi}])), None);
         assert_eq!(photo(json!([])), None);
@@ -632,7 +657,9 @@ mod tests {
         let dir = crate::bundle::tests::dev_bundle(root.path(), "dev", 0.5, &[]);
         let curve = r#"{"schema": "openworld.curve.v1", "picker_line": "Measured.", "real_posters_allowed": true, "chance": {"fmr_at_cutoff": 1e-6, "source": "LFW"}}"#;
         fs::write(dir.join("curve.json"), curve).unwrap();
-        let manifest = fs::read_to_string(dir.join("manifest.toml")).unwrap().replace("estimate_factor = 1.0", "estimate_factor = 1.0\ncurve = \"curve.json\"");
+        let manifest = fs::read_to_string(dir.join("manifest.toml"))
+            .unwrap()
+            .replace("estimate_factor = 1.0", "estimate_factor = 1.0\ncurve = \"curve.json\"");
         fs::write(dir.join("manifest.toml"), manifest).unwrap();
         assert!(load_bundles(root.path()).unwrap()[0].curve.as_ref().unwrap().real_posters_allowed);
         assert_eq!(update_bundle(root.path(), "dev").unwrap_err(), Line::of(copy::R_REAL_POSTERS_OFF));
@@ -776,7 +803,8 @@ mod pack_tests {
             item("w1", "Ten Most Wanted", Some(&at("w1"))),
         ]);
         let total = items.len();
-        fbi.pages = items.chunks(PAGE_SIZE as usize).enumerate().map(|(i, page)| json!({"total": total, "items": page, "page": i + 1})).collect();
+        fbi.pages =
+            items.chunks(PAGE_SIZE as usize).enumerate().map(|(i, page)| json!({"total": total, "items": page, "page": i + 1})).collect();
         for (name, body) in [
             ("m1", Ok(photo(&[(7, SCENE_MODULE)]))),
             ("w1", Ok(photo(&[(11, SCENE_MODULE)]))),
@@ -850,7 +878,11 @@ mod pack_tests {
         assert_eq!(lists[1].0, format!("{LIST_URL}?page=2&pageSize={PAGE_SIZE}"));
         assert!(lists.iter().all(|(_, limit)| *limit == MAX_LIST_BYTES));
         let index = format!("{SAVED_COPY}index.json");
-        assert!(fbi.asked.iter().filter(|(url, _)| !url.starts_with(LIST_URL) && *url != index).all(|(_, limit)| *limit == MAX_IMAGE_BYTES));
+        assert!(fbi
+            .asked
+            .iter()
+            .filter(|(url, _)| !url.starts_with(LIST_URL) && *url != index)
+            .all(|(_, limit)| *limit == MAX_IMAGE_BYTES));
         // A refused photo asked the saved copy once; this one has no copy, so nothing came from it.
         assert_eq!(fbi.asked.iter().filter(|(url, _)| *url == index).map(|(_, limit)| *limit).collect::<Vec<_>>(), vec![MAX_LIST_BYTES]);
         assert_eq!(done.from_saved_copy, 0);
@@ -858,7 +890,8 @@ mod pack_tests {
         assert_eq!(fbi.pauses.iter().filter(|w| **w == PAGE_PAUSE).count(), 1);
         assert_eq!(fbi.pauses.iter().filter(|w| **w == IMAGE_PAUSE).count(), 9);
         // Progress names the pages and the photos checked.
-        let pages: Vec<_> = events.iter().filter_map(|e| if let Event::PostersPage { page, pages } = e { Some((*page, *pages)) } else { None }).collect();
+        let pages: Vec<_> =
+            events.iter().filter_map(|e| if let Event::PostersPage { page, pages } = e { Some((*page, *pages)) } else { None }).collect();
         assert_eq!(pages, vec![(1, Some(2)), (2, Some(2))]);
         assert!(matches!(events.last(), Some(Event::PostersChecked { checked: 11, posters: 11 })));
         // The list hash is of the bodies only, in page order.
@@ -888,9 +921,25 @@ mod pack_tests {
         fbi.photos.insert(at("m1"), Err(FetchError::Status(403)));
         fbi.photos.insert(at("html"), Ok(b"<html>Just a moment</html>".to_vec()));
         let good = photo(&[(7, SCENE_MODULE)]);
-        save_copy(&mut fbi, "2026-10-18T09:17:00Z", &[(at("m1"), good.clone()), (at("html"), photo(&[(29, SCENE_MODULE)])), (at("ecap"), photo(&[(13, SCENE_MODULE)])), (at("closed"), good.clone())]);
+        save_copy(
+            &mut fbi,
+            "2026-10-18T09:17:00Z",
+            &[
+                (at("m1"), good.clone()),
+                (at("html"), photo(&[(29, SCENE_MODULE)])),
+                (at("ecap"), photo(&[(13, SCENE_MODULE)])),
+                (at("closed"), good.clone()),
+            ],
+        );
         // The saved file for "html" was changed after the index was written.
-        let html_file = fbi.photos.keys().find(|k| k.starts_with(SAVED_COPY) && k.ends_with(".png") && fbi.photos[*k].as_ref().ok() == Some(&photo(&[(29, SCENE_MODULE)]))).cloned().unwrap();
+        let html_file = fbi
+            .photos
+            .keys()
+            .find(|k| {
+                k.starts_with(SAVED_COPY) && k.ends_with(".png") && fbi.photos[*k].as_ref().ok() == Some(&photo(&[(29, SCENE_MODULE)]))
+            })
+            .cloned()
+            .unwrap();
         fbi.photos.insert(html_file, Ok(photo(&[(31, SCENE_MODULE)])));
         let (done, _) = update(&mut fbi, &mut Markers, &dest);
         let done = done.unwrap();
@@ -911,7 +960,9 @@ mod pack_tests {
     #[test]
     fn an_old_or_foreign_saved_copy_is_not_used() {
         let good = photo(&[(7, SCENE_MODULE)]);
-        for (fetched_at, schema) in [("2026-10-11T09:00:00Z", SAVED_SCHEMA), ("2026-10-19T12:00:00Z", SAVED_SCHEMA), ("2026-10-19T09:00:00Z", "something.else")] {
+        for (fetched_at, schema) in
+            [("2026-10-11T09:00:00Z", SAVED_SCHEMA), ("2026-10-19T12:00:00Z", SAVED_SCHEMA), ("2026-10-19T09:00:00Z", "something.else")]
+        {
             let root = tempfile::tempdir().unwrap();
             let mut fbi = fbi();
             fbi.photos.insert(at("m1"), Err(FetchError::Status(403)));
@@ -949,7 +1000,11 @@ mod pack_tests {
         let root = tempfile::tempdir().unwrap();
         let mut fbi = fbi();
         let full: Vec<Value> = (0..PAGE_SIZE).map(|i| item(&format!("x{i}"), "ECAP", None)).collect();
-        fbi.pages = vec![json!({"items": full}), json!({"items": [item("m1", "Missing", Some(&at("m1")))]}), json!({"items": [item("w1", "Wanted", Some(&at("w1")))]})];
+        fbi.pages = vec![
+            json!({"items": full}),
+            json!({"items": [item("m1", "Missing", Some(&at("m1")))]}),
+            json!({"items": [item("w1", "Wanted", Some(&at("w1")))]}),
+        ];
         let (done, events) = update(&mut fbi, &mut Markers, &root.path().join("posters"));
         let done = done.unwrap();
         assert_eq!(done.kept, 1);

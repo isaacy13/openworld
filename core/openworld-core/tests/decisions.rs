@@ -267,7 +267,9 @@ fn a_class_that_is_off_is_not_compared_and_the_cutoff_is_the_same() {
     assert_eq!((wanted_card.poster.class.as_str(), wanted_card.poster.class_label.as_str()), ("wanted", "Wanted"));
     assert_eq!(both.candidates.len(), 2);
 
-    for (missing, wanted, kept, class_code) in [(true, false, MISSING_POSTER, "classes_missing"), (false, true, WANTED_POSTER, "classes_wanted")] {
+    for (missing, wanted, kept, class_code) in
+        [(true, false, MISSING_POSTER, "classes_missing"), (false, true, WANTED_POSTER, "classes_wanted")]
+    {
         let report = scan(missing, wanted);
         assert_candidate(&report, kept);
         assert_eq!(report.candidates.len(), 1, "{}", describe(&report));
@@ -291,7 +293,9 @@ fn a_class_that_is_off_is_not_compared_and_the_cutoff_is_the_same() {
 
 #[test]
 fn the_way_out_names_the_poster_class_and_carries_only_the_file_warnings() {
-    let leave = |report: &ScanReport, poster: &str| codes(&assert_candidate(report, poster).leave_notes).iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let leave = |report: &ScanReport, poster: &str| {
+        codes(&assert_candidate(report, poster).leave_notes).iter().map(|s| s.to_string()).collect::<Vec<_>>()
+    };
     let expect = |class: &str, warnings: &[&str]| {
         let mut notes = vec!["not_sending".to_string(), "not_affiliated".to_string(), class.to_string()];
         notes.extend(warnings.iter().map(|w| w.to_string()));
@@ -321,7 +325,8 @@ fn the_way_out_names_the_poster_class_and_carries_only_the_file_warnings() {
     // The same file pushed by a phone whose container clock disagrees with the file time.
     let mut req = stale.request(&input);
     req.file_mtime_unix = Some(forty_days_ago.duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() as i64);
-    req.media = Some(openworld_core::MediaFacts { width: W, height: H, frames: 1, container_unix: Some(1_000_000_000), ..Default::default() });
+    req.media =
+        Some(openworld_core::MediaFacts { width: W, height: H, frames: 1, container_unix: Some(1_000_000_000), ..Default::default() });
     let mut job = openworld_core::scan::open_pushed_job(&req, SystemTime::now()).unwrap();
     job.engine().push(0, &both_classes(), &mut |_| {});
     let declared = job.declared_frames;
@@ -351,7 +356,9 @@ fn old_files_warn_and_the_leave_prompt_is_fbi_only() {
     assert!(media_warnings(Some(now - days(29)), Some(now - days(29)), now).is_empty());
     assert!(media_warnings(None, Some(old), now).is_empty(), "no file time, nothing to compare");
     assert!(leave_prompt("https://www.fbi.gov/wanted/topten").is_ok());
-    for bad in ["https://example.com/", "http://www.fbi.gov/wanted", "https://www.fbi.gov.evil.example/", "https://www.fbi.gov@evil.example/"] {
+    for bad in
+        ["https://example.com/", "http://www.fbi.gov/wanted", "https://www.fbi.gov.evil.example/", "https://www.fbi.gov@evil.example/"]
+    {
         assert!(leave_prompt(bad).unwrap_err().is(copy::ONLY_FBI), "{bad}");
     }
     assert_eq!(execution_from_provider("CPUExecutionProvider"), Execution::Cpu);

@@ -240,7 +240,10 @@ pub fn hash_response_body(body: &[u8], _checksum_header: Option<&str>) -> String
 /// A pack of demo markers: two posters, one per class. Each poster's photo is its marker.
 #[cfg(feature = "fixture")]
 pub fn write_fixture_pack(dir: &Path, now: SystemTime) -> Result<PosterPack, Line> {
-    let specs = [(7u16, "fixture-missing-a", PosterClass::Missing, "Demo subject A"), (11, "fixture-wanted-b", PosterClass::Wanted, "Demo subject B")];
+    let specs = [
+        (7u16, "fixture-missing-a", PosterClass::Missing, "Demo subject A"),
+        (11, "fixture-wanted-b", PosterClass::Wanted, "Demo subject B"),
+    ];
     let mut images = Vec::new();
     let mut posters = Vec::new();
     for (marker, id, class, title) in specs {

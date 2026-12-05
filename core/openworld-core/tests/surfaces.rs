@@ -58,7 +58,10 @@ fn the_catalog_lists_fast_first_and_keeps_accurate_unmeasured() {
     let only_accurate = tempfile::tempdir().unwrap();
     copy_dir(&catalog().join("accurate"), &only_accurate.path().join("accurate"));
     let fbi = tempfile::tempdir().unwrap();
-    assert_eq!(ask(json!({"v": 1, "op": "posters_update", "bundles": only_accurate.path(), "posters": fbi.path()}))["refusal"], "real_posters_off");
+    assert_eq!(
+        ask(json!({"v": 1, "op": "posters_update", "bundles": only_accurate.path(), "posters": fbi.path()}))["refusal"],
+        "real_posters_off"
+    );
 }
 
 fn copy_dir(from: &Path, to: &Path) {
@@ -162,7 +165,9 @@ fn the_estimate_follows_the_file_the_coverage_and_the_pack() {
     // The typed call adds the class line, whether Analyze can start, what the scan
     // promises, and warnings about the file itself.
     assert!(photo.warnings.is_empty());
-    let answer = ask(json!({"v": 1, "op": "estimate", "input": still, "bundles": catalog(), "posters": lab.posters, "missing": false, "wanted": false, "file_mtime_unix": 1_000_000_000}));
+    let answer = ask(
+        json!({"v": 1, "op": "estimate", "input": still, "bundles": catalog(), "posters": lab.posters, "missing": false, "wanted": false, "file_mtime_unix": 1_000_000_000}),
+    );
     assert_eq!(answer["ok"], true);
     assert_eq!(answer["classes"]["code"], "choose_class");
     assert_eq!(answer["can_start"], false);
@@ -174,7 +179,9 @@ fn the_estimate_follows_the_file_the_coverage_and_the_pack() {
 
 #[test]
 fn the_typed_entry_refuses_a_broken_request() {
-    for text in ["{", "[]", "{\"op\":\"copy\"}", "{\"v\":2,\"op\":\"copy\"}", "{\"v\":1,\"op\":\"dance\"}", "{\"v\":1,\"op\":\"scan\",\"input\":1}"] {
+    for text in
+        ["{", "[]", "{\"op\":\"copy\"}", "{\"v\":2,\"op\":\"copy\"}", "{\"v\":1,\"op\":\"dance\"}", "{\"v\":1,\"op\":\"scan\",\"input\":1}"]
+    {
         let value = invoke::call(text, None, &mut |_| {});
         assert_eq!(value["ok"], false, "{text}");
         assert_eq!(value["status"], "refused", "{text}");
@@ -182,7 +189,9 @@ fn the_typed_entry_refuses_a_broken_request() {
     }
     // A misspelled option is refused, never ignored.
     let lab = Lab::new();
-    let scan = ask(json!({"v": 1, "op": "scan", "input": lab.path("x.png"), "bundles": catalog(), "posters": lab.posters, "out": lab.out(), "coverag": "measured"}));
+    let scan = ask(
+        json!({"v": 1, "op": "scan", "input": lab.path("x.png"), "bundles": catalog(), "posters": lab.posters, "out": lab.out(), "coverag": "measured"}),
+    );
     assert_eq!(scan["refusal"], "bad_request");
     let version = ask(json!({"v": 1, "op": "version"}));
     assert_eq!(version["api"], invoke::API_VERSION);
@@ -240,7 +249,9 @@ fn every_sentence_has_a_code_and_the_class_lines_read_naturally() {
     assert_eq!(Coverage::parse("measured"), Some(Coverage::Measured));
     // Refusals say so.
     for (code, text) in table.as_object().unwrap() {
-        if ["unreadable", "bad_codec", "too_large", "missing_pack", "bad_hash", "expired_pack", "bad_vectors", "out_foreign"].contains(&code.as_str()) {
+        if ["unreadable", "bad_codec", "too_large", "missing_pack", "bad_hash", "expired_pack", "bad_vectors", "out_foreign"]
+            .contains(&code.as_str())
+        {
             assert!(text.as_str().unwrap().ends_with("Refusing."), "{code}");
         }
     }

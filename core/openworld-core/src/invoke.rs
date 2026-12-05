@@ -21,14 +21,20 @@ pub const API_VERSION: u64 = 1;
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Call {
     /// The bundle picker rows, Fast first.
-    Bundles { bundles: PathBuf },
+    Bundles {
+        bundles: PathBuf,
+    },
     /// The plan for this file: time, detection size, notes.
     Estimate(ScanRequest),
     /// Decode the file here and scan it. Desktop only: a phone pushes frames.
     Scan(ScanRequest),
-    PostersCheck { posters: PathBuf },
+    PostersCheck {
+        posters: PathBuf,
+    },
     /// Write the demo poster pack. Demo builds only.
-    PostersDemo { out: PathBuf },
+    PostersDemo {
+        out: PathBuf,
+    },
     /// Fetch real posters into `posters`, with `bundle`'s models. Stays off until an official curve allows it.
     PostersUpdate {
         bundles: PathBuf,
@@ -36,16 +42,24 @@ pub enum Call {
         bundle: String,
         posters: PathBuf,
     },
-    Leave { url: String },
-    Delete { out: PathBuf },
+    Leave {
+        url: String,
+    },
+    Delete {
+        out: PathBuf,
+    },
     /// Remove expired results under `root`.
-    Sweep { root: PathBuf },
+    Sweep {
+        root: PathBuf,
+    },
     /// Every sentence, by code, and the disclosure for a report a shell makes itself.
     Copy {},
     /// The first-run lines, the terms version to accept, and the built-in documents' titles.
     Legal {},
     /// One built-in policy or the licenses, as paragraphs.
-    LegalDocument { id: String },
+    LegalDocument {
+        id: String,
+    },
     Version {},
 }
 

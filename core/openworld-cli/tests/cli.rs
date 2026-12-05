@@ -106,9 +106,24 @@ fn a_scan_writes_one_row_per_face_and_never_empties_a_foreign_folder() {
 fn both_classes_off_does_not_start() {
     let root = tempfile::tempdir().unwrap();
     let (posters, still) = demo_inputs(root.path());
-    let (code, report) = json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("r")), "--no-missing", "--no-wanted"]);
+    let (code, report) =
+        json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("r")), "--no-missing", "--no-wanted"]);
     assert_eq!((code, report["refusal"].as_str()), (2, Some("choose_class")));
-    let (code, text) = run(&["analyze", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("r")), "--no-missing", "--no-wanted", "--yes"], None);
+    let (code, text) = run(
+        &[
+            "analyze",
+            "--input",
+            s(&still),
+            "--posters",
+            s(&posters),
+            "--out",
+            s(&root.path().join("r")),
+            "--no-missing",
+            "--no-wanted",
+            "--yes",
+        ],
+        None,
+    );
     assert_eq!(code, 2);
     assert!(text.contains("Choose missing, wanted, or both."), "{text}");
 }
@@ -140,11 +155,14 @@ fn refusals_name_their_reason() {
     std::fs::write(&text_file, b"not a picture").unwrap();
     let (code, report) = json(&["scan", "--input", s(&text_file), "--posters", s(&posters), "--out", s(&root.path().join("b"))]);
     assert_eq!((code, report["refusal"].as_str()), (2, Some("bad_codec")));
-    let (code, report) = json(&["scan", "--input", s(&still), "--posters", s(&root.path().join("no-pack")), "--out", s(&root.path().join("c"))]);
+    let (code, report) =
+        json(&["scan", "--input", s(&still), "--posters", s(&root.path().join("no-pack")), "--out", s(&root.path().join("c"))]);
     assert_eq!((code, report["refusal"].as_str()), (2, Some("missing_pack")));
-    let (code, report) = json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("d")), "--bundle", "nope"]);
+    let (code, report) =
+        json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("d")), "--bundle", "nope"]);
     assert_eq!((code, report["refusal"].as_str()), (2, Some("bundle_not_found")));
-    let (code, report) = json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("e")), "--coverage", "some"]);
+    let (code, report) =
+        json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("e")), "--coverage", "some"]);
     assert_eq!((code, report["refusal"].as_str()), (2, Some("bad_coverage")));
     // A catalog whose bundles do not allow real photos refuses before any request.
     let only_accurate = root.path().join("bundles");

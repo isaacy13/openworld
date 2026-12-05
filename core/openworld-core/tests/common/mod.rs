@@ -474,7 +474,15 @@ pub struct TiffPage {
 
 impl TiffPage {
     pub fn rgb(image: &RgbImage, orientation: u16) -> Self {
-        Self { width: image.width(), height: image.height(), photometric: 2, bits: vec![8; 3], data: image.as_raw().clone(), orientation, extra: vec![] }
+        Self {
+            width: image.width(),
+            height: image.height(),
+            photometric: 2,
+            bits: vec![8; 3],
+            data: image.as_raw().clone(),
+            orientation,
+            extra: vec![],
+        }
     }
 
     /// 16-bit RGB: each 8-bit sample in the high byte.

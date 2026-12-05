@@ -22,9 +22,7 @@ use crate::outdir;
 use crate::perception::{self, detection_long_side, Aligned, Detection, Perception};
 use crate::posters::{Poster, PosterClass, PosterPack};
 use crate::quality::Reject;
-use crate::report::{
-    self, BundleInfo, Candidate, Counts, PackInfo, PosterRef, ScanReport, Status, TrackItem, TrackStatus, WeightInfo,
-};
+use crate::report::{self, BundleInfo, Candidate, Counts, PackInfo, PosterRef, ScanReport, Status, TrackItem, TrackStatus, WeightInfo};
 use crate::timeutil::format_rfc3339;
 use crate::track::{ByteTrack, TrackDet};
 use image::RgbImage;
@@ -100,15 +98,31 @@ impl StopReason {
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
-    Progress { frames_analyzed: u64, frame: u64 },
+    Progress {
+        frames_analyzed: u64,
+        frame: u64,
+    },
     /// A new face. `crop` is a first look; the track's row replaces it.
-    Face { track_id: u64, frame: u64, frame_label: Line, crop: Option<String> },
+    Face {
+        track_id: u64,
+        frame: u64,
+        frame_label: Line,
+        crop: Option<String>,
+    },
     /// A face left the picture and was decided.
-    Track { track: TrackItem },
+    Track {
+        track: TrackItem,
+    },
     /// Update posters read page `page` of the FBI list. `pages` is unknown until the list says.
-    PostersPage { page: u32, pages: Option<u32> },
+    PostersPage {
+        page: u32,
+        pages: Option<u32>,
+    },
     /// Update posters checked this many poster photos of `posters`.
-    PostersChecked { checked: u64, posters: u64 },
+    PostersChecked {
+        checked: u64,
+        posters: u64,
+    },
 }
 
 pub struct EngineConfig {
@@ -353,7 +367,15 @@ impl Engine {
         }
     }
 
-    fn observe(&mut self, id: u64, index: u64, t: f64, frame: &RgbImage, det: &Detection, events: &mut dyn FnMut(Event)) -> Result<(), String> {
+    fn observe(
+        &mut self,
+        id: u64,
+        index: u64,
+        t: f64,
+        frame: &RgbImage,
+        det: &Detection,
+        events: &mut dyn FnMut(Event),
+    ) -> Result<(), String> {
         let new = !self.open.contains_key(&id);
         if new {
             let crop = self.write_crop(&format!("crops/face_{id}.jpg"), &crop_of(frame, det));
@@ -488,10 +510,8 @@ impl Engine {
                 Some((index, bytes)) => (*index, self.write_bytes(&format!("frames/frame_{index}.jpg"), bytes)),
                 None => (state.first, None),
             };
-            let cards: Vec<Candidate> = passing
-                .iter()
-                .map(|(poster, score)| self.card(id, frame_index, poster, *score, crop.clone(), frame.clone()))
-                .collect();
+            let cards: Vec<Candidate> =
+                passing.iter().map(|(poster, score)| self.card(id, frame_index, poster, *score, crop.clone(), frame.clone())).collect();
             self.candidates.extend(cards);
         }
         self.finish_track(item, events)
@@ -578,7 +598,9 @@ impl Engine {
         }
         let mut tracks = std::mem::take(&mut self.done);
         tracks.sort_by_key(|t| (t.first_frame, t.track_id));
-        let compared = tracks.iter().filter(|t| matches!(t.status, TrackStatus::Candidate | TrackStatus::BelowCutoff | TrackStatus::TooBrief)).count() as u64;
+        let compared =
+            tracks.iter().filter(|t| matches!(t.status, TrackStatus::Candidate | TrackStatus::BelowCutoff | TrackStatus::TooBrief)).count()
+                as u64;
         let seen = tracks.len() as u64;
         let candidates = std::mem::take(&mut self.candidates);
         let complete = reason.is_none();
@@ -636,9 +658,8 @@ impl Engine {
             expires_at: expires,
         };
         if let Some(dir) = &self.cfg.out_dir {
-            let written = serde_json::to_vec_pretty(&report)
-                .ok()
-                .is_some_and(|bytes| std::fs::write(dir.join(outdir::RESULT_FILE), bytes).is_ok());
+            let written =
+                serde_json::to_vec_pretty(&report).ok().is_some_and(|bytes| std::fs::write(dir.join(outdir::RESULT_FILE), bytes).is_ok());
             if !written {
                 report.mark_incomplete(Line::of(copy::RESULT_UNWRITTEN));
             }
@@ -781,7 +802,12 @@ mod tests {
     use super::*;
 
     fn entry(t: f64, rank: f32) -> Entry {
-        Entry { t, rank, aligned: Aligned::Marker { id: 0, rect: crate::geom::Rect { x: 0, y: 0, w: 1, h: 1 }, frame: 0 }, crop: RgbImage::new(1, 1) }
+        Entry {
+            t,
+            rank,
+            aligned: Aligned::Marker { id: 0, rect: crate::geom::Rect { x: 0, y: 0, w: 1, h: 1 }, frame: 0 },
+            crop: RgbImage::new(1, 1),
+        }
     }
 
     #[test]

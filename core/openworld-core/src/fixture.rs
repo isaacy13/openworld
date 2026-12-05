@@ -74,9 +74,7 @@ impl Perception for Markers {
     }
 
     fn align(&mut self, frame: &RgbImage, det: &Detection, index: u64) -> Result<Option<Aligned>, String> {
-        Ok(geom::crop(frame, det.rect)
-            .and_then(|crop| decode_marker(&crop))
-            .map(|id| Aligned::Marker { id, rect: det.rect, frame: index }))
+        Ok(geom::crop(frame, det.rect).and_then(|crop| decode_marker(&crop)).map(|id| Aligned::Marker { id, rect: det.rect, frame: index }))
     }
 
     fn embed(&mut self, aligned: &Aligned) -> Result<Vec<f32>, String> {
@@ -269,8 +267,8 @@ fn square_frame(img: &RgbImage, x: u32, y: u32, side: u32) -> bool {
     let module = side / 8;
     (0..8).all(|i| {
         let edges = [(0, i), (7, i), (i, 0), (i, 7)].iter().all(|&(r, c)| sample(img, x, y, module, r, c) == Some(true));
-        let ring = !(1..7).contains(&i)
-            || [(1, i), (6, i), (i, 1), (i, 6)].iter().all(|&(r, c)| sample(img, x, y, module, r, c) == Some(false));
+        let ring =
+            !(1..7).contains(&i) || [(1, i), (6, i), (i, 1), (i, 6)].iter().all(|&(r, c)| sample(img, x, y, module, r, c) == Some(false));
         edges && ring
     })
 }

@@ -7,8 +7,8 @@
 //! objectness outputs. Centers and landmarks are offsets from the cell corner
 //! in stride units, and width and height are a log of the stride.
 
-use crate::scrfd::{nms, FaceBox};
 use crate::geom::Rect;
+use crate::scrfd::{nms, FaceBox};
 
 pub const STRIDES: [u32; 3] = [8, 16, 32];
 
@@ -25,7 +25,10 @@ pub struct Planes<'a> {
 pub fn fits(input_w: u32, input_h: u32, planes: &Planes<'_>) -> bool {
     STRIDES.iter().enumerate().all(|(level, stride)| {
         let cells = ((input_w / stride) * (input_h / stride)) as usize;
-        planes.cls[level].len() >= cells && planes.obj[level].len() >= cells && planes.bbox[level].len() >= cells * 4 && planes.kps[level].len() >= cells * 10
+        planes.cls[level].len() >= cells
+            && planes.obj[level].len() >= cells
+            && planes.bbox[level].len() >= cells * 4
+            && planes.kps[level].len() >= cells * 10
     })
 }
 

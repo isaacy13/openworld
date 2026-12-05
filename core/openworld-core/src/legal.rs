@@ -67,10 +67,7 @@ fn blocks(text: &str) -> Vec<String> {
 /// The policies' Markdown as plain paragraphs: headings, emphasis, code marks, and links
 /// become their text, and list items start with a bullet.
 fn plain(markdown: &str) -> Vec<String> {
-    blocks(markdown)
-        .into_iter()
-        .map(|block| block.lines().map(plain_line).collect::<Vec<_>>().join("\n"))
-        .collect()
+    blocks(markdown).into_iter().map(|block| block.lines().map(plain_line).collect::<Vec<_>>().join("\n")).collect()
 }
 
 fn plain_line(line: &str) -> String {

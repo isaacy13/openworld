@@ -84,9 +84,8 @@ pub fn bench(bundle: &Bundle) -> Result<Bench, String> {
             });
         }
         let vectors: Vec<Vec<f32>> = crops().iter().map(|crop| models.embed(crop)).collect::<Result<_, _>>()?;
-        let min_cosine_vs_cpu = cpu_vectors.as_ref().map(|cpu| {
-            cpu.iter().zip(&vectors).filter_map(|(a, b)| cosine(a, b)).fold(f32::MAX, f32::min)
-        });
+        let min_cosine_vs_cpu =
+            cpu_vectors.as_ref().map(|cpu| cpu.iter().zip(&vectors).filter_map(|(a, b)| cosine(a, b)).fold(f32::MAX, f32::min));
         if !accelerate {
             cpu_vectors = Some(vectors);
         }

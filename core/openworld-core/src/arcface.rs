@@ -6,13 +6,8 @@
 use image::{Rgb, RgbImage};
 
 /// InsightFace `arcface_dst` for a 112 px crop.
-pub const TEMPLATE_112: [(f32, f32); 5] = [
-    (38.2946, 51.6963),
-    (73.5318, 51.5014),
-    (56.0252, 71.7366),
-    (41.5493, 92.3655),
-    (70.7299, 92.2041),
-];
+pub const TEMPLATE_112: [(f32, f32); 5] =
+    [(38.2946, 51.6963), (73.5318, 51.5014), (56.0252, 71.7366), (41.5493, 92.3655), (70.7299, 92.2041)];
 
 pub const CROP: u32 = 112;
 
@@ -175,13 +170,7 @@ mod tests {
     fn warp_samples_source_pixels_and_pads_outside_the_crop() {
         let mut image = RgbImage::from_pixel(40, 40, Rgb([10, 20, 30]));
         image.put_pixel(20, 20, Rgb([255, 0, 0]));
-        let points = [
-            (8.0, 10.0),
-            (30.0, 11.0),
-            (18.0, 22.0),
-            (10.0, 32.0),
-            (28.0, 33.0),
-        ];
+        let points = [(8.0, 10.0), (30.0, 11.0), (18.0, 22.0), (10.0, 32.0), (28.0, 33.0)];
         let warped = warp_112(&image, &points).unwrap();
         assert_eq!(warped.dimensions(), (CROP, CROP));
         let values = nchw(&warped);
