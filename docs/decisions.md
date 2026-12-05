@@ -124,11 +124,19 @@ On the 2026-12-05 list (1,287 items): 306 missing and 556 wanted kept. The poste
 
 The owner chose to keep a copy of the poster photos in this repository, fetched by a runner, after being shown that the photos stay public in git and that the specs said no faces in git and no OpenWorld-hosted posters. This section replaces those lines in [handoff.md](handoff.md) and [trust.md](trust.md) for the lead poster photos only.
 
-- `.github/workflows/posters.yml` runs every day from the default branch (and on a change to it). `scripts/save_posters.py` reads the FBI list and each kept poster's lead photo from fbi.gov, with the same honest client and the same keep rules as the core, and writes `index.json` and `images/<sha256>.<ext>`. A run where fbi.gov refused more than a fifth of the photos fails and publishes nothing.
+- `.github/workflows/posters.yml` runs every day from the default branch (and on a change to it). Paused since 2026-12-05 (§18). `scripts/save_posters.py` reads the FBI list and each kept poster's lead photo from fbi.gov, with the same honest client and the same keep rules as the core, and writes `index.json` and `images/<sha256>.<ext>`. A run where fbi.gov refused more than a fifth of the photos fails and publishes nothing.
 - The photos live on the **`posters` branch**, never on `main`. Each run replaces that branch with a single new commit, so a poster the FBI closes leaves the branch at the next run. GitHub can still serve an old commit by its hash for a while; removing it sooner needs a request to GitHub.
 - A phone still reads the list from api.fbi.gov and asks fbi.gov for each photo first. Only when fbi.gov does not give a photo (a refusal or a challenge page) does it ask the saved copy (`raw.githubusercontent.com/isaacy13/openworld/posters/`), and only for a poster open on the list it just read, for the exact photo address that list names, from a copy under seven days old, with the SHA-256 the copy's index names. The photo is then checked on the phone like any other. The copy cannot add a poster or keep a closed one.
 - The saved hash shows the copy was not changed after the runner wrote it. It does not prove the runner got the FBI's bytes; a compromised repository could replace a photo. That is the cost of this choice. The pack's source line says how many photos came from the copy.
 - Update posters now reaches `api.fbi.gov`, `www.fbi.gov`, `fbi.gov`, and that one GitHub address. A scan still reaches nothing.
+
+## 18. The saved photo copy is paused (2026-12-05)
+
+The owner paused the job that saves the FBI poster photos (§15) while real posters are off (§17): no app uses the copy, so running it would only keep republishing the photos.
+
+- `.github/workflows/posters.yml` has no schedule and no push trigger. It runs only when someone starts it by hand.
+- The `posters` branch keeps its last copy (2026-12-05, 810 photos) until someone deletes it. A phone ignores a copy over seven days old, so from 2026-12-12 it is not used even if real posters come back.
+- **To do when a Fast curve passes the poster-photo gate and real posters go back on:** restore the schedule and push triggers written in the workflow's header comment, and run it once by hand so the copy is fresh before the first phone update.
 
 ## 17. Real FBI posters are off again (2026-12-05)
 
@@ -147,4 +155,4 @@ The owner removed the live camera and the in-app recorder from every "later" lis
 
 ## Still open
 
-A Fast curve that passes the poster-photo gate on every kept poster (§17), legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+A Fast curve that passes the poster-photo gate on every kept poster (§17), and then the saved photo copy turned back on (§18), legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.

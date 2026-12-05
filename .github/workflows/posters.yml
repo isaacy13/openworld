@@ -2,14 +2,18 @@ name: posters
 # The lead photo of every open FBI poster the app keeps, saved on the `posters` branch.
 # Each run replaces that branch with one new commit, so a poster the FBI closes leaves it.
 # Phones fall back to these photos only when fbi.gov does not give them a photo itself
-# (docs/decisions.md §15). The schedule runs from the default branch.
+# (docs/decisions.md §15).
+#
+# PAUSED on 2026-12-05 (docs/decisions.md §18): real posters are off (§17), so no app
+# uses the copy, and the job would only keep republishing FBI photos. It runs only when
+# someone starts it by hand. TO TURN IT BACK ON when a Fast curve passes the poster-photo
+# gate, restore these triggers (the schedule runs from the default branch):
+#   schedule:
+#     - cron: "17 9 * * *"
+#   push:
+#     paths: [".github/workflows/posters.yml", "scripts/save_posters.py", "eval/posters.py"]
 on:
-  schedule:
-    - cron: "17 9 * * *"
   workflow_dispatch:
-  # A change to the job or its script saves a fresh copy at once.
-  push:
-    paths: [".github/workflows/posters.yml", "scripts/save_posters.py", "eval/posters.py"]
 
 permissions:
   contents: write
