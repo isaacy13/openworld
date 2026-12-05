@@ -12,6 +12,20 @@ False-match and false-non-match rates, with counts and a threshold curve, plus d
 
 v0 includes this eval. The cosine value in the bundle starts as a placeholder so the pipeline can be tested. That run is not the accuracy claim. Real poster matching stays off until the measured curve replaces the placeholder. A candidate is still not an identification. One public clip is not this measurement.
 
+## Open before the first public release (2026-12-05)
+
+The concrete list, kept current. Each item links to where it is explained. A release waits on every box.
+
+- [ ] **A Fast curve that passes the poster-photo gate on every kept poster.** The 2026-12-05 run failed one group limit ([decisions §17](decisions.md)), so real posters are off.
+- [ ] **The saved photo copy turned back on** once that curve is committed: restore the schedule and push triggers in `.github/workflows/posters.yml` (its header comment has them) and run it once by hand ([decisions §18](decisions.md)).
+- [ ] **The `apple` CI job green.** It cannot download the pinned ONNX Runtime archive while `download.onnxruntime.ai` serves the wrong certificate.
+- [ ] **The work merged to the default branch.** Scheduled jobs, the photo copy's included, run only there.
+- [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).
+- [ ] **Phone thermals** measured on named phones (below).
+- [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)).
+- [ ] **Signed binaries**: the owner's signing keys set as repository secrets (below).
+- [ ] **Independent audit** (below).
+
 ## Still blocks a public app
 
 ### Legal review
