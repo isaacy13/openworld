@@ -107,6 +107,16 @@ The owner turned real posters on.
 - Turned on before the legal review of [legal-review.md](legal-review.md) and counsel's sign-off on image rights. That review still blocks a public release ([release-gates.md](release-gates.md)).
 - Groups the posters describe with too few comparisons to tell (every poster x poster group) are listed as not enough data, not as passed.
 
+## 15. Poster photos are saved in the repository (2026-12-05)
+
+The owner chose to keep a copy of the poster photos in this repository, fetched by a runner, after being shown that the photos stay public in git and that the specs said no faces in git and no OpenWorld-hosted posters. This section replaces those lines in [handoff.md](handoff.md) and [trust.md](trust.md) for the lead poster photos only.
+
+- `.github/workflows/posters.yml` runs every day from the default branch (and on a change to it). `scripts/save_posters.py` reads the FBI list and each kept poster's lead photo from fbi.gov, with the same honest client and the same keep rules as the core, and writes `index.json` and `images/<sha256>.<ext>`. A run where fbi.gov refused more than a fifth of the photos fails and publishes nothing.
+- The photos live on the **`posters` branch**, never on `main`. Each run replaces that branch with a single new commit, so a poster the FBI closes leaves the branch at the next run. GitHub can still serve an old commit by its hash for a while; removing it sooner needs a request to GitHub.
+- A phone still reads the list from api.fbi.gov and asks fbi.gov for each photo first. Only when fbi.gov does not give a photo (a refusal or a challenge page) does it ask the saved copy (`raw.githubusercontent.com/isaacy13/openworld/posters/`), and only for a poster open on the list it just read, for the exact photo address that list names, from a copy under seven days old, with the SHA-256 the copy's index names. The photo is then checked on the phone like any other. The copy cannot add a poster or keep a closed one.
+- The saved hash shows the copy was not changed after the runner wrote it. It does not prove the runner got the FBI's bytes; a compromised repository could replace a photo. That is the cost of this choice. The pack's source line says how many photos came from the copy.
+- Update posters now reaches `api.fbi.gov`, `www.fbi.gov`, `fbi.gov`, and that one GitHub address. A scan still reaches nothing.
+
 ## 12. No camera, ever (2026-12-04)
 
 The owner removed the live camera and the in-app recorder from every "later" list. OpenWorld reads a photo or video the person already has. No shell asks for the camera permission, and none may be added. The older "parked" and "later" notes in [design-gaps.md](design-gaps.md) and [frictionless-ux.md](frictionless-ux.md) are corrected.

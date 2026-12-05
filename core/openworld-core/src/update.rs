@@ -16,6 +16,14 @@
 //!
 //! The new pack is written beside the old one and moved into place only after
 //! it loads and checks. A failed update leaves the old pack as it was.
+//!
+//! When fbi.gov does not give a photo (it challenges some networks), the photo
+//! may come from the saved copy on this repository's `posters` branch, written
+//! by a scheduled job from fbi.gov (decisions §15). Only for a poster open on
+//! the list this device just read, only for the very photo address that list
+//! names, only when the copy is under a week old, and only when the photo's
+//! SHA-256 is the one the copy's index gives. The photo is then checked here
+//! like any other. The copy does not add a poster or keep a closed one.
 
 use crate::bundle::{load_bundles, Bundle};
 use crate::copy::{self, Copy, Line};
@@ -45,6 +53,10 @@ pub const IMAGE_PAUSE: Duration = Duration::from_millis(250);
 const CHECKED_EVERY: u64 = 10;
 const HOSTS: [&str; 3] = ["api.fbi.gov", "www.fbi.gov", "fbi.gov"];
 
+/// The saved copy of the poster photos: this repository's `posters` branch.
+pub const SAVED_COPY: &str = "https://raw.githubusercontent.com/isaacy13/openworld/posters/";
+const SAVED_SCHEMA: &str = "openworld.saved-photos.v1";
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FetchError {
     /// Not an FBI address, or a redirect off one.
@@ -58,7 +70,7 @@ pub enum FetchError {
 }
 
 pub trait Transport {
-    /// The body of a GET, at most `limit` bytes. Only called with an address `fbi_url` allows.
+    /// The body of a GET, at most `limit` bytes. Only called with an address `allowed_url` allows.
     fn get(&mut self, url: &str, limit: usize) -> Result<Vec<u8>, FetchError>;
     /// A polite wait before the next request.
     fn pause(&mut self, _wait: Duration) {}
@@ -71,6 +83,72 @@ pub fn fbi_url(url: &str) -> bool {
     };
     let host = rest.split(['/', '?', '#']).next().unwrap_or("");
     url.bytes().all(|b| b.is_ascii_graphic()) && HOSTS.contains(&host.to_ascii_lowercase().as_str())
+}
+
+/// The saved copy's index, or one of its photos: `images/<sha256>.<ext>`.
+pub fn saved_copy_url(url: &str) -> bool {
+    url.strip_prefix(SAVED_COPY).is_some_and(|rest| rest == "index.json" || saved_file(rest).is_some())
+}
+
+/// Any address Update posters asks for.
+pub fn allowed_url(url: &str) -> bool {
+    fbi_url(url) || saved_copy_url(url)
+}
+
+/// The SHA-256 a saved photo's file name carries.
+fn saved_file(name: &str) -> Option<&str> {
+    let (stem, ext) = name.strip_prefix("images/")?.split_once('.')?;
+    let hex = stem.len() == 64 && stem.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    (hex && matches!(ext, "jpg" | "png" | "webp" | "gif")).then_some(stem)
+}
+
+/// The saved copy, read once, the first time fbi.gov does not give a photo.
+struct SavedCopy {
+    now: SystemTime,
+    /// `None` before the first need; then the index, or nothing usable.
+    index: Option<Option<std::collections::HashMap<String, String>>>,
+    used: u64,
+}
+
+impl SavedCopy {
+    fn new(now: SystemTime) -> Self {
+        Self { now, index: None, used: 0 }
+    }
+
+    /// The saved bytes of the photo at `url`, when the copy has it and they are the bytes it names.
+    fn photo(&mut self, url: &str, transport: &mut dyn Transport) -> Option<Vec<u8>> {
+        if self.index.is_none() {
+            self.index = Some(read_saved_index(transport, self.now));
+        }
+        let file = self.index.as_ref()?.as_ref()?.get(url)?.clone();
+        transport.pause(IMAGE_PAUSE);
+        let bytes = transport.get(&format!("{SAVED_COPY}{file}"), MAX_IMAGE_BYTES).ok()?;
+        (Some(sha256_hex(&bytes).as_str()) == saved_file(&file)).then_some(bytes)
+    }
+}
+
+/// Photo address -> file, from a copy under `MAX_AGE` old. `None` for anything else.
+fn read_saved_index(transport: &mut dyn Transport, now: SystemTime) -> Option<std::collections::HashMap<String, String>> {
+    let body = transport.get(&format!("{SAVED_COPY}index.json"), MAX_LIST_BYTES).ok()?;
+    let index: Value = serde_json::from_slice(&body).ok()?;
+    if index.get("schema").and_then(Value::as_str) != Some(SAVED_SCHEMA) {
+        return None;
+    }
+    let fetched = crate::timeutil::parse_rfc3339(index.get("fetched_at")?.as_str()?)?;
+    let fresh = now.duration_since(fetched).is_ok_and(|age| age <= MAX_AGE) || fetched.duration_since(now).is_ok_and(|ahead| ahead <= Duration::from_secs(3600));
+    if !fresh {
+        return None;
+    }
+    let mut out = std::collections::HashMap::new();
+    for entry in index.get("photos")?.as_array()? {
+        let (Some(url), Some(file)) = (entry.get("url").and_then(Value::as_str), entry.get("file").and_then(Value::as_str)) else {
+            continue;
+        };
+        if fbi_url(url) && saved_file(file).is_some() {
+            out.insert(url.to_string(), file.to_string());
+        }
+    }
+    Some(out)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,6 +169,8 @@ pub struct Updated {
     pub skipped: Vec<(Copy, u64)>,
     /// SHA-256 of the list pages' body hashes, one per line, in page order.
     pub list_sha256: String,
+    /// Photos that came from the saved copy because fbi.gov did not give them.
+    pub from_saved_copy: u64,
 }
 
 /// The bundle whose models build the vectors. Real photos stay off unless an
@@ -161,11 +241,12 @@ pub fn update_posters(
     fs::create_dir_all(staged.join("images")).map_err(unwritten)?;
     let total = listing.posters.len() as u64;
     let mut posters = Vec::new();
+    let mut saved = SavedCopy::new(now);
     for (i, draft) in listing.posters.into_iter().enumerate() {
         if draft.photo.is_some() {
             transport.pause(IMAGE_PAUSE);
         }
-        match check_photo(draft.photo.as_deref(), transport, perception) {
+        match check_photo(draft.photo.as_deref(), transport, perception, &mut saved) {
             Ok(photo) => {
                 fs::write(staged.join(&photo.name), &photo.bytes).map_err(unwritten)?;
                 posters.push(Poster {
@@ -192,11 +273,14 @@ pub fn update_posters(
     }
     let kept = posters.len() as u64;
     let id = format!("fbi-{}", &listing.list_sha256[..16]);
-    let source = format!("api.fbi.gov/wanted/v1/list, fetched {}", format_rfc3339(now));
+    let mut source = format!("api.fbi.gov/wanted/v1/list, fetched {}", format_rfc3339(now));
+    if saved.used > 0 {
+        source.push_str(&format!("; {} photos from OpenWorld's saved copy of fbi.gov", saved.used));
+    }
     write_network_pack(&staged, &id, &source, embedder_sha256, posters, now, now + MAX_AGE).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     commit(work.path(), dest)?;
     let pack = load_pack(dest, now).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
-    Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256 })
+    Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256, from_saved_copy: saved.used })
 }
 
 fn count(skipped: &mut Vec<(Copy, u64)>, why: Copy, n: u64) {
@@ -313,16 +397,27 @@ impl From<String> for Miss {
 
 /// Download one photo and read it the way a scan reads a still: one face,
 /// through the gates, aligned, and embedded.
-fn check_photo(url: Option<&str>, transport: &mut dyn Transport, perception: &mut dyn Perception) -> Result<Photo, Miss> {
+fn check_photo(url: Option<&str>, transport: &mut dyn Transport, perception: &mut dyn Perception, saved: &mut SavedCopy) -> Result<Photo, Miss> {
     let url = url.ok_or(copy::SKIP_NO_PHOTO)?;
-    let bytes = transport.get(url, MAX_IMAGE_BYTES).map_err(|err| match err {
-        FetchError::TooLarge => copy::SKIP_PHOTO_TOO_LARGE,
-        _ => copy::SKIP_PHOTO_UNAVAILABLE,
-    })?;
-    let frame = still_from_bytes(&bytes).map_err(|err| match err {
-        MediaError::TooLarge => copy::SKIP_PHOTO_TOO_LARGE,
-        MediaError::BadCodec => copy::SKIP_NOT_PICTURE,
-    })?;
+    // From fbi.gov; a refusal or a page that is not a picture (a challenge) tries the saved copy.
+    let why = match transport.get(url, MAX_IMAGE_BYTES) {
+        Err(FetchError::TooLarge) => return Err(copy::SKIP_PHOTO_TOO_LARGE.into()),
+        Err(_) => copy::SKIP_PHOTO_UNAVAILABLE,
+        Ok(bytes) => match still_from_bytes(&bytes) {
+            Ok(frame) => return check_face(bytes, frame, perception),
+            Err(MediaError::TooLarge) => return Err(copy::SKIP_PHOTO_TOO_LARGE.into()),
+            Err(MediaError::BadCodec) => copy::SKIP_NOT_PICTURE,
+        },
+    };
+    let bytes = saved.photo(url, transport).ok_or(why)?;
+    let frame = still_from_bytes(&bytes).map_err(|_| why)?;
+    let photo = check_face(bytes, frame, perception)?;
+    saved.used += 1;
+    Ok(photo)
+}
+
+/// One face through the gates, aligned, and embedded.
+fn check_face(bytes: Vec<u8>, frame: image::RgbImage, perception: &mut dyn Perception) -> Result<Photo, Miss> {
     // A poster photo is the reference: it needs the full compare size.
     let det_long = detection_long_side(perception, frame.width().max(frame.height()), FACE_COMPARE_PX);
     let found = perception.detect(&frame, det_long)?;
@@ -528,7 +623,7 @@ mod pack_tests {
 
     impl Transport for Fbi {
         fn get(&mut self, url: &str, limit: usize) -> Result<Vec<u8>, FetchError> {
-            assert!(fbi_url(url), "asked for {url}");
+            assert!(allowed_url(url), "asked for {url}");
             self.asked.push((url.to_string(), limit));
             if let Some(query) = url.strip_prefix(LIST_URL) {
                 if self.list_fails {
@@ -696,7 +791,11 @@ mod pack_tests {
         assert_eq!(lists.len(), 2);
         assert_eq!(lists[1].0, format!("{LIST_URL}?page=2&pageSize={PAGE_SIZE}"));
         assert!(lists.iter().all(|(_, limit)| *limit == MAX_LIST_BYTES));
-        assert!(fbi.asked.iter().filter(|(url, _)| !url.starts_with(LIST_URL)).all(|(_, limit)| *limit == MAX_IMAGE_BYTES));
+        let index = format!("{SAVED_COPY}index.json");
+        assert!(fbi.asked.iter().filter(|(url, _)| !url.starts_with(LIST_URL) && *url != index).all(|(_, limit)| *limit == MAX_IMAGE_BYTES));
+        // A refused photo asked the saved copy once; this one has no copy, so nothing came from it.
+        assert_eq!(fbi.asked.iter().filter(|(url, _)| *url == index).map(|(_, limit)| *limit).collect::<Vec<_>>(), vec![MAX_LIST_BYTES]);
+        assert_eq!(done.from_saved_copy, 0);
         assert!(!fbi.asked.iter().any(|(url, _)| url.contains("ecap") || url.contains("example")));
         assert_eq!(fbi.pauses.iter().filter(|w| **w == PAGE_PAUSE).count(), 1);
         assert_eq!(fbi.pauses.iter().filter(|w| **w == IMAGE_PAUSE).count(), 9);
@@ -707,6 +806,84 @@ mod pack_tests {
         // The list hash is of the bodies only, in page order.
         let bodies: Vec<String> = fbi.pages.iter().map(|p| sha256_hex(p.to_string().as_bytes())).collect();
         assert_eq!(done.list_sha256, sha256_hex(bodies.join("\n").as_bytes()));
+    }
+
+    /// A saved copy holding `photos` (address -> bytes), written `fetched_at`.
+    fn save_copy(fbi: &mut Fbi, fetched_at: &str, photos: &[(String, Vec<u8>)]) {
+        let mut entries = Vec::new();
+        for (url, bytes) in photos {
+            let sha = sha256_hex(bytes);
+            let file = format!("images/{sha}.png");
+            entries.push(json!({"url": url, "sha256": sha, "file": file}));
+            fbi.photos.insert(format!("{SAVED_COPY}{file}"), Ok(bytes.clone()));
+        }
+        let index = json!({"schema": SAVED_SCHEMA, "fetched_at": fetched_at, "photos": entries});
+        fbi.photos.insert(format!("{SAVED_COPY}index.json"), Ok(index.to_string().into_bytes()));
+    }
+
+    #[test]
+    fn a_photo_fbi_gov_refuses_comes_from_the_saved_copy_only_for_an_open_poster() {
+        let root = tempfile::tempdir().unwrap();
+        let dest = root.path().join("posters");
+        let mut fbi = fbi();
+        // fbi.gov challenges m1 and answers "gone" with a page that is not a picture.
+        fbi.photos.insert(at("m1"), Err(FetchError::Status(403)));
+        fbi.photos.insert(at("html"), Ok(b"<html>Just a moment</html>".to_vec()));
+        let good = photo(&[(7, SCENE_MODULE)]);
+        save_copy(&mut fbi, "2026-10-18T09:17:00Z", &[(at("m1"), good.clone()), (at("html"), photo(&[(29, SCENE_MODULE)])), (at("ecap"), photo(&[(13, SCENE_MODULE)])), (at("closed"), good.clone())]);
+        // The saved file for "html" was changed after the index was written.
+        let html_file = fbi.photos.keys().find(|k| k.starts_with(SAVED_COPY) && k.ends_with(".png") && fbi.photos[*k].as_ref().ok() == Some(&photo(&[(29, SCENE_MODULE)]))).cloned().unwrap();
+        fbi.photos.insert(html_file, Ok(photo(&[(31, SCENE_MODULE)])));
+        let (done, _) = update(&mut fbi, &mut Markers, &dest);
+        let done = done.unwrap();
+        // m1 is kept from the copy; html is not, because the bytes are not the ones the index names.
+        assert_eq!(done.kept, 2);
+        assert_eq!(done.from_saved_copy, 1);
+        assert!(skipped(&done).contains(&("skip_not_picture", 1)));
+        assert!(done.pack.source.ends_with("; 1 photos from OpenWorld's saved copy of fbi.gov"), "{}", done.pack.source);
+        let loaded = load_pack(&dest, now()).unwrap();
+        let m1 = loaded.posters.iter().find(|p| p.id == "m1").unwrap();
+        assert_eq!(fs::read(dest.join(m1.image.as_ref().unwrap())).unwrap(), good);
+        // The index is read once. A closed or skipped poster's saved photo is never asked for.
+        let asked: Vec<&str> = fbi.asked.iter().map(|(u, _)| u.as_str()).filter(|u| u.starts_with(SAVED_COPY)).collect();
+        assert_eq!(asked.iter().filter(|u| u.ends_with("index.json")).count(), 1);
+        assert_eq!(asked.len(), 3, "{asked:?}");
+    }
+
+    #[test]
+    fn an_old_or_foreign_saved_copy_is_not_used() {
+        let good = photo(&[(7, SCENE_MODULE)]);
+        for (fetched_at, schema) in [("2026-10-11T09:00:00Z", SAVED_SCHEMA), ("2026-10-19T12:00:00Z", SAVED_SCHEMA), ("2026-10-19T09:00:00Z", "something.else")] {
+            let root = tempfile::tempdir().unwrap();
+            let mut fbi = fbi();
+            fbi.photos.insert(at("m1"), Err(FetchError::Status(403)));
+            save_copy(&mut fbi, fetched_at, &[(at("m1"), good.clone())]);
+            if schema != SAVED_SCHEMA {
+                let key = format!("{SAVED_COPY}index.json");
+                let text = String::from_utf8(fbi.photos[&key].clone().unwrap()).unwrap().replace(SAVED_SCHEMA, schema);
+                fbi.photos.insert(key, Ok(text.into_bytes()));
+            }
+            let (done, _) = update(&mut fbi, &mut Markers, &root.path().join("posters"));
+            let done = done.unwrap();
+            assert_eq!((done.kept, done.from_saved_copy), (1, 0), "{fetched_at} {schema}");
+        }
+    }
+
+    #[test]
+    fn only_saved_copy_files_named_by_their_hash_are_allowed() {
+        let sha = "a".repeat(64);
+        assert!(allowed_url(&format!("{SAVED_COPY}index.json")));
+        assert!(allowed_url(&format!("{SAVED_COPY}images/{sha}.jpg")));
+        for bad in [
+            format!("{SAVED_COPY}images/{sha}.exe"),
+            format!("{SAVED_COPY}images/{}.jpg", "A".repeat(64)),
+            format!("{SAVED_COPY}images/../index.json"),
+            format!("{SAVED_COPY}README.md"),
+            "https://raw.githubusercontent.com/someone/else/posters/index.json".to_string(),
+            "https://raw.githubusercontent.com/isaacy13/openworld/main/index.json".to_string(),
+        ] {
+            assert!(!allowed_url(&bad), "{bad}");
+        }
     }
 
     #[test]

@@ -118,6 +118,7 @@ pub fn run(call: Call, stop: Option<&StopFlag>, events: &mut dyn FnMut(Event)) -
                 "kept": done.kept,
                 "skipped": done.skipped.iter().map(|(why, count)| json!({ "reason": Line::of(*why), "count": count })).collect::<Vec<_>>(),
                 "list_sha256": done.list_sha256,
+                "from_saved_copy": done.from_saved_copy,
             }),
             Err(line) => refusal(line),
         },

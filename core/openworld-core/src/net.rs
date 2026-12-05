@@ -3,13 +3,14 @@
 //! HTTPS for Update posters, and nothing else. A build without the `network`
 //! feature leaves this module out.
 //!
-//! Only FBI addresses are requested (`update::fbi_url`). A redirect is followed
-//! by hand, only to another FBI address, at most three times. Bodies are capped
+//! Only FBI addresses and the saved copy of the poster photos are requested
+//! (`update::allowed_url`). A redirect is followed by hand, only from an FBI
+//! address to another FBI address, at most three times. Bodies are capped
 //! and every request has a deadline. The request names OpenWorld in its
 //! User-Agent and carries nothing about the user: no cookies, no other headers.
 //! Certificates are checked against the Mozilla roots built into this library.
 
-use crate::update::{fbi_url, FetchError, Transport};
+use crate::update::{allowed_url, fbi_url, FetchError, Transport};
 use std::time::Duration;
 
 const USER_AGENT: &str = concat!("OpenWorld/", env!("CARGO_PKG_VERSION"), " (+https://github.com/isaacy13/openworld)");
@@ -46,14 +47,16 @@ impl Transport for Https {
     fn get(&mut self, url: &str, limit: usize) -> Result<Vec<u8>, FetchError> {
         let mut url = url.to_string();
         for _ in 0..=MAX_REDIRECTS {
-            if !fbi_url(&url) {
+            if !allowed_url(&url) {
                 return Err(FetchError::Refused);
             }
             let mut response = self.agent.get(&url).call().map_err(|err| FetchError::Network(err.to_string()))?;
             let status = response.status().as_u16();
             if (300..400).contains(&status) {
                 let location = response.headers().get("location").and_then(|v| v.to_str().ok()).unwrap_or("");
-                url = redirect(&url, location).ok_or(FetchError::Refused)?;
+                // Only an FBI address is followed, and only to another FBI address.
+                let next = redirect(&url, location).filter(|next| fbi_url(&url) && fbi_url(next));
+                url = next.ok_or(FetchError::Refused)?;
                 continue;
             }
             if status != 200 {
