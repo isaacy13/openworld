@@ -2,7 +2,7 @@
 
 `real_faces.py` measures the Fast bundle (YuNet 2023mar + SFace 2021dec) on public face photos and writes its curve, `bundles/fast/curve.json`. The scan is the Rust library. The scripts only count.
 
-Real FBI posters stay off unless the poster-photo check below passes on a full run. Only then does the curve say `real_posters_allowed: true`, and its picker line says why. The published Fast curve says `false`: the full run on 2026-12-05 measured all 862 kept posters and failed the group limit for poster x poster ([decisions §17](../docs/decisions.md)). The 2026-12-04 run passed only because the old classifier kept 143 missing posters.
+Real FBI posters stay off unless the poster-photo check below passes on a full run. Only then does the curve say `real_posters_allowed: true`, and its picker line says why. The published Fast curve says `true`: a full run on 2026-12-05 read the whole list, measured all 862 kept posters, joined posters that carry one photograph, and passed ([decisions §20](../docs/decisions.md)).
 
 ## What is measured
 

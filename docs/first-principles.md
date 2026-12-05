@@ -83,9 +83,9 @@ Measured on all 174.6 million different-person LFW pairs, **exploratory**. None 
 - **Enrolling anyone who is not on a public poster.** Unchanged.
 - **Lowering the cutoff for small or brief faces.** A small face gets the same cutoff and the same three-frames-or-one-second rule as any other.
 
-## 5. Real posters are off again
+## 5. Real posters are on
 
-A full run on 2026-12-04 (workflow `measure`, run 47379453781) passed the poster-photo gate of [decisions §10](decisions.md) on 143 kept posters, and the owner turned real posters on ([decisions §14](decisions.md)). Those 143 were only the missing posters the old classifier kept. With the classifier fixed, the full run on 2026-12-05 (run 47456435131) measured all 862 kept posters and failed: two false matches among 444,288 pairs of male posters put the upper bound at 2.5 in 100,000, over the limit of 1 in 100,000. Real posters are off again ([decisions §17](decisions.md)).
+A full run on 2026-12-05 (workflow `measure`, run 47499695508) read the whole FBI list and measured all 862 kept posters (773 with a compared face) at the 0.60 cutoff, with posters that carry one photograph joined as one person ([decisions §19](decisions.md)). The poster-photo gate of [decisions §10](decisions.md) passed with no failures, so real posters are on again ([decisions §20](decisions.md)). The Male group passed narrowly: 0 false matches in 456,319 pairs, upper bound 8.4e-06 against the limit of 1e-05.
 
 ## 6. Not verified here
 

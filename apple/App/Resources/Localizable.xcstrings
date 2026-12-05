@@ -646,12 +646,12 @@
         }
       }
     },
-    "No posters installed. Real FBI photos stay off.": {
+    "No posters installed. Update posters, or try the demo.": {
       "localizations": {
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay carteles instalados. Las fotos reales del FBI permanecen desactivadas."
+            "value": "No hay carteles instalados. Actualiza los carteles o prueba la demostración."
           }
         }
       }

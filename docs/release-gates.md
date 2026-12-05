@@ -16,8 +16,8 @@ v0 includes this eval. The cosine value in the bundle starts as a placeholder so
 
 The concrete list, kept current. Each item links to where it is explained. A release waits on every box.
 
-- [ ] **A Fast curve that passes the poster-photo gate on every kept poster.** The 2026-12-05 run failed one group limit ([decisions §17](decisions.md)), so real posters are off.
-- [ ] **The saved photo copy turned back on** once that curve is committed: restore the schedule and push triggers in `.github/workflows/posters.yml` (its header comment has them) and run it once by hand ([decisions §18](decisions.md)).
+- [x] **A Fast curve that passes the poster-photo gate on every kept poster.** Passed on 2026-12-05, run 47499695508 ([decisions §20](decisions.md)); the Male group passed narrowly.
+- [x] **The saved photo copy turned back on** ([decisions §20](decisions.md)). It runs on a schedule only from the default branch.
 - [ ] **The `apple` CI job green.** `download.onnxruntime.ai` served the wrong certificate and a file with the wrong SHA-256, so `apple/scripts/build-ort.sh` now takes iOS from Microsoft's NuGet package and builds macOS from Microsoft's source at a pinned commit. Its first run on CI has to pass.
 - [ ] **The work merged to the default branch.** Scheduled jobs, the photo copy's included, run only there.
 - [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).

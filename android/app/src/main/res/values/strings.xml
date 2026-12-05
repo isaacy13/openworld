@@ -25,7 +25,7 @@
     <string name="trust_nothing_uploaded">Nothing uploaded</string>
     <string name="trust_no_camera">No camera</string>
     <string name="posters_demo_badge">Demo posters</string>
-    <string name="posters_none">No posters installed. Real FBI photos stay off.</string>
+    <string name="posters_none">No posters installed. Update posters, or try the demo.</string>
     <string name="posters_install_demo">Install demo posters</string>
     <string name="posters_update">Update posters</string>
     <string name="posters_update_reading">Reading the FBI list…</string>

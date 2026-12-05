@@ -130,13 +130,24 @@ The owner chose to keep a copy of the poster photos in this repository, fetched 
 - The saved hash shows the copy was not changed after the runner wrote it. It does not prove the runner got the FBI's bytes; a compromised repository could replace a photo. That is the cost of this choice. The pack's source line says how many photos came from the copy.
 - Update posters now reaches `api.fbi.gov`, `www.fbi.gov`, `fbi.gov`, and that one GitHub address. A scan still reaches nothing.
 
-## 18. The saved photo copy is paused (2026-12-05)
+## 18. The saved photo copy is paused (2026-12-05; resumed by §20)
 
 The owner paused the job that saves the FBI poster photos (§15) while real posters are off (§17): no app uses the copy, so running it would only keep republishing the photos.
 
 - `.github/workflows/posters.yml` has no schedule and no push trigger. It runs only when someone starts it by hand.
 - The `posters` branch keeps its last copy (2026-12-05, 810 photos) until someone deletes it. A phone ignores a copy over seven days old, so from 2026-12-12 it is not used even if real posters come back.
 - **To do when a Fast curve passes the poster-photo gate and real posters go back on:** restore the schedule and push triggers written in the workflow's header comment, and run it once by hand so the copy is fresh before the first phone update.
+
+## 20. Real FBI posters are on again (2026-12-05)
+
+The owner kept real posters on only if the poster-photo gate passes. The full run of workflow `measure` with §19's rule (run 47499695508) passed, so `bundles/fast/curve.json` is that run, with `real_posters_allowed: true`. The threshold (0.60) and the 48 px compare size are unchanged.
+
+- **The list:** read to its total; 862 posters kept, 773 with a compared face. 41 posters were joined to another because they carry one photograph: 30 checked pairs, nearly all a group poster (APT, IRGC, GRU, DPRK and similar case posters) and one member's own poster, and the two Sacramento mail-fraud posters of §17, whose crossed photos were each one photograph (face-box correlation 0.99 and 1.00). 708 people after merging.
+- **Male, poster x poster:** 0 false matches in 456,319 pairs; Wilson upper bound 8.4e-06, under the 1e-05 group limit. A narrow pass: one false match in a later run could fail it again, and §16's rule then turns real posters off again.
+- **Poster x poster overall:** 5 false matches in 1,128,891 pairs (4.4e-06), still fewer pairs than the 1,920,730 the gate needs, so listed as not enough data. The 5 are three poster pairs: a group poster and a member's poster whose photos are not one photograph, a man's and a woman's fraud posters from one case, and a group poster and a member's poster (sex unknown on both).
+- **Poster x LFW** stays under its 2e-06 limit.
+- The saved photo copy (§15) is on again: `posters.yml` has its schedule and push triggers back (§18), and a push of this change runs it once.
+- Real posters on is not legal review or source clearance ([release gates](release-gates.md)).
 
 ## 19. One photograph on two posters is one person (2026-12-05)
 
@@ -147,7 +158,7 @@ The owner asked for the most accurate measurement. The review in §17 showed tha
 - The review file lists every pair joined this way, with both FBI pages and the photos' captions, so a person can still read it. The curve counts only how many posters were joined.
 - It changes nothing else: not the threshold, not the gate rates, not the group limits. If the Male pair is not one photograph, the gate still fails on it and real posters stay off.
 
-## 17. Real FBI posters are off again (2026-12-05)
+## 17. Real FBI posters are off again (2026-12-05; reversed by §20)
 
 §16 said real posters go off if the poster-photo gate fails on the fixed classifier's set. It failed. `bundles/fast/curve.json` is now the full run of workflow `measure` on 2026-12-05 (run 47456435131), with `real_posters_allowed: false`. The threshold (0.60) and the 48 px compare size are unchanged.
 
@@ -167,4 +178,4 @@ The owner removed the live camera and the in-app recorder from every "later" lis
 
 ## Still open
 
-A Fast curve that passes the poster-photo gate on every kept poster (§17), and then the saved photo copy turned back on (§18), legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
