@@ -86,7 +86,7 @@ The owner asked for the limits in these specs to be checked against measurement.
 - The detection size follows from the compare size: the file's size divided by a whole number, chosen so the smallest compared face reaches the detector at its minimum (YuNet: 24 px, was 28), never under 640 px. For Fast that is half the file's size. The results still name the size.
 - The pinned detector reads a frame at the frame's own shape. Only the declared input size is changed, in memory, after the SHA-256 check; the weights are untouched; the reshaped detector must agree with the pinned one at load or the scan uses squares and tiles as before.
 - Misses on small faces in real footage are higher than the curve's clean photos show. The curve says so in `not`.
-- Live camera scanning, background scanning, and a lower cutoff for hard faces stay out. They were reconsidered and are excluded for trust, not for difficulty.
+- Live camera scanning, background scanning, and a lower cutoff for hard faces stay out. They were reconsidered and are excluded for trust, not for difficulty. (Live public feeds are no longer excluded: §23.)
 
 ## 13. Fast's cutoff is 0.60, measured on corrected labels (2026-12-04)
 
@@ -160,6 +160,14 @@ The owner replaced §21's hybrid with option 6 of [engine-handoff.md](engine-han
 - **Two curves per platform: the fast unit and the CPU** (owner, 2026-12-05). A device whose engine will not run SFace on the fast unit (an older phone, low memory, an operation that unit lacks) uses the CPU path, which has its own curve. Which path ran is checked, not assumed: at load, the fast path's output on a fixed test picture must match the output recorded with its curve, or the scan uses the CPU path. A path without a curve compares nothing; its faces are Not compared.
 - **A curve covers one chip family.** Android phones (Qualcomm, MediaTek, Tensor) and Windows graphics cards (NVIDIA, AMD, Intel) can give different scores, so each family is measured on a real device. An emulator measures the host CPU, not a phone's chip. Families not measured read Not measured yet.
 - **Runners:** Apple on the macOS runner or the owner's Mac mini (`APPLE_RUNNER`); Windows on the owner's self-hosted runner with a graphics card (set up 2026-12-05); Android needs a real phone on a runner (open).
+
+## 23. Live public feeds are no longer excluded (2026-12-05; decided, not built)
+
+The owner removed the rule that kept OpenWorld from reading live public video feeds, such as a public webcam of a city square. What stays out is a person pointing a camera at someone: no shell opens a camera (§12), and there is no background capture of the device's own camera.
+
+- This corrects "a live street scanner" in [handoff.md](handoff.md), the live-scanning line in §11, "live public-space scanning" in [mvp-questions.md](mvp-questions.md), and the "no live scanning" premise of [legal-review.md](legal-review.md) and [first-principles.md](first-principles.md), for public feeds only.
+- Not built, and not part of v0 unless the owner says so. The owner's plan is to improve accuracy first.
+- Everything else stands for a feed as for a file: the cutoff rule and the chance line (§1), the gates, a candidate is not an identification, no auto-report, a tap opens the poster's FBI page, and the legal review blocks a public release ([release-gates.md](release-gates.md)).
 
 ## 20. Real FBI posters are on again (2026-12-05)
 
