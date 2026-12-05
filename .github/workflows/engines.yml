@@ -1,0 +1,55 @@
+name: engines
+# The shared-engine comparison (decisions §21, docs/engine-handoff.md step 1): OpenCV DNN and
+# tract against ONNX Runtime on SFace (300 LFW faces) and YuNet (30 frames), with CPU times at
+# 1 and 4 threads. Measures only; it changes nothing the app uses.
+on:
+  workflow_dispatch:
+  # A manual dispatch needs this file on the default branch. Until then, a change to it or its harness runs it.
+  push:
+    paths: [".github/workflows/engines.yml", "eval/engines/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.97.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95
+      # The reference: the pinned ONNX Runtime wheel, only with the digest in onnxruntime.pins.
+      - run: |
+          sha=$(awk '$1 == "linux-x86_64" && $2 == "wheel" {print $3}' core/openworld-core/onnxruntime.pins)
+          echo "onnxruntime==1.28.0 --hash=sha256:$sha" > "$RUNNER_TEMP/ort.txt"
+          python -m pip install --no-deps --require-hashes -r "$RUNNER_TEMP/ort.txt"
+          python -m pip install flatbuffers packaging "protobuf>=4.25.8"
+      - run: python scripts/fetch_weights.py fast
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/openworld-eval/lfw.tgz
+          key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
+          restore-keys: public-faces-
+      - run: cargo build --release --manifest-path eval/engines/tract/Cargo.toml
+      - run: python eval/engines/engines.py inputs --out "$RUNNER_TEMP/inputs"
+      # ONNX Runtime runs in a namespace with no network (run.sh).
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: PYTHON=python eval/engines/run.sh bundles/fast/weights "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/results"
+      - name: print the results
+        if: always()
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"
+          cat "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: engines
+          path: |
+            ${{ runner.temp }}/results/*/timing.json
+            ${{ runner.temp }}/results/compare-*.json

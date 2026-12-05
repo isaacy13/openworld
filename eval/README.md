@@ -79,6 +79,10 @@ It fails unless the score at FMR 1e-4 is within 0.01 of the published one, every
 
 `python3 -m unittest discover -s eval -p 'test_*.py'` tests the counting on synthetic numbers.
 
+## Shared engine
+
+`engines/` compares the candidate shared engines with ONNX Runtime ([decisions §21](../docs/decisions.md), [engine handoff](../docs/engine-handoff.md) step 1). `engines.py inputs` makes 300 SFace crops (LFW pixels 69..181) and 30 YuNet frames (640x640) from the pinned LFW; `run.sh` runs ONNX Runtime (with no network), OpenCV DNN (its own engine), and tract (`engines/tract`) at 1 and 4 threads, and writes each engine's timings and the comparison. SFace passes at a lowest cosine of 0.99 (§6). YuNet's raw outputs are checked with the load-time rule of `onnx_exec.rs`, and passes when every frame decodes to the same faces with boxes within 1 px. Workflow `engines` runs it on a GitHub runner.
+
 ## What the numbers mean
 
 The base rate matters more than the rate. A scan compares every face with every poster. At an FMR of one in a million, 1,000 posters and 1,000 faces are a million comparisons: about one false candidate from chance alone. The curve's `chance.per_scan` table gives the numbers and their upper bounds. A candidate is not an identification.
