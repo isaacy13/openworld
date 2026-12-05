@@ -98,7 +98,7 @@ This corrects the number in §1; the rule there stands.
 - Misses, one photo against one poster: 26.5% before, **17.6%** now. Cross-age (CALFW): 73% before, **64%** now. Stills through the scan: 65% of enrolled people found before, 88% now. No stranger got a card.
 - The curve reports the as-labeled cutoff beside the corrected one.
 
-## 14. Real FBI posters are on (2026-12-05)
+## 14. Real FBI posters are on (2026-12-05; reversed by §17)
 
 The owner turned real posters on.
 
@@ -130,10 +130,21 @@ The owner chose to keep a copy of the poster photos in this repository, fetched 
 - The saved hash shows the copy was not changed after the runner wrote it. It does not prove the runner got the FBI's bytes; a compromised repository could replace a photo. That is the cost of this choice. The pack's source line says how many photos came from the copy.
 - Update posters now reaches `api.fbi.gov`, `www.fbi.gov`, `fbi.gov`, and that one GitHub address. A scan still reaches nothing.
 
+## 17. Real FBI posters are off again (2026-12-05)
+
+§16 said real posters go off if the poster-photo gate fails on the fixed classifier's set. It failed. `bundles/fast/curve.json` is now the full run of workflow `measure` on 2026-12-05 (run 47456435131), with `real_posters_allowed: false`. The threshold (0.60) and the 48 px compare size are unchanged.
+
+- **The list:** 1,287 items, read to its total. 306 missing and 556 wanted kept; 768 of the 862 had a compared face (89%).
+- **Failed:** poster x poster, sex Male: 2 false matches in 444,288 pairs; the identity-bootstrap upper bound, 2.53e-05, is over the group limit of 1e-05.
+- **Poster x poster overall:** 31 false matches in 1,105,431 pairs (2.8e-05). That is fewer pairs than the 1,920,730 the gate needs, so it is listed as not enough data, not as passed. 8 of the 31 score at or above 0.99, which is what one photo filed on two posters under different names looks like; the merge rule joins posters only by the same name or the same file. This is not a reason to pass the gate: whether those are one person is for the owner to check from the posters' text, not from the faces.
+- **Poster x LFW:** 0 false matches in 19,014,530 comparisons (upper bound 2.0e-07), under the 2e-06 limit.
+- **Misses:** two different photos on one poster fail to match 62% of the time (85% when one is age-progressed). A real poster subject in a user's file is missed more often than found.
+- The gate is not loosened to fit this result. The saved photo copy (§15) and the classifier (§16) stay; Update posters refuses with `real_posters_off` until a curve passes.
+
 ## 12. No camera, ever (2026-12-04)
 
 The owner removed the live camera and the in-app recorder from every "later" list. OpenWorld reads a photo or video the person already has. No shell asks for the camera permission, and none may be added. The older "parked" and "later" notes in [design-gaps.md](design-gaps.md) and [frictionless-ux.md](frictionless-ux.md) are corrected.
 
 ## Still open
 
-Legal review (real posters were turned on before it, §14), measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+A Fast curve that passes the poster-photo gate on every kept poster (§17), legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.

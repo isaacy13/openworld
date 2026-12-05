@@ -642,10 +642,12 @@ mod tests {
     #[test]
     fn real_posters_stay_off_without_an_official_curve() {
         let shipped = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles");
-        // Fast's published curve allows them: the gate is passed, and only the weights can stop it.
-        match update_bundle(&shipped, "fast") {
-            Ok(bundle) => assert!(bundle.real_posters_allowed() && bundle.weights_ready),
-            Err(line) => assert_eq!(line, Line::of(copy::R_NO_WEIGHTS)),
+        // Fast does what its published curve says: when the gate passed, only the weights can stop it.
+        let curve: serde_json::Value = serde_json::from_str(&fs::read_to_string(shipped.join("fast/curve.json")).unwrap()).unwrap();
+        match (curve["real_posters_allowed"] == json!(true), update_bundle(&shipped, "fast")) {
+            (true, Ok(bundle)) => assert!(bundle.real_posters_allowed() && bundle.weights_ready),
+            (true, Err(line)) => assert_eq!(line, Line::of(copy::R_NO_WEIGHTS)),
+            (false, answer) => assert_eq!(answer.unwrap_err(), Line::of(copy::R_REAL_POSTERS_OFF)),
         }
         // Accurate has no curve.
         assert_eq!(update_bundle(&shipped, "accurate").unwrap_err(), Line::of(copy::R_REAL_POSTERS_OFF));

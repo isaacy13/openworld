@@ -152,7 +152,7 @@ struct StartView: View {
                 }
             case .refused(let line):
                 if line.code == "missing_pack" {
-                    Text("No posters installed. Update posters, or try the demo.")
+                    Text("No posters installed. Real FBI photos stay off.")
                         .font(.subheadline)
                 } else {
                     LineLabel(line: line, systemImage: "xmark.octagon", tone: .error)

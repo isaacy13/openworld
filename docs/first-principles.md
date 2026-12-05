@@ -83,9 +83,9 @@ Measured on all 174.6 million different-person LFW pairs, **exploratory**. None 
 - **Enrolling anyone who is not on a public poster.** Unchanged.
 - **Lowering the cutoff for small or brief faces.** A small face gets the same cutoff and the same three-frames-or-one-second rule as any other.
 
-## 5. Real posters are on
+## 5. Real posters are off again
 
-A full run on a GitHub runner on 2026-12-04 (workflow `measure`, run 47379453781) measured the Fast bundle at the 0.60 cutoff with the real poster photos: 143 kept posters, 131 with a compared face, and the poster-photo gate of [decisions §10](decisions.md) passed with no failures. The owner turned real posters on with that curve on 2026-12-05 ([decisions §14](decisions.md)).
+A full run on 2026-12-04 (workflow `measure`, run 47379453781) passed the poster-photo gate of [decisions §10](decisions.md) on 143 kept posters, and the owner turned real posters on ([decisions §14](decisions.md)). Those 143 were only the missing posters the old classifier kept. With the classifier fixed, the full run on 2026-12-05 (run 47456435131) measured all 862 kept posters and failed: two false matches among 444,288 pairs of male posters put the upper bound at 2.5 in 100,000, over the limit of 1 in 100,000. Real posters are off again ([decisions §17](decisions.md)).
 
 ## 6. Not verified here
 

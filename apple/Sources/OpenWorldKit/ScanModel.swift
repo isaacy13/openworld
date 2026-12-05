@@ -304,7 +304,7 @@ public final class ScanModel {
         copy.texts["not_affiliated"].map { Line(code: "not_affiliated", text: $0) }
     }
 
-    /// Write the demo pack (demo builds only).
+    /// Write the demo pack (demo builds only). Real FBI photos stay off.
     public func installDemoPosters() async {
         if case .running = update { return }
         update = .idle

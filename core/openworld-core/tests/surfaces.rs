@@ -41,8 +41,10 @@ fn the_catalog_lists_fast_first_and_keeps_accurate_unmeasured() {
     assert!(!accurate.weights_ready);
     assert!(!accurate.curve_exists());
     assert!(accurate.curve_line().is(copy::NOT_MEASURED));
-    // Fast's published curve passed the poster-photo check (decisions §10, §14). Accurate has none.
-    assert!(fast.real_posters_allowed());
+    // Fast follows its published curve's own answer (decisions §10, §17). Accurate has none.
+    let curve: serde_json::Value = serde_json::from_str(&fs::read_to_string(catalog().join("fast/curve.json")).unwrap()).unwrap();
+    let fast_allowed = curve["real_posters_allowed"] == json!(true);
+    assert_eq!(fast.real_posters_allowed(), fast_allowed);
     assert!(!accurate.real_posters_allowed());
     assert_ne!(fast.threshold, accurate.threshold, "each bundle has its own locked cutoff");
 
@@ -52,7 +54,7 @@ fn the_catalog_lists_fast_first_and_keeps_accurate_unmeasured() {
     assert_eq!(rows["bundles"][0]["preselected"], true);
     assert_eq!(rows["bundles"][1]["curve_line"]["code"], "not_measured");
     assert_eq!(rows["note"]["code"], "bundle_note");
-    assert_eq!(rows["bundles"][0]["real_posters_allowed"], true);
+    assert_eq!(rows["bundles"][0]["real_posters_allowed"], fast_allowed);
     assert_eq!(rows["bundles"][1]["real_posters_allowed"], false);
     // A catalog with no curve that allows them refuses before any request.
     let only_accurate = tempfile::tempdir().unwrap();

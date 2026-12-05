@@ -384,8 +384,9 @@ pub(crate) mod tests {
         let all = load_bundles(&root).unwrap();
         assert_eq!(all[0].id, FAST_ID);
         assert!(all.iter().all(|b| b.official));
-        // Fast's published curve passed the poster-photo check; Accurate has no curve.
-        assert!(all[0].real_posters_allowed());
+        // Fast follows its published curve's own answer; Accurate has no curve.
+        let curve: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("fast/curve.json")).unwrap()).unwrap();
+        assert_eq!(all[0].real_posters_allowed(), curve["real_posters_allowed"] == serde_json::Value::Bool(true));
         assert!(all.iter().filter(|b| b.id != FAST_ID).all(|b| !b.real_posters_allowed()));
     }
 
