@@ -107,6 +107,19 @@ The owner turned real posters on.
 - Turned on before the legal review of [legal-review.md](legal-review.md) and counsel's sign-off on image rights. That review still blocks a public release ([release-gates.md](release-gates.md)).
 - Groups the posters describe with too few comparisons to tell (every poster x poster group) are listed as not enough data, not as passed.
 
+## 16. Posters are classed by what the FBI list says they are (2026-12-05)
+
+The first real Update posters kept 117 missing posters and **no wanted poster**. The rule looked for the word "wanted" in `poster_classification`, but the live list uses codes (`default`, `ten`, `terrorist`, `fraudster`, `information`, ...), and files most posters under `default`. It also dropped the 149 ViCAP missing-person posters filed under `default`. The synthetic test items had invented classification names.
+
+The classifier (core `classify_item` and `eval/posters.py`, held together by `eval/fbi_classify_cases.json`) now reads `subjects` and the poster's own page address too, following [record-classes.md](record-classes.md), and fails closed:
+
+- **Skipped:** resolved; ECAP; unidentified persons, and "John Doe" / "Jane Doe" / "Unknown ..." titles; ViCAP homicide and sexual assault posters (victims and unnamed series); and **Seeking Information** posters unless they are about terrorism or a missing person. On 2026-12-05 nearly every named Seeking Information poster was about a homicide victim, so the old rule "a named Seeking Information poster is wanted" would have labeled murder victims as wanted. It is withdrawn.
+- **Missing:** Kidnappings and Missing Persons, ViCAP Missing Persons (by subject, class code, or page address).
+- **Wanted:** Ten Most Wanted, terrorists, fraudsters, crimes against children, law enforcement assistance, and named posters whose subjects are cyber, violent crime, criminal enterprise, white-collar, counterintelligence, human trafficking, transnational repression, or domestic terrorism; parental-kidnapping abductors.
+- Anything else is skipped as neither.
+
+On the 2026-12-05 list (1,287 items): 306 missing and 556 wanted kept. The poster-photo gate (§10) was measured on the 143 missing posters the old rule kept, so it is measured again on the new set; if it fails, real posters go off again.
+
 ## 15. Poster photos are saved in the repository (2026-12-05)
 
 The owner chose to keep a copy of the poster photos in this repository, fetched by a runner, after being shown that the photos stay public in git and that the specs said no faces in git and no OpenWorld-hosted posters. This section replaces those lines in [handoff.md](handoff.md) and [trust.md](trust.md) for the lead poster photos only.

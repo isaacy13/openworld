@@ -64,7 +64,15 @@ def text_field(item, key):
 
 def unnamed(title_up):
     t = title_up.strip(RUST_WHITESPACE)
-    return not t or t == "SEEKING INFORMATION" or t == "UNKNOWN" or "UNIDENTIFIED" in t or "REMAINS" in t
+    return (not t or t == "SEEKING INFORMATION" or t == "UNKNOWN" or t.startswith("UNKNOWN ") or "JOHN DOE" in t
+            or "JANE DOE" in t or "UNIDENTIFIED" in t or "REMAINS" in t)
+
+
+# The list's own codes for wanted posters, and the subjects of warrant-style posters filed under `default`.
+WANTED_CLASSES = ("TEN", "TERRORIST", "FRAUDSTER", "CRIMES-AGAINST-CHILDREN", "LAW-ENFORCEMENT-ASSISTANCE")
+WANTED_SUBJECTS = ("MOST WANTED", "TERRORIS", "FUGITIVE", "CRIMINAL ENTERPRISE", "VIOLENT CRIME", "WHITE-COLLAR", "WHILE-COLLAR",
+                   "COUNTERINTELLIGENCE", "CYBER", "CRIMES AGAINST CHILDREN", "HUMAN TRAFFICKING", "TRANSNATIONAL REPRESSION",
+                   "LAW ENFORCEMENT ASSISTANCE", "FRAUDSTER")
 
 
 def classify(item):
@@ -74,17 +82,30 @@ def classify(item):
         return None, "resolved"
     classification = text_field(item, "poster_classification") or ""
     title = (text_field(item, "title") or "").strip(RUST_WHITESPACE)
-    class_up, title_up = classification.translate(ASCII_UPPER), title.translate(ASCII_UPPER)
-    if "ECAP" in class_up:
+    raw_subjects = item.get("subjects") if isinstance(item, dict) else None
+    subjects = "\n".join(s for s in raw_subjects if isinstance(s, str)) if isinstance(raw_subjects, list) else ""
+    page = (text_field(item, "url") or "").translate(ASCII_LOWER)
+    class_up, subjects_up, title_up = classification.translate(ASCII_UPPER), subjects.translate(ASCII_UPPER), title.translate(ASCII_UPPER)
+    if "ECAP" in class_up or "ECAP" in subjects_up or "ENDANGERED CHILD" in subjects_up or "/ecap/" in page:
         return None, "ecap"
-    if "UNIDENTIFIED" in class_up or "UNIDENTIFIED" in title_up or "REMAINS" in title_up:
+    if ("UNIDENTIFIED" in class_up or "UNIDENTIFIED" in subjects_up or "UNIDENTIFIED" in title_up or "REMAINS" in title_up
+            or "/unidentified-persons/" in page):
         return None, "unidentified"
-    seeking = "SEEKING" in class_up
+    if "HOMICIDES AND SEXUAL ASSAULTS" in subjects_up or "/homicides-and-sexual-assaults/" in page:
+        return None, "victim_or_series"
+    seeking = "SEEKING" in class_up or class_up == "INFORMATION" or "SEEKING INFORMATION" in subjects_up
     if seeking and unnamed(title_up):
         return None, "unnamed_seeking_information"
-    if "MISSING" in class_up:
+    parental = "PARENTAL KIDNAPPING" in subjects_up or "/parental-kidnappings/" in page
+    missing = not parental and ("MISSING" in class_up or "KIDNAP" in class_up or "MISSING PERSONS" in subjects_up
+                                or "KIDNAPPINGS" in subjects_up or "/vicap/missing-persons/" in page or "/wanted/kidnap/" in page)
+    if missing:
         poster_class = "missing"
-    elif "WANTED" in class_up or seeking:
+    elif seeking:
+        if "TERRORISM" not in subjects_up:
+            return None, "seeking_information"
+        poster_class = "wanted"
+    elif parental or "WANTED" in class_up or class_up in WANTED_CLASSES or any(s in subjects_up for s in WANTED_SUBJECTS):
         poster_class = "wanted"
     else:
         return None, "not_missing_or_wanted"

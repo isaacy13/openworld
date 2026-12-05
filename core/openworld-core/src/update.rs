@@ -441,9 +441,16 @@ fn check_face(bytes: Vec<u8>, frame: image::RgbImage, perception: &mut dyn Perce
     Ok(Photo { name: format!("images/{sha256}.{ext}"), sha256, bytes, embedding })
 }
 
-/// Missing and wanted are classes, not names. ECAP, unidentified remains, and
-/// unnamed Seeking Information are skipped, and so is a poster the source marks
-/// resolved. A named Seeking Information poster is kept as wanted.
+/// Missing and wanted are classes, not names ([record classes](../../docs/record-classes.md),
+/// decisions §16). The FBI list files most posters under `default`; its
+/// `subjects` and the poster's own page address say what a poster is.
+///
+/// Skipped, in this order: a poster the source marks resolved; ECAP; the
+/// unidentified; ViCAP homicide and sexual assault posters (victims and
+/// unnamed series); Seeking Information posters, which are mostly about
+/// victims, unless they are about terrorism or a missing person; and anything
+/// that is not plainly missing or wanted. Then every poster must name someone.
+/// A parental-kidnapping poster is the abductor's, so it is wanted.
 pub fn classify_item(item: &Value) -> Option<DraftPoster> {
     // A poster the source marks resolved is dropped: captured, located, recovered, deceased, surrendered.
     let status = item.get("status").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
@@ -452,21 +459,44 @@ pub fn classify_item(item: &Value) -> Option<DraftPoster> {
     }
     let classification = item.get("poster_classification").and_then(|v| v.as_str()).unwrap_or("");
     let title = item.get("title").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let subjects = item.get("subjects").and_then(Value::as_array).map(|s| s.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n")).unwrap_or_default();
+    let page = item.get("url").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
     let class_up = classification.to_ascii_uppercase();
+    let subjects_up = subjects.to_ascii_uppercase();
     let title_up = title.to_ascii_uppercase();
-    if class_up.contains("ECAP") {
+    if class_up.contains("ECAP") || subjects_up.contains("ECAP") || subjects_up.contains("ENDANGERED CHILD") || page.contains("/ecap/") {
         return None;
     }
-    if class_up.contains("UNIDENTIFIED") || title_up.contains("UNIDENTIFIED") || title_up.contains("REMAINS") {
+    if class_up.contains("UNIDENTIFIED") || subjects_up.contains("UNIDENTIFIED") || title_up.contains("UNIDENTIFIED") || title_up.contains("REMAINS") || page.contains("/unidentified-persons/") {
         return None;
     }
-    let seeking = class_up.contains("SEEKING");
+    if subjects_up.contains("HOMICIDES AND SEXUAL ASSAULTS") || page.contains("/homicides-and-sexual-assaults/") {
+        return None;
+    }
+    let seeking = class_up.contains("SEEKING") || class_up == "INFORMATION" || subjects_up.contains("SEEKING INFORMATION");
     if seeking && unnamed(&title_up) {
         return None;
     }
-    let class = if class_up.contains("MISSING") {
+    let parental = subjects_up.contains("PARENTAL KIDNAPPING") || page.contains("/parental-kidnappings/");
+    let missing = !parental
+        && (class_up.contains("MISSING")
+            || class_up.contains("KIDNAP")
+            || subjects_up.contains("MISSING PERSONS")
+            || subjects_up.contains("KIDNAPPINGS")
+            || page.contains("/vicap/missing-persons/")
+            || page.contains("/wanted/kidnap/"));
+    let class = if missing {
         PosterClass::Missing
-    } else if class_up.contains("WANTED") || seeking {
+    } else if seeking {
+        if !subjects_up.contains("TERRORISM") {
+            return None;
+        }
+        PosterClass::Wanted
+    } else if parental
+        || class_up.contains("WANTED")
+        || WANTED_CLASSES.contains(&class_up.as_str())
+        || WANTED_SUBJECTS.iter().any(|s| subjects_up.contains(s))
+    {
         PosterClass::Wanted
     } else {
         return None;
@@ -482,6 +512,27 @@ pub fn classify_item(item: &Value) -> Option<DraftPoster> {
     Some(DraftPoster { id, class, title: title.to_string(), fbi_url, photo: lead_photo(item) })
 }
 
+/// The list's own codes for wanted posters.
+const WANTED_CLASSES: [&str; 5] = ["TEN", "TERRORIST", "FRAUDSTER", "CRIMES-AGAINST-CHILDREN", "LAW-ENFORCEMENT-ASSISTANCE"];
+
+/// Subjects of warrant-style posters filed under the list's `default` code.
+const WANTED_SUBJECTS: [&str; 14] = [
+    "MOST WANTED",
+    "TERRORIS",
+    "FUGITIVE",
+    "CRIMINAL ENTERPRISE",
+    "VIOLENT CRIME",
+    "WHITE-COLLAR",
+    "WHILE-COLLAR",
+    "COUNTERINTELLIGENCE",
+    "CYBER",
+    "CRIMES AGAINST CHILDREN",
+    "HUMAN TRAFFICKING",
+    "TRANSNATIONAL REPRESSION",
+    "LAW ENFORCEMENT ASSISTANCE",
+    "FRAUDSTER",
+];
+
 /// The first photo only: later ones can be other people, composites, or
 /// age-progressed pictures. `original` is preferred, then `large`.
 fn lead_photo(item: &Value) -> Option<String> {
@@ -491,7 +542,14 @@ fn lead_photo(item: &Value) -> Option<String> {
 
 fn unnamed(title_up: &str) -> bool {
     let t = title_up.trim();
-    t.is_empty() || t == "SEEKING INFORMATION" || t == "UNKNOWN" || t.contains("UNIDENTIFIED") || t.contains("REMAINS")
+    t.is_empty()
+        || t == "SEEKING INFORMATION"
+        || t == "UNKNOWN"
+        || t.starts_with("UNKNOWN ")
+        || t.contains("JOHN DOE")
+        || t.contains("JANE DOE")
+        || t.contains("UNIDENTIFIED")
+        || t.contains("REMAINS")
 }
 
 #[cfg(test)]
@@ -535,10 +593,10 @@ mod tests {
         ];
         let kept: Vec<_> = items.iter().filter_map(classify_item).collect();
         let ids: Vec<_> = kept.iter().map(|p| p.id.as_str()).collect();
-        assert_eq!(ids, vec!["w", "m", "n"]);
+        // A named Seeking Information poster is skipped: on the real list it is mostly about a victim.
+        assert_eq!(ids, vec!["w", "m"]);
         assert_eq!(kept[0].class, PosterClass::Wanted);
         assert_eq!(kept[1].class, PosterClass::Missing);
-        assert_eq!(kept[2].class, PosterClass::Wanted);
         // A poster with nothing but a name and class is tolerated, and has no photo.
         let bare = classify_item(&json!({"title":"BARE EXAMPLE","poster_classification":"Missing"})).unwrap();
         assert_eq!((bare.id.as_str(), bare.photo, bare.fbi_url.as_str()), ("BARE EXAMPLE", None, "https://www.fbi.gov/wanted"));
