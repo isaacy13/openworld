@@ -85,19 +85,16 @@ key="$(printf '%s\n' "$source_commit" "$(cat "$settings")" | shasum -a 256 | cut
 mac_out="$cache/ort-macos-$key"
 if [ ! -d "$mac_out/onnxruntime.xcframework" ]; then
   src="$cache/onnxruntime-src"
-  if [ ! -d "$src/.git" ]; then
-    rm -rf "$src"
-    git init -q "$src"
-    git -C "$src" remote add origin "$source_url"
-  fi
-  git -C "$src" fetch -q --depth 1 origin "$source_commit" "refs/tags/v$version:refs/tags/v$version"
-  git -C "$src" -c advice.detachedHead=false checkout -q --force "$source_commit"
-  tagged="$(git -C "$src" rev-parse "v$version^{commit}")"
+  rm -rf "$src"
+  # A plain anonymous clone of the release tag; never a credential prompt.
+  GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone -q --depth 1 --branch "v$version" \
+    --config advice.detachedHead=false "$source_url" "$src"
+  tagged="$(git -C "$src" rev-parse HEAD)"
   if [ "$tagged" != "$source_commit" ]; then
     echo "Tag v$version is $tagged, not the commit the NuGet package names ($source_commit). Refusing." >&2
     exit 1
   fi
-  git -C "$src" submodule update -q --init --recursive --depth 1
+  GIT_TERMINAL_PROMPT=0 git -C "$src" -c credential.helper= submodule update -q --init --recursive --depth 1
   rm -rf "$work/mac-build"
   python3 "$src/tools/ci_build/github/apple/build_apple_framework.py" \
     --build_dir "$work/mac-build" --config Release "$settings"
