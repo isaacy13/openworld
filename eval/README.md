@@ -54,15 +54,15 @@ The photos are downloaded into `--data` and refused unless their SHA-256 matches
 
 ```sh
 python3 -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95  # as CI
-python3 scripts/fetch_ort.py                 # pinned ONNX Runtime
+python3 scripts/build_opencv.py              # OpenCV DNN from pinned source (decisions §22)
 python3 scripts/fetch_weights.py fast        # pinned YuNet and SFace
-cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval
-cargo build --release --manifest-path eval/real/Cargo.toml
+cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval,opencv
+cargo build --release --manifest-path eval/real/Cargo.toml --features opencv
 python3 eval/real_faces.py --bin core/target/release/openworld \
   --eval-bin eval/real/target/release/openworld-eval --out /tmp/fast-curve.json
 ```
 
-`--features eval` puts each track's poster scores in the result. Never ship that build. `eval/real` (`openworld-eval`) prints the library's vectors and builds the evaluation poster pack; it is not shipped, and the `openworld` command still has no way to turn a photo into a poster.
+Workflow `measure` measures on OpenCV DNN, Linux's engine. Without `opencv` both programs use ONNX Runtime (`python3 scripts/fetch_ort.py` first), the engine the published curve was measured on. `--features eval` puts each track's poster scores in the result. Never ship that build. `eval/real` (`openworld-eval`) prints the library's vectors and builds the evaluation poster pack; it is not shipped, and the `openworld` command still has no way to turn a photo into a poster.
 
 Copy the full run's output to `bundles/fast/curve.json` and rebuild: the library pins an official bundle's curve by its SHA-256 at build time.
 

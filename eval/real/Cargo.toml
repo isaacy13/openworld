@@ -12,3 +12,7 @@ publish = false
 openworld-core = { path = "../../core/openworld-core" }
 image = { version = "0.25.5", default-features = false, features = ["png", "jpeg"] }
 serde_json = "1.0.134"
+
+[features]
+# Measure on OpenCV DNN instead of ONNX Runtime, like the CLI built with it (decisions §22).
+opencv = ["openworld-core/opencv"]

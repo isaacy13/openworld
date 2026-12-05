@@ -66,7 +66,7 @@ pub fn bench(bundle: &Bundle) -> Result<Bench, String> {
         // The embedder follows the detector's provider here only: the drift this reports is
         // exactly the embedding drift the scan path avoids by keeping the embedder on the CPU.
         let mut models = onnx_exec::load(bundle, accelerate, accelerate)?;
-        if accelerate && models.provider() == "CPUExecutionProvider" {
+        if accelerate && models.provider() == onnx_exec::CPU_PROVIDER {
             break;
         }
         let mut sizes = Vec::new();

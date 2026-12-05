@@ -40,8 +40,11 @@ coreml = ["ort/coreml"]
 nnapi = ["ort/nnapi"]
 directml = ["ort/directml"]
 cuda = ["ort/cuda"]
+# OpenCV DNN instead of ONNX Runtime (decisions §22). Needs scripts/build_opencv.py first.
+opencv = []
 
 [dev-dependencies]
 
 [build-dependencies]
 sha2 = "0.10.8"
+cc = "1.6.0"

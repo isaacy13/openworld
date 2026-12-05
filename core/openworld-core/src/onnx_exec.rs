@@ -21,8 +21,16 @@ use crate::yunet;
 use image::imageops::{self, FilterType};
 use image::RgbImage;
 use ndarray::Array4;
-use ort::session::Session;
-use ort::value::TensorRef;
+// The engine the sessions come from: OpenCV DNN with the `opencv` feature (decisions §22), else ONNX Runtime.
+#[cfg(feature = "opencv")]
+pub use crate::dnn::CPU_PROVIDER;
+#[cfg(feature = "opencv")]
+use crate::dnn::{session as new_session, Session};
+#[cfg(not(feature = "opencv"))]
+use {crate::runtime::session as new_session, ort::session::Session, ort::value::TensorRef};
+/// The provider name of the CPU, the path the curve is measured on.
+#[cfg(not(feature = "opencv"))]
+pub const CPU_PROVIDER: &str = "CPUExecutionProvider";
 use std::time::Instant;
 
 /// SCRFD keeps a box at this score. Its outputs are already calibrated low.
@@ -89,7 +97,7 @@ impl OwnShape {
             return None;
         }
         let free_model = crate::onnx_shape::with_input_size(model, None)?;
-        let (mut free, built_on) = crate::runtime::session(&free_model, accelerate).ok()?;
+        let (mut free, built_on) = new_session(&free_model, accelerate).ok()?;
         if built_on != provider {
             return None;
         }
@@ -106,7 +114,7 @@ impl OwnShape {
         if !same || !shaped {
             return None;
         }
-        let free = (provider == "CPUExecutionProvider").then_some(free);
+        let free = (provider == CPU_PROVIDER).then_some(free);
         Some(Self { model: model.to_vec(), accelerate, provider, free, sized: Vec::new() })
     }
 
@@ -126,7 +134,7 @@ impl OwnShape {
             self.sized.push(last);
         } else {
             let sized = crate::onnx_shape::with_input_size(&self.model, Some((w, h)))?;
-            let (session, built_on) = crate::runtime::session(&sized, self.accelerate).ok()?;
+            let (session, built_on) = new_session(&sized, self.accelerate).ok()?;
             // The report names one provider. A shape it will not build is read as squares.
             if built_on != self.provider {
                 return None;
@@ -163,9 +171,9 @@ pub fn load(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Res
     inline_only(&detector_bytes, "detector")?;
     inline_only(&embedder_bytes, "embedder")?;
     let (mut detector, provider) =
-        crate::runtime::session(&detector_bytes, accelerate).map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
-    let (mut embedder, _) = crate::runtime::session(&embedder_bytes, accelerate_embedder)
-        .map_err(|err| format!("The embedder did not load. Refusing. {err}"))?;
+        new_session(&detector_bytes, accelerate).map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
+    let (mut embedder, _) =
+        new_session(&embedder_bytes, accelerate_embedder).map_err(|err| format!("The embedder did not load. Refusing. {err}"))?;
     let side = square_side(&detector);
     let detector_kind = check_detector(&mut detector, side.unwrap_or(640))?;
     let embedder_kind = if bundle.embedder.to_ascii_lowercase().starts_with("sface") { EmbedderKind::SFace } else { EmbedderKind::ArcFace };
@@ -272,6 +280,7 @@ fn varint(bytes: &mut &[u8]) -> Option<u64> {
 }
 
 /// The square input a model was exported with, when its shape says so.
+#[cfg(not(feature = "opencv"))]
 fn square_side(session: &Session) -> Option<u32> {
     let shape = session.inputs().first()?.dtype().tensor_shape()?;
     if shape.len() == 4 && shape[2] > 0 && shape[2] == shape[3] && shape[2] <= 4096 {
@@ -279,6 +288,11 @@ fn square_side(session: &Session) -> Option<u32> {
     } else {
         None
     }
+}
+
+#[cfg(feature = "opencv")]
+fn square_side(session: &Session) -> Option<u32> {
+    session.input_size().filter(|(h, w)| h == w && *h <= 4096).map(|(h, _)| h as u32)
 }
 
 fn check_detector(session: &mut Session, side: u32) -> Result<DetectorKind, String> {
@@ -314,6 +328,12 @@ fn run_zeros(session: &mut Session, w: u32, h: u32) -> Result<Vec<(String, Vec<f
     run(session, &input)
 }
 
+#[cfg(feature = "opencv")]
+fn run(session: &mut Session, input: &Array4<f32>) -> Result<Vec<(String, Vec<f32>)>, String> {
+    session.run(input)
+}
+
+#[cfg(not(feature = "opencv"))]
 fn run(session: &mut Session, input: &Array4<f32>) -> Result<Vec<(String, Vec<f32>)>, String> {
     let outputs =
         session.run(ort::inputs![TensorRef::from_array_view(input).map_err(|err| err.to_string())?]).map_err(|err| err.to_string())?;
@@ -898,11 +918,12 @@ mod session_tests {
         let emb = std::fs::read(models.join("embedder.onnx")).unwrap();
         let dir = dev_bundle(root.path(), "dev", 0.5, &[("detector", "det.onnx", &det), ("embedder", "emb.onnx", &emb)]);
         let bundle = load_bundle(&dir).unwrap();
+        #[cfg(not(feature = "opencv"))]
         assert!(crate::runtime::linked(), "candidates: {:?}", crate::runtime::library_candidates());
         let result = load(&bundle, false, false);
         match result {
             Ok(mut face) => {
-                assert_eq!(face.provider(), "CPUExecutionProvider");
+                assert_eq!(face.provider(), CPU_PROVIDER);
                 assert!(face.detect(&RgbImage::from_pixel(48, 36, image::Rgb([12, 24, 36])), 640).unwrap().is_empty());
                 assert!(face.dim() >= 128);
             }

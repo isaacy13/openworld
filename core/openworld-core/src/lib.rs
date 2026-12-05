@@ -16,6 +16,8 @@ pub mod bench;
 pub mod bundle;
 pub mod copy;
 pub mod decode;
+#[cfg(feature = "opencv")]
+pub mod dnn;
 pub mod engine;
 pub mod estimate;
 pub mod ffi;

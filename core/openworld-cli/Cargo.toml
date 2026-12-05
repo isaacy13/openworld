@@ -15,6 +15,8 @@ default = ["fixture", "network"]
 fixture = ["openworld-core/fixture"]
 network = ["openworld-core/network"]
 eval = ["openworld-core/eval"]
+# OpenCV DNN instead of ONNX Runtime (decisions §22).
+opencv = ["openworld-core/opencv"]
 
 [dependencies]
 clap = { version = "4.5.23", features = ["derive"] }

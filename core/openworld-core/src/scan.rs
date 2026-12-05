@@ -434,7 +434,8 @@ static TIMINGS: Mutex<Option<HashMap<String, (Timing, String)>>> = Mutex::new(No
 /// timing here, and the provider that ran.
 fn timing_for(bundle: &Bundle, pack: Option<&PosterPack>, accelerate: bool, long: u32) -> (u32, u32, Option<Timing>, String) {
     // Without networks to ask, the sizes are the bundle's with the usual detector reach.
-    let unloaded = || (auto_long_side(long, 24, bundle.compare_px()), bundle.compare_px(), None, "CPUExecutionProvider".to_string());
+    let unloaded =
+        || (auto_long_side(long, 24, bundle.compare_px()), bundle.compare_px(), None, crate::onnx_exec::CPU_PROVIDER.to_string());
     let demo = pack.is_some_and(|p| p.demo());
     if demo || !bundle.weights_ready {
         #[cfg(feature = "fixture")]

@@ -491,6 +491,7 @@ dependencies = [
 name = "openworld-core"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "image",
  "ndarray",
  "ort",

@@ -229,6 +229,38 @@ pub fn with_input_size(model: &[u8], size: Option<(u32, u32)>) -> Option<Vec<u8>
     (graphs == 1).then_some(out)
 }
 
+/// The fixed (height, width) the model's one image input declares. `None` when
+/// it has no such input or the size is free. For engines that do not report it.
+pub fn input_size(model: &[u8]) -> Option<(u64, u64)> {
+    let graph = find(model, field::MODEL_GRAPH)?;
+    let mut weights: Vec<Vec<u8>> = Vec::new();
+    let mut pictures = Vec::new();
+    edit(&graph, &mut |number, body| {
+        match number {
+            field::GRAPH_INITIALIZER => weights.push(find(body, field::TENSOR_NAME).unwrap_or_default()),
+            field::GRAPH_INPUT => pictures.push(body.to_vec()),
+            _ => {}
+        }
+        Some(Edit::Keep)
+    })?;
+    pictures.retain(|body| !weights.contains(&find(body, field::VALUE_NAME).unwrap_or_default()));
+    let [picture] = pictures.as_slice() else {
+        return None;
+    };
+    let shape = find(&find(&find(picture, field::VALUE_TYPE)?, field::TYPE_TENSOR)?, field::TENSOR_SHAPE)?;
+    let mut dims = Vec::new();
+    edit(&shape, &mut |number, dim| {
+        if number == field::SHAPE_DIM {
+            dims.push(dim_value(dim));
+        }
+        Some(Edit::Keep)
+    })?;
+    match dims.as_slice() {
+        [_, _, Some(h), Some(w)] => Some((*h, *w)),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -341,6 +373,17 @@ mod tests {
         assert!(with_input_size(&negative, None).is_none());
         assert!(with_input_size(b"\xff\xff\xff", None).is_none());
         assert!(with_input_size(&[], None).is_none());
+    }
+
+    #[test]
+    fn the_declared_picture_size_is_read() {
+        let pinned = model(&[value_info("w0", &[16, 3, 3, 3]), value_info("x", &[1, 3, 480, 640])], &["w0"]);
+        assert_eq!(input_size(&pinned), Some((480, 640)));
+        assert_eq!(input_size(&with_input_size(&pinned, Some((960, 544))).unwrap()), Some((544, 960)));
+        assert_eq!(input_size(&with_input_size(&pinned, None).unwrap()), None);
+        assert_eq!(input_size(&model(&[value_info("x", &[1, 128])], &[])), None);
+        assert_eq!(input_size(&model(&[value_info("x", &[1, 3, 64, 64]), value_info("x2", &[1, 3, 64, 64])], &[])), None);
+        assert_eq!(input_size(b"\xff\xff\xff"), None);
     }
 
     #[test]

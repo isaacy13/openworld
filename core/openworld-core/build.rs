@@ -2,7 +2,8 @@
 
 //! Pins the official bundle manifests into the library, builds in the one
 //! ONNX Runtime library digest this target may load (from `onnxruntime.pins`),
-//! and names the copy `scripts/fetch_ort.py` placed for development.
+//! names the copy `scripts/fetch_ort.py` placed for development, and with the
+//! `opencv` feature links the OpenCV `scripts/build_opencv.py` built.
 
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -13,6 +14,56 @@ fn main() {
     let repo = manifest_dir.join("../..");
     pin_official_bundles(&repo.join("bundles"));
     pin_runtime(&manifest_dir.join("onnxruntime.pins"), &repo.join("third_party/onnxruntime"));
+    if std::env::var_os("CARGO_FEATURE_OPENCV").is_some() {
+        link_opencv(&manifest_dir, &repo.join("third_party/opencv"));
+    }
+}
+
+/// Compile the C shim (`cpp/opencv_dnn.cpp`) and link the static OpenCV that
+/// `scripts/build_opencv.py` installed under `third_party/opencv/<platform>`.
+fn link_opencv(manifest_dir: &Path, root: &Path) {
+    let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
+    let os = if os == "macos" { "macos".to_string() } else { os };
+    let prefix = root.join(format!("{os}-{arch}"));
+    let stamp = prefix.join("openworld-stamp");
+    println!("cargo:rerun-if-changed={}", stamp.display());
+    assert!(stamp.is_file(), "No OpenCV at {}. Run scripts/build_opencv.py first.", prefix.display());
+    let include = ["include/opencv5", "include/opencv4", "include"]
+        .iter()
+        .map(|dir| prefix.join(dir))
+        .find(|dir| dir.join("opencv2/dnn.hpp").is_file())
+        .expect("OpenCV headers are missing");
+    let shim = manifest_dir.join("cpp/opencv_dnn.cpp");
+    println!("cargo:rerun-if-changed={}", shim.display());
+    cc::Build::new().cpp(true).std("c++17").include(include).file(shim).compile("openworld_opencv_dnn");
+    // Static libraries link in dependency order: the modules, then what they use.
+    let mut libs: Vec<PathBuf> = Vec::new();
+    collect_archives(&prefix, &mut libs);
+    let name = |p: &PathBuf| p.file_stem().unwrap().to_string_lossy().trim_start_matches("lib").to_string();
+    for module in ["opencv_dnn", "opencv_geometry", "opencv_flann", "opencv_imgproc", "opencv_core"] {
+        if let Some(lib) = libs.iter().find(|p| name(p) == module) {
+            println!("cargo:rustc-link-search=native={}", lib.parent().unwrap().display());
+            println!("cargo:rustc-link-lib=static={module}");
+        }
+    }
+    for lib in libs.iter().filter(|p| !name(p).starts_with("opencv_")) {
+        println!("cargo:rustc-link-search=native={}", lib.parent().unwrap().display());
+        println!("cargo:rustc-link-lib=static={}", name(lib));
+    }
+}
+
+fn collect_archives(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    let mut entries: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            collect_archives(&path, out);
+        } else if path.extension().is_some_and(|ext| ext == "a") {
+            out.push(path);
+        }
+    }
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
