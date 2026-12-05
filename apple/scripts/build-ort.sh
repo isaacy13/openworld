@@ -87,8 +87,13 @@ if [ ! -d "$mac_out/onnxruntime.xcframework" ]; then
   src="$cache/onnxruntime-src"
   rm -rf "$src"
   # A plain anonymous clone of the release tag; never a credential prompt.
-  GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone -q --depth 1 --branch "v$version" \
-    --config advice.detachedHead=false "$source_url" "$src"
+  if ! GIT_TERMINAL_PROMPT=0 git -c credential.helper= clone -q --depth 1 --branch "v$version" \
+    --config advice.detachedHead=false "$source_url" "$src"; then
+    echo "Could not clone $source_url at v$version. What GitHub says about the repository:" >&2
+    curl -sS -o /dev/stderr -w "HTTP %{http_code} %{redirect_url}\n" https://api.github.com/repos/microsoft/onnxruntime >&2 || true
+    curl -sSI https://github.com/microsoft/onnxruntime >&2 || true
+    exit 1
+  fi
   tagged="$(git -C "$src" rev-parse HEAD)"
   if [ "$tagged" != "$source_commit" ]; then
     echo "Tag v$version is $tagged, not the commit the NuGet package names ($source_commit). Refusing." >&2
