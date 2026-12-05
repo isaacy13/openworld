@@ -22,6 +22,8 @@ pub const SIZES: [(u32, u32); 3] = [(1920, 1080), (3840, 2160), (4032, 3024)];
 pub struct ProviderRun {
     pub provider: String,
     pub execution: String,
+    /// Whether the detector reads a frame at its own shape, or squares and tiles.
+    pub detector_reads_frame_shape: bool,
     pub sizes: Vec<SizeRun>,
     pub embed_ms: f64,
     /// Lowest cosine between this provider's embedding and the CPU's, over the test crops.
@@ -92,6 +94,7 @@ pub fn bench(bundle: &Bundle) -> Result<Bench, String> {
         runs.push(ProviderRun {
             provider: models.provider().to_string(),
             execution: crate::runtime::execution(models.provider()).as_str().into(),
+            detector_reads_frame_shape: models.reads_frame_shape(),
             sizes,
             embed_ms,
             min_cosine_vs_cpu,

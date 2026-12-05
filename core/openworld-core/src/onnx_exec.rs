@@ -355,6 +355,14 @@ fn yunet_planes(outputs: &[(String, Vec<f32>)]) -> Option<yunet::Planes<'_>> {
     Some(yunet::Planes { cls: level("cls")?, obj: level("obj")?, bbox: level("bbox")?, kps: level("kps")? })
 }
 
+impl FaceModels {
+    /// Whether the detector reads a frame at the frame's own shape. When not,
+    /// it reads squares and overlapping tiles, which is slower on large frames.
+    pub fn reads_frame_shape(&self) -> bool {
+        self.own_shape.is_some()
+    }
+}
+
 impl Perception for FaceModels {
     fn kind(&self) -> &'static str {
         PERCEPTION_ONNX

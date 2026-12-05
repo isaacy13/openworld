@@ -4,6 +4,7 @@
   inputs   the pinned LFW -> sface.f32 (300x3x112x112) and yunet.f32 (30x3x640x640), BGR 0-255 NCHW.
   run      one engine (ort | opencv) -> outputs + timing.json, at --threads.
   compare  reference outputs vs another engine's -> the pass rule and the numbers.
+  core     two `openworld-eval vectors` outputs -> whether two builds of the core agree.
 
 Output files: sface.out.f32 (N x 128) and yunet.<output name>.f32 (frames concatenated),
 plus outputs.json (names and per-frame lengths). The tract runner writes the same files.
@@ -203,6 +204,38 @@ def compare(ref: Path, other: Path):
     return result
 
 
+def compare_core(ref: Path, other: Path):
+    """Two `openworld-eval vectors` outputs on the same list: the whole scan path (detection
+    size, gates, alignment, embedder) of two builds of the core, face by face."""
+    rows = [[json.loads(line) for line in path.read_text().splitlines() if line.strip()] for path in (ref, other)]
+    result = {"photos": len(rows[0]), "providers": [sorted({r.get("provider", "") for r in side}) for side in rows]}
+    same_faces = same_gates = compared = 0
+    rect_px, cosines = 0, []
+    for a, b in zip(*rows, strict=True):
+        assert a["path"] == b["path"]
+        fa, fb = a.get("faces", []), b.get("faces", [])
+        if len(fa) != len(fb):
+            continue
+        same_faces += 1
+        same_gates += all(x["reject"] == y["reject"] for x, y in zip(fa, fb))
+        for x, y in zip(fa, fb):
+            rect_px = max(rect_px, max(abs(p - q) for p, q in zip(x["rect"], y["rect"])))
+            if x["embedding"] and y["embedding"]:
+                u, v = np.asarray(x["embedding"]), np.asarray(y["embedding"])
+                cosines.append(float(u @ v / (np.linalg.norm(u) * np.linalg.norm(v))))
+                compared += 1
+    result.update(
+        photos_same_faces=same_faces,
+        photos_same_gates=same_gates,
+        max_rect_px=rect_px,
+        faces_compared=compared,
+        min_cosine=min(cosines) if cosines else None,
+    )
+    result["pass"] = bool(same_faces == same_gates == len(rows[0]) and rect_px <= 1 and cosines and min(cosines) >= 0.99)
+    print(json.dumps(result, indent=1))
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -218,6 +251,9 @@ def main():
     p = sub.add_parser("compare")
     p.add_argument("--ref", type=Path, required=True)
     p.add_argument("--other", type=Path, required=True)
+    p = sub.add_parser("core")
+    p.add_argument("--ref", type=Path, required=True)
+    p.add_argument("--other", type=Path, required=True)
     args = parser.parse_args()
     if args.cmd == "inputs":
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -227,6 +263,8 @@ def main():
         build_inputs(args.data / "lfw", args.out)
     elif args.cmd == "run":
         run_engine(args.engine, args.models, args.inputs, args.out, args.threads)
+    elif args.cmd == "core":
+        compare_core(args.ref, args.other)
     else:
         compare(args.ref, args.other)
 
