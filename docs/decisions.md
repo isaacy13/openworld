@@ -138,7 +138,7 @@ The owner paused the job that saves the FBI poster photos (§15) while real post
 - The `posters` branch keeps its last copy (2026-12-05, 810 photos) until someone deletes it. A phone ignores a copy over seven days old, so from 2026-12-12 it is not used even if real posters come back.
 - **To do when a Fast curve passes the poster-photo gate and real posters go back on:** restore the schedule and push triggers written in the workflow's header comment, and run it once by hand so the copy is fresh before the first phone update.
 
-## 21. Inference engine: one shared CPU engine plus a fast face-finder on each platform (2026-12-05; decided, not built)
+## 21. Inference engine: one shared CPU engine plus a fast face-finder on each platform (2026-12-05; replaced by §22)
 
 ONNX Runtime's Apple downloads and its source repository went offline in December 2026 (the owner reports Microsoft took them down for malicious content; the pod archive served a wrong SHA-256). The owner chose a hybrid:
 
@@ -147,6 +147,17 @@ ONNX Runtime's Apple downloads and its source repository went offline in Decembe
 - **Until then:** no ONNX Runtime upgrade, and the existing pins (PyPI 1.28.0, Maven 1.28.0, NuGet 1.24.2) are checked against Microsoft's announcement before anything ships. The curve is re-measured on the shared engine before the switch.
 
 Plan and state: [engine-handoff.md](engine-handoff.md).
+
+## 22. Inference engine: each platform's own engine for both models (2026-12-05; decided, not built)
+
+The owner replaced §21's hybrid with option 6 of [engine-handoff.md](engine-handoff.md): each platform runs YuNet and SFace on its own best engine, on the fastest unit that engine uses.
+
+- **Engines:** Apple: Core ML. Android: LiteRT (GPU or NPU) or ncnn/MNN, chosen by measurement. Windows: DirectML. Linux has no platform engine: **OpenCV DNN**, its own engine, built from source.
+- **Why OpenCV DNN on Linux:** workflow `engines` (run 47557351042, 4-core AMD EPYC runner) compared it and tract with ONNX Runtime 1.28.0. Both agree: lowest SFace cosine 0.9999998 on 300 LFW faces, and YuNet finds the same 41 faces on 30 frames with boxes 0 px apart. OpenCV is faster: SFace 18.5 ms a face at 1 thread and 9.3 ms at 4 (tract 34.0 and 26.7); YuNet 20.5 ms a 640x640 frame at 1 thread and 11.1 ms at 4 (tract 29.6 and 16.1).
+- **This replaces §6** for the embedder: SFace runs on the platform engine's fastest unit (neural chip or GPU), not only the CPU at full precision.
+- **One curve per platform engine.** Scores can differ by engine and unit, so a curve describes only the engine and unit it was measured on. Each gets its own full run of the evaluation, with the same rules: the cutoff rule (§1), the poster-photo gate (§10), the compare size (§11). Until a platform's curve exists, Fast reads **Not measured yet** there and real posters stay off there. A gate is never loosened to fit one platform.
+- **Until then:** no ONNX Runtime upgrade; it is removed once nothing needs it. The published curve was measured on ONNX Runtime; the Linux curve is re-measured on OpenCV DNN before the switch.
+- **Open for the owner:** what a scan does when the platform engine cannot run on its measured unit, and how the Android, Windows (DirectML needs a GPU runner), and Apple curves are run.
 
 ## 20. Real FBI posters are on again (2026-12-05)
 

@@ -1,6 +1,6 @@
 # Engine handoff (2026-12-05)
 
-The state of the inference-engine work for the next agent, as of commit after 009ac63 on `claude/zealous-newton-fogxdw`. The decision is [decisions §21](decisions.md). Read AGENTS.md, then docs/handoff.md, then docs/decisions.md first.
+The state of the inference-engine work for the next agent, as of commit after 009ac63 on `claude/zealous-newton-fogxdw`. The decision is [decisions §22](decisions.md), which replaced §21's hybrid on the same day. Read AGENTS.md, then docs/handoff.md, then docs/decisions.md first.
 
 ## Why this exists
 
@@ -22,7 +22,7 @@ The state of the inference-engine work for the next agent, as of commit after 00
   - NuGet 1.24.2 (2026-02-19)
 - Nothing has shipped. ONNX Runtime has only run on CI runners and in eval. Do not upgrade ONNX Runtime in the meantime.
 
-## The decision (owner, 2026-12-05): option 7, the hybrid
+## The options (owner, 2026-12-05: option 7, then option 6)
 
 The owner weighed seven options. Large video is the deciding load: in `complete` mode YuNet reads every frame at full size. Measured CPU cost, on a 4-core x86 laptop (first-principles.md): 1080p takes 28 ms a frame (about real time for 30 fps), and 4K takes 62 ms a frame (about 1 h 50 min per hour of video). Phones have not been measured.
 
@@ -33,33 +33,28 @@ The owner weighed seven options. Large video is the deciding load: in `complete`
 | 3. tract everywhere | CPU only, the slowest |
 | 4. burn (wgpu) | GPU but not the neural chip; young; model becomes generated code |
 | 5. ncnn / MNN | Strong for mobile video; kept as candidates for the Android fast path |
-| 6. Each platform's engine for both models | Linux has none; four embedder implementations would each need to match the curve |
-| **7. Hybrid** | **Chosen** |
+| **6. Each platform's engine for both models** | **Chosen (§22).** Linux uses OpenCV DNN; each platform engine gets its own curve |
+| 7. Hybrid | Chosen first (§21), then replaced by 6 |
 
-How the hybrid works:
+Option 6 (§22):
 
-- **Shared engine:** built from source for all six targets; runs SFace on the CPU at full precision. It is the detector's fallback and the engine the curve is measured with on Linux. Candidates are OpenCV DNN and tract. The comparison was started but never run: the owner stopped the tract work, and its harness was never run. Pick with the measurement below, not by preference.
-- **Fast detector per platform:**
-  - Apple: Core ML (part of the OS, nothing to download, neural chip and GPU).
-  - Android: LiteRT GPU or NPU, or ncnn/MNN, or ONNX Runtime from Maven until it is cleared.
-  - Windows: DirectML.
-  - Linux: the shared engine.
-  - Each fast path passes the existing load-time agreement check against the shared engine, or the scan falls back to the shared engine.
+- Each platform runs both models on its own engine, on the fastest unit it uses: Apple Core ML, Android LiteRT (GPU or NPU) or ncnn/MNN, Windows DirectML, Linux OpenCV DNN.
+- Each engine and unit gets its own curve from a full evaluation run, under the same rules. Until it has one, Fast reads Not measured yet there and real posters stay off there.
+
+## Done
+
+- **Linux engine chosen: OpenCV DNN.** Workflow `engines` (`eval/engines/`, run 47557351042) measured OpenCV DNN and tract against ONNX Runtime 1.28.0. Both agree (SFace lowest cosine 0.9999998 on 300 LFW faces; YuNet the same 41 faces on 30 frames, boxes 0 px apart). OpenCV is faster; the times are in §22.
 
 ## Next steps, in order
 
-1. **Pick the shared engine.**
-   - Compare OpenCV DNN (and tract, if the owner wants it measured) against ONNX Runtime's saved outputs.
-   - Pass rule: lowest SFace cosine at least 0.99 (§6); the YuNet output difference is small enough that the boxes and scores agree after decoding.
-   - Record CPU ms per face and per 640x640 frame, at 1 and 4 threads.
-   - The inputs are not in the repo: regenerate them from LFW. SFace: 300 centre crops, pixels 69..181, BGR 0–255, NCHW, 112x112. YuNet: 30 frames resized to 640x640, outputs concatenated in output order.
-2. **Re-measure the curve** with the shared engine (workflow `measure`), before switching. The gate rules in §16/§20 apply unchanged; do not loosen anything to fit a result.
-3. **Apple first** (the blocked platform):
-   - Convert YuNet to Core ML. coremltools no longer reads ONNX, so go through PyTorch: onnx2torch, or YuNet's own PyTorch training code (libfacedetection.train).
-   - Pin the converted model's SHA-256, computed from our own conversion and recorded with the script that makes it.
-   - Check it against the shared engine within tolerance, and time it at 1080p and 4K on a Mac. That needs the macOS runner or the owner's Mac mini; the `APPLE_RUNNER` repository variable is already wired into ci.yml/release.yml, and pull requests never use it.
+1. **Re-measure the Linux curve on OpenCV DNN** (workflow `measure`), before the switch. The gate rules in §16/§20 apply unchanged; do not loosen anything to fit a result.
+2. **Apple first** (the blocked platform):
+   - Convert YuNet and SFace to Core ML. coremltools no longer reads ONNX, so go through PyTorch: onnx2torch, or the models' own PyTorch code.
+   - Pin each converted model's SHA-256, computed from our own conversion and recorded with the script that makes it.
+   - Measure Apple's own curve on Core ML, and time YuNet at 1080p and 4K on a Mac. That needs the macOS runner or the owner's Mac mini; the `APPLE_RUNNER` repository variable is already wired into ci.yml/release.yml, and pull requests never use it.
    - Then drop `build-ort.sh` from the Apple build.
-4. Android and Windows fast paths, then remove ONNX Runtime once nothing needs it. Update `docs/legal/third-party.txt`, the SBOM, docs/decisions.md §9, and release-gates.md as each piece changes.
+3. Android (pick LiteRT or ncnn/MNN by measurement) and Windows (DirectML), each with its own curve, then remove ONNX Runtime once nothing needs it. Update `docs/legal/third-party.txt`, the SBOM, docs/decisions.md §9, and release-gates.md as each piece changes.
+4. Owner questions in §22: what a scan does when the engine cannot use its measured unit, and where the Android and Windows curves run.
 
 ## Rules that still hold
 
