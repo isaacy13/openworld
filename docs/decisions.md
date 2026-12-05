@@ -157,7 +157,9 @@ The owner replaced §21's hybrid with option 6 of [engine-handoff.md](engine-han
 - **This replaces §6** for the embedder: SFace runs on the platform engine's fastest unit (neural chip or GPU), not only the CPU at full precision.
 - **One curve per platform engine.** Scores can differ by engine and unit, so a curve describes only the engine and unit it was measured on. Each gets its own full run of the evaluation, with the same rules: the cutoff rule (§1), the poster-photo gate (§10), the compare size (§11). Until a platform's curve exists, Fast reads **Not measured yet** there and real posters stay off there. A gate is never loosened to fit one platform.
 - **Until then:** no ONNX Runtime upgrade; it is removed once nothing needs it. The published curve was measured on ONNX Runtime; the Linux curve is re-measured on OpenCV DNN before the switch.
-- **Open for the owner:** what a scan does when the platform engine cannot run on its measured unit, and how the Android, Windows (DirectML needs a GPU runner), and Apple curves are run.
+- **Two curves per platform: the fast unit and the CPU** (owner, 2026-12-05). A device whose engine will not run SFace on the fast unit (an older phone, low memory, an operation that unit lacks) uses the CPU path, which has its own curve. Which path ran is checked, not assumed: at load, the fast path's output on a fixed test picture must match the output recorded with its curve, or the scan uses the CPU path. A path without a curve compares nothing; its faces are Not compared.
+- **A curve covers one chip family.** Android phones (Qualcomm, MediaTek, Tensor) and Windows graphics cards (NVIDIA, AMD, Intel) can give different scores, so each family is measured on a real device. An emulator measures the host CPU, not a phone's chip. Families not measured read Not measured yet.
+- **Runners:** Apple on the macOS runner or the owner's Mac mini (`APPLE_RUNNER`); Windows on the owner's self-hosted runner with a graphics card (set up 2026-12-05); Android needs a real phone on a runner (open).
 
 ## 20. Real FBI posters are on again (2026-12-05)
 

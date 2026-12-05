@@ -54,7 +54,7 @@ Option 6 (§22):
    - Measure Apple's own curve on Core ML, and time YuNet at 1080p and 4K on a Mac. That needs the macOS runner or the owner's Mac mini; the `APPLE_RUNNER` repository variable is already wired into ci.yml/release.yml, and pull requests never use it.
    - Then drop `build-ort.sh` from the Apple build.
 3. Android (pick LiteRT or ncnn/MNN by measurement) and Windows (DirectML), each with its own curve, then remove ONNX Runtime once nothing needs it. Update `docs/legal/third-party.txt`, the SBOM, docs/decisions.md §9, and release-gates.md as each piece changes.
-4. Owner questions in §22: what a scan does when the engine cannot use its measured unit, and where the Android and Windows curves run.
+4. Each platform gets two curves, its fast unit and its CPU (§22), with the load-time check that picks the path. Open: a real Android phone on a runner.
 
 ## Rules that still hold
 
