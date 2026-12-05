@@ -138,6 +138,16 @@ The owner paused the job that saves the FBI poster photos (§15) while real post
 - The `posters` branch keeps its last copy (2026-12-05, 810 photos) until someone deletes it. A phone ignores a copy over seven days old, so from 2026-12-12 it is not used even if real posters come back.
 - **To do when a Fast curve passes the poster-photo gate and real posters go back on:** restore the schedule and push triggers written in the workflow's header comment, and run it once by hand so the copy is fresh before the first phone update.
 
+## 21. Inference engine: one shared CPU engine plus a fast face-finder on each platform (2026-12-05; decided, not built)
+
+ONNX Runtime's Apple downloads and its source repository went offline in December 2026 (the owner reports Microsoft took them down for malicious content; the pod archive served a wrong SHA-256). The owner chose a hybrid:
+
+- **Shared engine:** one engine built from source on all six targets runs SFace (the embedder), always on the CPU at full precision, as §6 already requires. It is also the detector's fallback and the engine the curve is measured with on Linux. Candidates: OpenCV DNN or tract. Not chosen yet; the comparison against ONNX Runtime's outputs (lowest embedding cosine at least 0.99, detector output difference, CPU time) has not run.
+- **Fast face-finder per platform:** YuNet runs on every decoded frame in `complete`, so it is the cost of a long video. Apple: Core ML (part of the OS; neural chip and GPU). Android: LiteRT GPU/NPU, or ONNX Runtime from Maven until it is cleared. Windows: DirectML. Linux: the shared engine. A fast path is used only if it agrees with the shared engine on the load-time test picture; otherwise the scan uses the shared engine.
+- **Until then:** no ONNX Runtime upgrade, and the existing pins (PyPI 1.28.0, Maven 1.28.0, NuGet 1.24.2) are checked against Microsoft's announcement before anything ships. The curve is re-measured on the shared engine before the switch.
+
+Plan and state: [engine-handoff.md](engine-handoff.md).
+
 ## 20. Real FBI posters are on again (2026-12-05)
 
 The owner kept real posters on only if the poster-photo gate passes. The full run of workflow `measure` with §19's rule (run 47499695508) passed, so `bundles/fast/curve.json` is that run, with `real_posters_allowed: true`. The threshold (0.60) and the 48 px compare size are unchanged.
