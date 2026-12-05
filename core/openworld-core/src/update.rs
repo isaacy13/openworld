@@ -464,7 +464,16 @@ mod tests {
     #[test]
     fn real_posters_stay_off_without_an_official_curve() {
         let shipped = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles");
-        assert_eq!(update_bundle(&shipped, "fast").unwrap_err(), Line::of(copy::R_REAL_POSTERS_OFF));
+        // Fast's published curve allows them: the gate is passed, and only the weights can stop it.
+        match update_bundle(&shipped, "fast") {
+            Ok(bundle) => assert!(bundle.real_posters_allowed() && bundle.weights_ready),
+            Err(line) => assert_eq!(line, Line::of(copy::R_NO_WEIGHTS)),
+        }
+        // Accurate has no curve.
+        assert_eq!(update_bundle(&shipped, "accurate").unwrap_err(), Line::of(copy::R_REAL_POSTERS_OFF));
+        let only_accurate = tempfile::tempdir().unwrap();
+        crate::bundle::tests::copy_dir(&shipped.join("accurate"), &only_accurate.path().join("accurate"));
+        assert_eq!(update_bundle(only_accurate.path(), "accurate").unwrap_err(), Line::of(copy::R_REAL_POSTERS_OFF));
         // A developer bundle's curve may say yes; it is not official, so it stays off.
         let root = tempfile::tempdir().unwrap();
         let dir = crate::bundle::tests::dev_bundle(root.path(), "dev", 0.5, &[]);

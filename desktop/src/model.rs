@@ -666,6 +666,17 @@ mod tests {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../bundles")
     }
 
+    fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap().flatten() {
+            if entry.file_type().unwrap().is_dir() {
+                copy_tree(&entry.path(), &to.join(entry.file_name()));
+            } else {
+                std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+            }
+        }
+    }
+
     /// A model with the demo pack installed and the demo still on disk.
     fn rig() -> Rig {
         let root = tempfile::tempdir().unwrap();
@@ -884,9 +895,12 @@ mod tests {
 
     #[test]
     fn update_posters_refuses_calmly_and_keeps_the_pack() {
+        // A catalog with no curve that allows real photos: Accurate alone.
         // No pack yet: the refusal leaves nothing behind.
         let root = tempfile::tempdir().unwrap();
-        let mut model = Model::new(Places::new(root.path(), bundles()));
+        let only_accurate = root.path().join("bundles");
+        copy_tree(&bundles().join("accurate"), &only_accurate.join("accurate"));
+        let mut model = Model::new(Places::new(&root.path().join("data"), only_accurate.clone()));
         let jobs = model.startup();
         drive(&mut model, jobs);
         let job = model.update_posters().unwrap();
@@ -899,15 +913,14 @@ mod tests {
         assert!(matches!(model.pack, PackState::Refused(ref l) if l.is(copy::R_PACK_MISSING)));
         assert!(!model.places.posters.exists());
         // Installing the demo pack clears the old answer.
-        assert!(model.install_demo().is_some());
+        let job = model.install_demo().unwrap();
         assert!(model.update_lines().is_empty());
-
+        drive(&mut model, vec![job]);
         // Over the demo pack: refused the same way, and the demo pack stays.
-        let mut rig = rig();
-        let job = rig.model.update_posters().unwrap();
-        drive(&mut rig.model, vec![job]);
-        assert!(matches!(&rig.model.update, UpdateState::Refused(line) if line.is(copy::R_REAL_POSTERS_OFF)));
-        assert!(matches!(rig.model.pack, PackState::Ready(ref p) if p.demo));
+        let job = model.update_posters().unwrap();
+        drive(&mut model, vec![job]);
+        assert!(matches!(&model.update, UpdateState::Refused(line) if line.is(copy::R_REAL_POSTERS_OFF)));
+        assert!(matches!(model.pack, PackState::Ready(ref p) if p.demo));
     }
 
     #[test]

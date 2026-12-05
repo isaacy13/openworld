@@ -343,6 +343,18 @@ pub(crate) mod tests {
     use super::*;
 
     /// A developer bundle in `root/<id>`, labeled unofficial, with these weight files.
+    /// A copy of a folder tree, for catalogs built from the shipped bundles.
+    pub fn copy_dir(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap().flatten() {
+            if entry.file_type().unwrap().is_dir() {
+                copy_dir(&entry.path(), &to.join(entry.file_name()));
+            } else {
+                fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+            }
+        }
+    }
+
     pub fn dev_bundle(root: &Path, id: &str, threshold: f32, files: &[(&str, &str, &[u8])]) -> PathBuf {
         let dir = root.join(id);
         fs::create_dir_all(dir.join("weights")).unwrap();
@@ -372,7 +384,9 @@ pub(crate) mod tests {
         let all = load_bundles(&root).unwrap();
         assert_eq!(all[0].id, FAST_ID);
         assert!(all.iter().all(|b| b.official));
-        assert!(all.iter().all(|b| !b.real_posters_allowed()));
+        // Fast's published curve passed the poster-photo check; Accurate has no curve.
+        assert!(all[0].real_posters_allowed());
+        assert!(all.iter().filter(|b| b.id != FAST_ID).all(|b| !b.real_posters_allowed()));
     }
 
     #[test]

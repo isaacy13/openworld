@@ -98,10 +98,19 @@ This corrects the number in §1; the rule there stands.
 - Misses, one photo against one poster: 26.5% before, **17.6%** now. Cross-age (CALFW): 73% before, **64%** now. Stills through the scan: 65% of enrolled people found before, 88% now. No stranger got a card.
 - The curve reports the as-labeled cutoff beside the corrected one.
 
+## 14. Real FBI posters are on (2026-12-05)
+
+The owner turned real posters on.
+
+- `bundles/fast/curve.json` is the full run of workflow `measure` on 2026-12-04 (run 47379453781): threshold 0.60, cutoff 0.558, faces compared from 48 px, and the poster-photo gate of §10 passed on all 143 kept posters (131 with a compared face) with no failures. Its `real_posters_allowed` is true, so **Update posters** runs for Fast.
+- The evaluation's honest client got the photos from fbi.gov on a GitHub runner. The same client from another datacenter address got the browser challenge. A phone that is challenged gets no real posters; it never poses as a browser.
+- Turned on before the legal review of [legal-review.md](legal-review.md) and counsel's sign-off on image rights. That review still blocks a public release ([release-gates.md](release-gates.md)).
+- Groups the posters describe with too few comparisons to tell (every poster x poster group) are listed as not enough data, not as passed.
+
 ## 12. No camera, ever (2026-12-04)
 
 The owner removed the live camera and the in-app recorder from every "later" list. OpenWorld reads a photo or video the person already has. No shell asks for the camera permission, and none may be added. The older "parked" and "later" notes in [design-gaps.md](design-gaps.md) and [frictionless-ux.md](frictionless-ux.md) are corrected.
 
 ## Still open
 
-Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+Legal review (real posters were turned on before it, §14), measured phone heat and battery on named devices, signed release binaries, an independent audit, a demographic evaluation beyond the sex and race the posters state, and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.

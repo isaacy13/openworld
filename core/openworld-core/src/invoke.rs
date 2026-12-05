@@ -195,8 +195,12 @@ mod tests {
     }
 
     #[test]
-    fn real_posters_stay_off() {
-        let bundles = env!("CARGO_MANIFEST_DIR").to_string() + "/../../bundles";
+    fn real_posters_stay_off_without_a_curve_that_allows_them() {
+        // Accurate alone: no bundle in the catalog allows real photos.
+        let catalog = tempfile::tempdir().unwrap();
+        let shipped = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles");
+        crate::bundle::tests::copy_dir(&shipped.join("accurate"), &catalog.path().join("accurate"));
+        let bundles = catalog.path().display().to_string();
         let posters = tempfile::tempdir().unwrap();
         let dest = posters.path().join("posters");
         let answer = ask(&format!(r#"{{"v":1,"op":"posters_update","bundles":{bundles:?},"posters":{dest:?}}}"#));

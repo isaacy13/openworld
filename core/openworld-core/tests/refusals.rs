@@ -240,10 +240,12 @@ fn a_network_pack_needs_installed_weights_and_its_own_embedder() {
     let loaded = openworld_core::load_pack(&pack, SystemTime::now()).unwrap();
     assert_eq!(loaded.embedder_sha256.as_deref(), Some(embedder.as_str()));
     assert!(!loaded.demo());
-    // Fast's weights are not installed here, and Accurate has none yet.
-    for bundle in ["fast", "accurate"] {
-        assert_refused_early(&request(&catalog(), bundle, pack.clone()), copy::R_NO_WEIGHTS);
-    }
+    // Accurate has no weights yet. Fast's are installed on some machines; without
+    // them the refusal is the weights, with them it is this pack's other embedder.
+    assert_refused_early(&request(&catalog(), "accurate", pack.clone()), copy::R_NO_WEIGHTS);
+    let fast_ready = openworld_core::load_bundles(&catalog()).unwrap().iter().any(|b| b.id == "fast" && b.weights_ready);
+    let fast_refusal = if fast_ready { copy::R_PACK_EMBEDDER } else { copy::R_NO_WEIGHTS };
+    assert_refused_early(&request(&catalog(), "fast", pack.clone()), fast_refusal);
     // Weights that are pinned but are not a model.
     let report = run(&request(&catalog_dir, "broken", network_pack(&lab.path("p2"), Some(&openworld_core::posters::sha256_hex(b"not an onnx model")))));
     assert_eq!(report.refusal.as_deref(), Some("runtime"), "{}", describe(&report));

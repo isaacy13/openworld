@@ -33,6 +33,17 @@ fn json(args: &[&str]) -> (i32, Value) {
     (code, serde_json::from_str(text.trim()).unwrap_or_else(|_| panic!("not JSON: {text}")))
 }
 
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap().flatten() {
+        if entry.file_type().unwrap().is_dir() {
+            copy_tree(&entry.path(), &to.join(entry.file_name()));
+        } else {
+            std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
+        }
+    }
+}
+
 fn s(path: &Path) -> &str {
     path.to_str().unwrap()
 }
@@ -135,8 +146,15 @@ fn refusals_name_their_reason() {
     assert_eq!((code, report["refusal"].as_str()), (2, Some("bundle_not_found")));
     let (code, report) = json(&["scan", "--input", s(&still), "--posters", s(&posters), "--out", s(&root.path().join("e")), "--coverage", "some"]);
     assert_eq!((code, report["refusal"].as_str()), (2, Some("bad_coverage")));
-    let (code, report) = json(&["posters", "update", "--out", s(&root.path().join("fbi"))]);
-    assert_eq!((code, report["refusal"].as_str()), (2, Some("real_posters_off")));
+    // A catalog whose bundles do not allow real photos refuses before any request.
+    let only_accurate = root.path().join("bundles");
+    copy_tree(&bundles().join("accurate"), &only_accurate.join("accurate"));
+    let out = Command::new(env!("CARGO_BIN_EXE_openworld"))
+        .args(["--bundles", s(&only_accurate), "--json", "posters", "update", "--out", s(&root.path().join("fbi"))])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((out.status.code(), report["refusal"].as_str()), (Some(2), Some("real_posters_off")));
 }
 
 #[test]

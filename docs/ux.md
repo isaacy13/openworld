@@ -48,7 +48,7 @@ Reached from Start (the header menu on computers, an info button on phones). The
 - Title **OpenWorld**. One line under it: "Check a photo or video you already have against public FBI missing and wanted posters, on this device."
 - A large drop card with the primary button **Choose a photo or video** (phone: Photos picker; a second button, **Files**). Desktop: "or drop it here". A shared file arrives here too.
 - Three trust chips: **Stays on this device** · **Nothing uploaded** · **No camera**.
-- Footer: the poster pack, e.g. "Demo posters · 2 posters · fetched today" with the demo badge, or "No posters installed. Real FBI photos stay off."
+- Footer: the poster pack, e.g. "Demo posters · 2 posters · fetched today" with the demo badge, or "No posters installed. Update posters, or try the demo."
 
 ### 2. Review (before Analyze)
 

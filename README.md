@@ -4,7 +4,7 @@ OneX Engineering will successfully privatize open source world peace.
 
 OpenWorld checks a photo or video you already have against public FBI missing-person and wanted-person posters, **on the device where the file is**. It finds the faces, follows them through a video, and compares each one to a small, frozen poster pack with a locked cutoff. A face that passes is shown as **"Possible candidate. Not an identification."**: the crop from your file beside the poster photo, the frame it came from, and how far past the cutoff it was. One tap, through a confirmation, opens that poster's own FBI page. OpenWorld never sends a report.
 
-> **Status: pre-release.** There is no release yet. **Real FBI posters stay off**: the apps scan against a demo poster pack of synthetic markers until the cutoff is measured on photos like the posters. See [docs/decisions.md](docs/decisions.md).
+> **Status: pre-release.** There is no release yet. **Real FBI posters are on**: the Fast bundle's published curve passed the check on the FBI's own poster photos, so **Update posters** reads the public list and its photos on your device. A demo pack of synthetic markers is there to try the app without them. Legal review is still open. See [docs/decisions.md](docs/decisions.md) §14.
 
 ## What it is not
 

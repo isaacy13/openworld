@@ -19,8 +19,9 @@
       stopped scan is Incomplete. Opening a poster’s FBI page goes through one confirmation.
     </p>
     <p>
-      This build carries demo posters made of synthetic markers. Real FBI photos stay off
-      until the Fast bundle has a measured false-match curve.
+      Update posters reads the public FBI list and the poster photos on this device. The Fast
+      bundle's published false-match curve allows real posters; demo posters made of synthetic
+      markers are there to try the app without them.
     </p>
   </description>
   <launchable type="desktop-id">app.openworld.OpenWorld.desktop</launchable>

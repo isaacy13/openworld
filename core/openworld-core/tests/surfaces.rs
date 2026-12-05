@@ -32,16 +32,18 @@ fn the_catalog_lists_fast_first_and_keeps_accurate_unmeasured() {
     assert!(fast.official && accurate.official);
     assert_eq!((fast.detector.as_str(), fast.embedder.as_str()), ("YuNet", "SFace"));
     assert_eq!(fast.best_for, "Phones and long video.");
-    // The weights are not in the tree; the manifest pins them for the download.
-    assert!(!fast.weights_ready);
-    assert!(fast.weights.iter().all(|w| w.sha256.len() == 64 && !w.present));
+    // The weights are not in git; the manifest pins them for the download. A
+    // machine that ran the download has them, and then all of them.
+    assert!(fast.weights.iter().all(|w| w.sha256.len() == 64 && w.present == fast.weights_ready));
     assert!(fast.threshold > 0.0 && fast.threshold < 1.0);
     assert_eq!(accurate.best_for, "A computer, when you want fewer misses.");
     assert!(!accurate.best_for.to_ascii_lowercase().contains("more accurate"));
     assert!(!accurate.weights_ready);
     assert!(!accurate.curve_exists());
     assert!(accurate.curve_line().is(copy::NOT_MEASURED));
-    assert!(all.iter().all(|b| !b.real_posters_allowed()), "real posters stay off");
+    // Fast's published curve passed the poster-photo check (decisions §10, §14). Accurate has none.
+    assert!(fast.real_posters_allowed());
+    assert!(!accurate.real_posters_allowed());
     assert_ne!(fast.threshold, accurate.threshold, "each bundle has its own locked cutoff");
 
     let rows = ask(json!({"v": 1, "op": "bundles", "bundles": catalog()}));
@@ -50,9 +52,13 @@ fn the_catalog_lists_fast_first_and_keeps_accurate_unmeasured() {
     assert_eq!(rows["bundles"][0]["preselected"], true);
     assert_eq!(rows["bundles"][1]["curve_line"]["code"], "not_measured");
     assert_eq!(rows["note"]["code"], "bundle_note");
-    assert!(rows["bundles"].as_array().unwrap().iter().all(|r| r["real_posters_allowed"] == false));
+    assert_eq!(rows["bundles"][0]["real_posters_allowed"], true);
+    assert_eq!(rows["bundles"][1]["real_posters_allowed"], false);
+    // A catalog with no curve that allows them refuses before any request.
+    let only_accurate = tempfile::tempdir().unwrap();
+    copy_dir(&catalog().join("accurate"), &only_accurate.path().join("accurate"));
     let fbi = tempfile::tempdir().unwrap();
-    assert_eq!(ask(json!({"v": 1, "op": "posters_update", "bundles": catalog(), "posters": fbi.path()}))["refusal"], "real_posters_off");
+    assert_eq!(ask(json!({"v": 1, "op": "posters_update", "bundles": only_accurate.path(), "posters": fbi.path()}))["refusal"], "real_posters_off");
 }
 
 fn copy_dir(from: &Path, to: &Path) {
@@ -134,8 +140,10 @@ fn the_estimate_follows_the_file_the_coverage_and_the_pack() {
     let rough = estimate_for(&req).unwrap();
     assert!(rough.detection_long_side < 4032 && rough.detection_long_side >= 640, "{}", rough.detection_long_side);
     assert_eq!(rough.detection_line.code, "detect_scaled");
-    assert!(!rough.timed);
-    assert!(rough.notes.iter().any(|n| n.is(copy::ESTIMATE_ROUGH)));
+    // Without weights the networks cannot be timed here; with them they are.
+    let fast_ready = openworld_core::load_bundles(&catalog()).unwrap()[0].weights_ready;
+    assert_eq!(rough.timed, fast_ready);
+    assert!(fast_ready || rough.notes.iter().any(|n| n.is(copy::ESTIMATE_ROUGH)));
 
     // A video: every frame, or five a second.
     let video = lab.path("clip.mkv");

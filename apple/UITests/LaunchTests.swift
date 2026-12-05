@@ -24,7 +24,7 @@ final class LaunchTests: XCTestCase {
             // A Mac reports a text's words as its value, an iPhone as its label.
             XCTAssertTrue(element(app, "label == %@ OR value == %@", chip, chip).exists, chip)
         }
-        // A pack line, or the offer to install demo posters. Real FBI photos stay off.
+        // A pack line, or the offer to install demo posters.
         XCTAssertTrue(element(app, "label CONTAINS[c] %@", "posters").waitForExistence(timeout: 15))
     }
 

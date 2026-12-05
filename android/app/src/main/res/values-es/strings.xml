@@ -32,7 +32,7 @@
     <string name="trust_nothing_uploaded">No se sube nada</string>
     <string name="trust_no_camera">Sin cámara</string>
     <string name="posters_demo_badge">Carteles de demostración</string>
-    <string name="posters_none">No hay carteles instalados. Las fotos reales del FBI permanecen desactivadas.</string>
+    <string name="posters_none">No hay carteles instalados. Actualiza los carteles o prueba la demostración.</string>
     <string name="posters_install_demo">Instalar carteles de demostración</string>
     <string name="posters_update">Actualizar carteles</string>
     <string name="posters_update_reading">Leyendo la lista del FBI…</string>
