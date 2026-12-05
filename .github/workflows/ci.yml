@@ -235,7 +235,7 @@ jobs:
           rm -f "$committed"
           if [ -f gradle/verification-metadata.xml ]; then cp gradle/verification-metadata.xml "$committed"; fi
           rm -f gradle/verification-metadata.xml
-          ./gradlew --write-verification-metadata sha256 assembleDebug assembleRelease testDebugUnitTest --stacktrace
+          ./gradlew-ci --write-verification-metadata sha256 assembleDebug assembleRelease testDebugUnitTest --stacktrace
           cp gradle/verification-metadata.xml "$RUNNER_TEMP/verification-metadata.xml"
           if [ ! -f "$committed" ]; then
             echo "::error::android/gradle/verification-metadata.xml is not committed. Review the generated file below (also uploaded as the gradle-verification-metadata artifact) and commit it."
@@ -261,7 +261,7 @@ jobs:
         working-directory: android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew assembleDebug testDebugUnitTest --stacktrace
+          ./gradlew-ci assembleDebug testDebugUnitTest --stacktrace
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: openworld-debug-apk
@@ -310,7 +310,7 @@ jobs:
           cache-read-only: false
       - name: app and test APKs, before the emulator starts
         working-directory: android
-        run: ./gradlew assembleDebug assembleDebugAndroidTest -PskipRustCore --stacktrace
+        run: ./gradlew-ci assembleDebug assembleDebugAndroidTest -PskipRustCore --stacktrace
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: avd-cache
         with:
