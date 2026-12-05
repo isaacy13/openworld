@@ -213,6 +213,40 @@ class Measurement(unittest.TestCase):
         self.assertEqual((fm["count"], fm["trials"]), (0, 3))
         self.assertEqual(out["impostor"]["poster_x_lfw"]["false_match"]["trials"], 0)
 
+    def test_the_review_lists_the_same_false_matches_as_the_curve(self):
+        items = synthetic_posters()
+        t = 0.3
+        out = posters.statistics(items, np.zeros((0, 8)), [], t, replicates=10)
+        review = posters.false_match_review(items, t)
+        self.assertEqual(review["photo_pairs"], out["impostor"]["poster_x_poster"]["false_match"]["count"])
+        self.assertEqual(sum(len(e["photo_pairs"]) for e in review["poster_pairs"]), review["photo_pairs"])
+        self.assertGreater(review["photo_pairs"], 0)
+        scores = [e["best_score"] for e in review["poster_pairs"]]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+        for entry in review["poster_pairs"]:
+            a, b = entry["posters"]
+            self.assertNotEqual(a["title"], b["title"])
+            self.assertTrue(all(h["score"] >= t for h in entry["photo_pairs"]))
+            self.assertNotIn("embedding", json.dumps(entry))
+        json.dumps(review)
+
+    def test_the_review_keeps_the_posters_own_words_and_merges_like_the_curve(self):
+        a = unit([1, 0, 0])
+        first = poster("u1", "Jane Example", [photo(a, "s1")])
+        first["text"] = posters.review_text({"aliases": ["J. Sample"], "dates_of_birth_used": ["1980"], "description": "x" * 900, "hair": ""})
+        items = [first, poster("u2", "J Sample", [photo(a, "s2")]), poster("u3", "JANE EXAMPLE", [photo(a, "s3")])]
+        review = posters.false_match_review(items, 0.5)
+        # u1 and u3 share a name, so only the J Sample poster is a different person.
+        self.assertEqual(review["photo_pairs"], 2)
+        self.assertEqual(len(review["poster_pairs"]), 2)
+        text = review["poster_pairs"][0]["posters"][0]["text"] or review["poster_pairs"][0]["posters"][1]["text"]
+        self.assertEqual(sorted(first["text"]), ["aliases", "dates_of_birth_used", "description"])
+        self.assertEqual(len(first["text"]["description"]), posters.REVIEW_DESCRIPTION_CHARS)
+        self.assertTrue(review["poster_pairs"][0]["near_duplicate"])
+        self.assertEqual(review["poster_pairs"][0]["same_sex_group"], "Male")
+        self.assertIsInstance(text, dict)
+        self.assertEqual(posters.false_match_review([], 0.5)["poster_pairs"], [])
+
     def test_genuine_pairs_and_posters_without_a_face(self):
         a = unit([1, 0, 0, 0])
         near = unit([1, 0.8, 0, 0])
@@ -426,7 +460,10 @@ class CurveAndCheck(unittest.TestCase):
                 return out
 
         self_test = self
-        args = type("Args", (), {"no_posters": False, "posters": None})()
+        review_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(review_dir.cleanup)
+        review_path = Path(review_dir.name) / "review.json"
+        args = type("Args", (), {"no_posters": False, "posters": None, "poster_review": str(review_path)})()
         saved = rf.get_bytes
         rf.get_bytes = fake_get
         original_pause = posters.PAUSE_SECONDS
@@ -451,6 +488,10 @@ class CurveAndCheck(unittest.TestCase):
         for item in items:
             self.assertNotIn(item["title"], text)
         self.assertNotIn("@@images", text)
+        # The review is a separate file: it names posters, and the curve never does.
+        review = json.loads(review_path.read_text())
+        self.assertEqual(review["photo_pairs"], section["impostor"]["poster_x_poster"]["false_match"]["count"])
+        self.assertEqual(review["source"], section["source"])
         self.assertFalse(rf.poster_gate(section, True)["allowed"])
         self.assertEqual(rf.measure_posters(type("A", (), {"no_posters": True})(), None, None, 0.63, None)["measured"], False)
 

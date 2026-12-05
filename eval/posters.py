@@ -187,6 +187,27 @@ def demographics(item):
     return out
 
 
+# The poster's own words that tell whether two posters are one person. Only for the
+# false-match review (`false_match_review`); never read by the curve.
+REVIEW_FIELDS = (
+    "aliases", "dates_of_birth_used", "age_range", "place_of_birth", "nationality", "sex", "race_raw", "hair", "eyes",
+    "height_min", "height_max", "weight", "scars_and_marks", "subjects", "poster_classification", "person_classification",
+    "field_offices", "possible_countries", "possible_states", "publication", "modified",
+)
+REVIEW_DESCRIPTION_CHARS = 600
+
+
+def review_text(item):
+    """The REVIEW_FIELDS the item has, and the start of its description."""
+    if not isinstance(item, dict):
+        return {}
+    out = {field: item[field] for field in REVIEW_FIELDS if item.get(field) not in (None, "", [])}
+    description = text_field(item, "description")
+    if description:
+        out["description"] = description[:REVIEW_DESCRIPTION_CHARS]
+    return out
+
+
 def photo_refs(item, per_poster=PHOTOS_PER_POSTER):
     """The poster's photos, largest size first, up to `per_poster`. Returns (refs, photos past the limit)."""
     images = item.get("images") if isinstance(item, dict) else None
@@ -213,6 +234,7 @@ def summarize_list(items, total):
             continue
         class_kept[raw] += 1
         poster["groups"] = demographics(item)
+        poster["text"] = review_text(item)
         poster["images"], extra = photo_refs(item)
         past_limit += extra
         kept.append(poster)
@@ -387,6 +409,68 @@ def different_pairs(counts):
 def bootstrap_false_match(weights, ga, gb, totals):
     a, b, trials, _ = stats.aggregate_pairs(ga, gb, np.ones(len(ga)))
     return stats.bootstrap_rate(stats.pair_sums(weights, a, b, trials), totals)
+
+
+def false_match_review(posters, threshold, near_duplicate=NEAR_DUPLICATE):
+    """Every pair of different posters whose photos match at `threshold`, for a person to read.
+
+    The same posters, photos, and merge rule as `statistics`, so these are the false
+    matches the curve counts. Each entry is one pair of posters, with their FBI pages,
+    the poster's own words (REVIEW_FIELDS), and every photo pair that matched. It answers
+    one question from the posters' text: are these one person filed under two names?
+    It is a separate file for review, not part of the curve."""
+    compared = []
+    for poster in posters:
+        seen, mine = set(), []
+        for image in poster["images"]:
+            if image.get("outcome") == "compared" and image["sha256"] not in seen:
+                seen.add(image["sha256"])
+                mine.append(image)
+        if mine:
+            compared.append((poster, mine))
+    if not compared:
+        return {"threshold": threshold, "poster_pairs": [], "photo_pairs": 0}
+    cluster = person_clusters([p for p, _ in compared])
+    owner = np.array([i for i, (_, mine) in enumerate(compared) for _ in mine], dtype=np.int64)
+    photo = [image for _, mine in compared for image in mine]
+    emb = np.array([image["embedding"] for image in photo], dtype=np.float32)
+    pi, pj, ps = pairs_at_or_above(emb, cluster[owner], np.float32(threshold))
+    by_posters = {}
+    for i, j, score in zip(pi.astype(np.int64), pj.astype(np.int64), ps):
+        a, b = sorted((int(owner[i]), int(owner[j])), key=lambda k: compared[k][0]["id"])
+        if a != int(owner[i]):
+            i, j = j, i
+        by_posters.setdefault((a, b), []).append({
+            "score": round(float(score), 4),
+            "near_duplicate": bool(score >= np.float32(near_duplicate)),
+            "photos": [{"url": photo[k]["url"], "age_progressed": photo[k]["age_progressed"]} for k in (i, j)],
+        })
+
+    def side(k):
+        poster = compared[k][0]
+        return {"title": poster["title"], "fbi_url": poster["fbi_url"], "class": poster["class"],
+                "groups": poster["groups"], "text": poster.get("text", {})}
+
+    entries = []
+    for (a, b), hits in by_posters.items():
+        hits.sort(key=lambda h: -h["score"])
+        groups_a, groups_b = compared[a][0]["groups"], compared[b][0]["groups"]
+        entries.append({
+            "best_score": hits[0]["score"],
+            "near_duplicate": hits[0]["near_duplicate"],
+            "same_sex_group": groups_a["sex"] if groups_a["sex"] == groups_b["sex"] else None,
+            "posters": [side(a), side(b)],
+            "photo_pairs": hits,
+        })
+    entries.sort(key=lambda e: (-e["best_score"], e["posters"][0]["fbi_url"]))
+    return {
+        "threshold": threshold,
+        "what": "Pairs of different posters (after merging by name and by photo file) whose photos match at the threshold.",
+        "question": "From the posters' text alone: is each pair one person on two posters? Do not decide it from the faces.",
+        "merge_rule": "Posters with the same name, or the same photo file, are one person.",
+        "photo_pairs": int(len(pi)),
+        "poster_pairs": entries,
+    }
 
 
 def statistics(posters, lfw_embeddings, lfw_names, threshold, replicates=1000, seed=20261019):

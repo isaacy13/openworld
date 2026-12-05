@@ -38,6 +38,10 @@ apple="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(cd "$apple/.." && pwd)"
 build="$apple/build"
 ort_url="${ORT_POD_URL:-https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.24.2.zip}"
+# The same file, uploaded by the owner to this repository's release `deps-onnxruntime-c-1.24.2`,
+# for when Microsoft's host fails (it served another host's certificate in December 2026).
+# It is tried only after Microsoft's, and kept only with the same SHA-256 pin.
+ort_copy="${ORT_POD_COPY_URL:-https://github.com/isaacy13/openworld/releases/download/deps-onnxruntime-c-1.24.2/pod-archive-onnxruntime-c-1.24.2.zip}"
 ort_sha="${ORT_POD_SHA256:-f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54}"
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export MACOSX_DEPLOYMENT_TARGET=14.0
@@ -47,15 +51,28 @@ mkdir -p "$build/cache"
 # ONNX Runtime, pinned by SHA-256.
 archive="$build/cache/$(basename "$ort_url")"
 if [ ! -f "$archive" ] || [ "$(shasum -a 256 "$archive" | cut -d' ' -f1)" != "$ort_sha" ]; then
-  # --retry-all-errors also retries a certificate error: some CDN edges serve the wrong one.
-  curl -fL --retry 6 --retry-delay 10 --retry-all-errors -o "$archive.part" "$ort_url"
-  got="$(shasum -a 256 "$archive.part" | cut -d' ' -f1)"
-  if [ "$got" != "$ort_sha" ]; then
+  rm -f "$archive"
+  for source in "$ort_url" "$ort_copy"; do
+    [ -n "$source" ] || continue
     rm -f "$archive.part"
-    echo "ONNX Runtime archive SHA-256 $got is not the pin $ort_sha. Refusing." >&2
+    # --retry-all-errors also retries a certificate error: some CDN edges serve the wrong one.
+    if ! curl -fL --retry 4 --retry-delay 10 --retry-all-errors -o "$archive.part" "$source"; then
+      echo "ONNX Runtime archive: $source did not answer; trying the next source." >&2
+      continue
+    fi
+    got="$(shasum -a 256 "$archive.part" | cut -d' ' -f1)"
+    if [ "$got" != "$ort_sha" ]; then
+      echo "ONNX Runtime archive from $source has SHA-256 $got, not the pin $ort_sha. Refusing it." >&2
+      continue
+    fi
+    mv "$archive.part" "$archive"
+    break
+  done
+  rm -f "$archive.part"
+  if [ ! -f "$archive" ]; then
+    echo "No source gave the ONNX Runtime archive with SHA-256 $ort_sha. Refusing." >&2
     exit 1
   fi
-  mv "$archive.part" "$archive"
 fi
 rm -rf "$build/ort-unpacked" "$build/onnxruntime.xcframework"
 mkdir -p "$build/ort-unpacked"

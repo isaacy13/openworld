@@ -51,6 +51,7 @@ jobs:
           python eval/real_faces.py --bin target-eval/release/openworld
           --eval-bin eval/real/target/release/openworld-eval
           --out "$RUNNER_TEMP/curve.json"
+          --poster-review "$RUNNER_TEMP/poster-false-matches.json"
       # Saved even when the run fails, so the next run does not download again.
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: always()
@@ -71,3 +72,13 @@ jobs:
         with:
           name: fast-curve
           path: ${{ runner.temp }}/curve.json
+      # Each poster x poster false match as two FBI poster pages and the posters' own text,
+      # for the owner to check whether they are one person filed twice (decisions §17).
+      # Public FBI text only, no photos; kept 30 days and never committed.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: poster-false-matches
+          path: ${{ runner.temp }}/poster-false-matches.json
+          if-no-files-found: ignore
+          retention-days: 30

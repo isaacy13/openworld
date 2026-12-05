@@ -806,6 +806,10 @@ def measure_posters(args, vectors, data, threshold, public):
         "quality": gate_summary(rows, paths),
         "not": POSTER_NOT,
     }
+    if args.poster_review:
+        # For a person to read; not part of the curve.
+        review = {"source": section["source"], **posters.false_match_review(chosen, threshold)}
+        Path(args.poster_review).write_text(json.dumps(review, indent=2, ensure_ascii=False) + "\n")
     return section
 
 
@@ -1763,6 +1767,7 @@ def main():
     parser.add_argument("--variant-people", type=int, help="found enrolled people to put in phone-made files; all when absent")
     parser.add_argument("--posters", type=int, help="kept FBI posters to measure; every one when absent")
     parser.add_argument("--no-posters", action="store_true", help="skip the FBI poster photos; real posters then stay off")
+    parser.add_argument("--poster-review", help="also write the poster x poster false matches, with each poster's own text, to this file")
     args = parser.parse_args()
     data = Path(args.data)
     fetch(data, list(SOURCES))

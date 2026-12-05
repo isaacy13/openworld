@@ -147,6 +147,7 @@ The owner paused the job that saves the FBI poster photos (§15) while real post
 - **Poster x poster overall:** 31 false matches in 1,105,431 pairs (2.8e-05). That is fewer pairs than the 1,920,730 the gate needs, so it is listed as not enough data, not as passed. 8 of the 31 score at or above 0.99, which is what one photo filed on two posters under different names looks like; the merge rule joins posters only by the same name or the same file. This is not a reason to pass the gate: whether those are one person is for the owner to check from the posters' text, not from the faces.
 - **Poster x LFW:** 0 false matches in 19,014,530 comparisons (upper bound 2.0e-07), under the 2e-06 limit.
 - **Misses:** two different photos on one poster fail to match 62% of the time (85% when one is age-progressed). A real poster subject in a user's file is missed more often than found.
+- Which posters the 31 false matches are is not in the curve. The measure run also writes `poster-false-matches.json` (a 30-day CI artifact, never committed): each pair of posters with their FBI pages and their own text (aliases, dates of birth, description), so the owner can say from the text whether a pair is one person filed twice. A merge rule that follows from that is written down before the next run and applies to every pair.
 - The gate is not loosened to fit this result. The saved photo copy (§15) and the classifier (§16) stay; Update posters refuses with `real_posters_off` until a curve passes.
 
 ## 12. No camera, ever (2026-12-04)
