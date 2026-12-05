@@ -23,7 +23,22 @@ Real FBI posters stay off unless the poster-photo check below passes on a full r
   - posters with no compared face, by reason;
   - the raw `poster_classification` counts, kept and skipped, so a class the rules miss shows up;
   - expected false candidates per scan for the measured poster count and 10, 100, and 1,000 faces.
-  Posters with the same name or the same photo file are one person. A poster that names two people (`AND`, `&`) gives no same-person pairs.
+  Posters with the same name, the same photo file, or the same photograph (below) are one person. A poster that names two people (`AND`, `&`) gives no same-person pairs.
+
+### Same photograph
+
+A group poster carries its members' photos, and one photo can be filed on two posters. The face embedding cannot tell a copy of one photograph from two people who look alike, and nobody decides it from the faces. `same_photo.py` asks only whether two pictures are one photograph: each face's surroundings are cut out at the same scale (3.2 face-widths, 200 px), SIFT keypoints are matched, one move is fitted by RANSAC, and a pair is the same photograph when at least 20 keypoints and 30% of them agree, the move is near none (scale within 15%, turn within 10 degrees, face centre within 0.15 face-widths), and the pixels of the face box, moved, correlate at 0.95 or more. Every pair of photos on posters not already one person that scores 0.5 or more is checked; the review file lists the pairs it joined (`merged_as_one_photograph`) and the curve counts the posters (`people.posters_joined_by_the_same_photograph`).
+
+The thresholds were set on LFW, and `calibrate_same_photo.py` reproduces it (seed 20261205):
+
+| Set | Pairs | Judged the same photograph | Face-box correlation |
+| --- | --- | --- | --- |
+| Copies: resized 0.5-2x, JPEG 35-85, cropped, re-toned or gray, pasted into a montage | 389 | 389 | 0.983 and up |
+| Different people | 1,000 | 0 | at most 0.762 |
+| One photograph with another person's face pasted into the face box | 300 | 0 | at most 0.760 |
+| The 3,000 most alike photos of one person | 3,000 | 18 | |
+
+The 18 are pairs inside one person's folder that the check calls one photograph; LFW holds such duplicates, and the check does not read who is in them. It reads pixels; a lookalike in another photograph does not pass it, and a merged pair is still listed for a person to read.
 
 ### Where the poster run can run
 
@@ -38,6 +53,7 @@ The photos are downloaded into `--data` and refused unless their SHA-256 matches
 ## Run
 
 ```sh
+python3 -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95  # as CI
 python3 scripts/fetch_ort.py                 # pinned ONNX Runtime
 python3 scripts/fetch_weights.py fast        # pinned YuNet and SFace
 cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval

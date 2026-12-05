@@ -37,6 +37,9 @@ PHOTO_LIMIT = 4000
 PHOTO_MAX_BYTES = 30 << 20
 # Two photos of one poster this close are one picture saved twice, not two photos.
 NEAR_DUPLICATE = 0.99
+# Photos on different posters scoring this or more are checked for being one photograph
+# (eval/same_photo.py). Below the cutoff, so every pair the curve could count is checked.
+SAME_PHOTOGRAPH_SCREEN = 0.5
 # The poster's own words. They are what the FBI wrote, not how a person describes themselves.
 DEMOGRAPHIC_FIELDS = ("sex", "race", "race_raw")
 IMPOSTOR_SETS = ("poster_x_poster", "poster_x_lfw")
@@ -217,7 +220,8 @@ def photo_refs(item, per_poster=PHOTOS_PER_POSTER):
             continue
         url = image.get("original") or image.get("large")
         caption = image.get("caption") if isinstance(image.get("caption"), str) else ""
-        refs.append({"url": url if isinstance(url, str) else None, "age_progressed": bool(AGE_PROGRESSED.search(caption))})
+        refs.append({"url": url if isinstance(url, str) else None, "age_progressed": bool(AGE_PROGRESSED.search(caption)),
+                     "caption": caption.strip()[:200]})
     return refs[:per_poster], max(0, len(refs) - per_poster)
 
 
@@ -331,11 +335,12 @@ def names_more_than_one(title):
 
 
 def person_clusters(posters):
-    """One id per person: posters with the same name, or the same photo file, are one person.
+    """One id per person: posters with the same name, the same photo file, or the same
+    photograph (`same_photograph`, set by `link_same_photographs`) are one person.
 
     The same person can be on two posters (a wanted poster and a kidnapping
-    poster, or a poster that was reissued). Their pairs are left out, not
-    counted as different people."""
+    poster, or a poster that was reissued), and a group poster carries its members'
+    photos. Their pairs are left out, not counted as different people."""
     parent = list(range(len(posters)))
 
     def find(x):
@@ -347,6 +352,8 @@ def person_clusters(posters):
     first = {}
     for i, poster in enumerate(posters):
         keys = [("photo", image["sha256"]) for image in poster["images"] if image.get("sha256")]
+        if poster.get("same_photograph"):
+            keys += [("poster", poster["id"])] + [("poster", other) for other in poster["same_photograph"]]
         name = normalized_name(poster["title"])
         if name:
             keys.append(("name", name))
@@ -411,14 +418,8 @@ def bootstrap_false_match(weights, ga, gb, totals):
     return stats.bootstrap_rate(stats.pair_sums(weights, a, b, trials), totals)
 
 
-def false_match_review(posters, threshold, near_duplicate=NEAR_DUPLICATE):
-    """Every pair of different posters whose photos match at `threshold`, for a person to read.
-
-    The same posters, photos, and merge rule as `statistics`, so these are the false
-    matches the curve counts. Each entry is one pair of posters, with their FBI pages,
-    the poster's own words (REVIEW_FIELDS), and every photo pair that matched. It answers
-    one question from the posters' text: are these one person filed under two names?
-    It is a separate file for review, not part of the curve."""
+def compared_photos(posters):
+    """(poster, its compared photos, each file once) for every poster with a compared photo."""
     compared = []
     for poster in posters:
         seen, mine = set(), []
@@ -428,8 +429,57 @@ def false_match_review(posters, threshold, near_duplicate=NEAR_DUPLICATE):
                 mine.append(image)
         if mine:
             compared.append((poster, mine))
+    return compared
+
+
+def link_same_photographs(posters, compare=None, screen=SAME_PHOTOGRAPH_SCREEN):
+    """Mark posters that carry one photograph as one person, and say which photos showed it.
+
+    Every pair of compared photos on posters not already one person (by name or file)
+    that scores `screen` or more is checked with `compare` (eval/same_photo.py's, on the
+    files and the face boxes). A pair that is one photograph adds the other poster's id
+    to each poster's `same_photograph`. The check reads pixels, not who the person is.
+    Returns every checked pair, with its measurements, for the review file."""
+    if compare is None:
+        import same_photo
+
+        compare = same_photo.compare
+    for poster in posters:
+        poster.pop("same_photograph", None)
+    compared = compared_photos(posters)
     if not compared:
-        return {"threshold": threshold, "poster_pairs": [], "photo_pairs": 0}
+        return []
+    cluster = person_clusters([p for p, _ in compared])
+    owner = np.array([i for i, (_, mine) in enumerate(compared) for _ in mine], dtype=np.int64)
+    photo = [image for _, mine in compared for image in mine]
+    emb = np.array([image["embedding"] for image in photo], dtype=np.float32)
+    pi, pj, ps = pairs_at_or_above(emb, cluster[owner], np.float32(screen))
+    checked = []
+    for i, j, score in sorted(zip(pi.astype(np.int64), pj.astype(np.int64), ps), key=lambda t: -t[2]):
+        a, b = compared[owner[i]][0], compared[owner[j]][0]
+        found = compare(photo[i]["path"], photo[i]["rect"], photo[j]["path"], photo[j]["rect"])
+        if found["same"]:
+            a.setdefault("same_photograph", []).append(b["id"])
+            b.setdefault("same_photograph", []).append(a["id"])
+        checked.append({"score": round(float(score), 4), **found,
+                        "posters": [{"title": p["title"], "fbi_url": p["fbi_url"]} for p in (a, b)],
+                        "photos": [{"url": photo[k]["url"], "caption": photo[k].get("caption", "")} for k in (i, j)]})
+    return checked
+
+
+def false_match_review(posters, threshold, near_duplicate=NEAR_DUPLICATE, same_photographs=()):
+    """Every pair of different posters whose photos match at `threshold`, for a person to read.
+
+    The same posters, photos, and merge rule as `statistics`, so these are the false
+    matches the curve counts. Each entry is one pair of posters, with their FBI pages,
+    the poster's own words (REVIEW_FIELDS), and every photo pair that matched. It answers
+    one question from the posters' text: are these one person filed under two names?
+    It is a separate file for review, not part of the curve. `same_photographs` is what
+    `link_same_photographs` returned: the pairs merged as one photograph are listed too."""
+    merged = [entry for entry in same_photographs if entry["same"]]
+    compared = compared_photos(posters)
+    if not compared:
+        return {"threshold": threshold, "poster_pairs": [], "photo_pairs": 0, "merged_as_one_photograph": merged}
     cluster = person_clusters([p for p, _ in compared])
     owner = np.array([i for i, (_, mine) in enumerate(compared) for _ in mine], dtype=np.int64)
     photo = [image for _, mine in compared for image in mine]
@@ -443,7 +493,8 @@ def false_match_review(posters, threshold, near_duplicate=NEAR_DUPLICATE):
         by_posters.setdefault((a, b), []).append({
             "score": round(float(score), 4),
             "near_duplicate": bool(score >= np.float32(near_duplicate)),
-            "photos": [{"url": photo[k]["url"], "age_progressed": photo[k]["age_progressed"]} for k in (i, j)],
+            "photos": [{"url": photo[k]["url"], "caption": photo[k].get("caption", ""),
+                        "age_progressed": photo[k]["age_progressed"]} for k in (i, j)],
         })
 
     def side(k):
@@ -465,12 +516,18 @@ def false_match_review(posters, threshold, near_duplicate=NEAR_DUPLICATE):
     entries.sort(key=lambda e: (-e["best_score"], e["posters"][0]["fbi_url"]))
     return {
         "threshold": threshold,
-        "what": "Pairs of different posters (after merging by name and by photo file) whose photos match at the threshold.",
+        "what": ("Pairs of different posters (after merging by name, photo file, and photograph) "
+                 "whose photos match at the threshold."),
         "question": "From the posters' text alone: is each pair one person on two posters? Do not decide it from the faces.",
-        "merge_rule": "Posters with the same name, or the same photo file, are one person.",
+        "merge_rule": MERGE_RULE,
         "photo_pairs": int(len(pi)),
         "poster_pairs": entries,
+        "merged_as_one_photograph": merged,
     }
+
+
+MERGE_RULE = ("Posters with the same name, the same photo file, or the same photograph (one picture resized, "
+              "recompressed, or cropped; eval/same_photo.py, which reads pixels, not faces) are one person.")
 
 
 def statistics(posters, lfw_embeddings, lfw_names, threshold, replicates=1000, seed=20261019):
@@ -632,8 +689,8 @@ def statistics(posters, lfw_embeddings, lfw_names, threshold, replicates=1000, s
         "people": {
             "posters_compared": len(compared),
             "people_after_merging": clusters,
-            "rule": ("Posters with the same name, or the same photo file, are one person: "
-                     "their pairs are neither different-person nor same-person pairs."),
+            "posters_joined_by_the_same_photograph": sum(1 for p, _ in compared if p.get("same_photograph")),
+            "rule": MERGE_RULE + " Their pairs are neither different-person nor same-person pairs.",
         },
         "public": {"lfw_faces": int(len(lfw)), "lfw_people": int(len(lfw_labels))},
         "impostor": impostor,

@@ -794,6 +794,10 @@ def measure_posters(args, vectors, data, threshold, public):
             image["outcome"] = outcome(face)
             if is_compared(face):
                 image["embedding"] = face["embedding"]
+                image["rect"] = face["rect"]
+    # One photograph on two posters (a group poster and its member, or a photo filed twice)
+    # makes them one person, as one photo file does. Read from pixels, not faces.
+    same_photographs = posters.link_same_photographs(chosen)
     embeddings, names = public
     section = {
         "measured": True,
@@ -808,7 +812,7 @@ def measure_posters(args, vectors, data, threshold, public):
     }
     if args.poster_review:
         # For a person to read; not part of the curve.
-        review = {"source": section["source"], **posters.false_match_review(chosen, threshold)}
+        review = {"source": section["source"], **posters.false_match_review(chosen, threshold, same_photographs=same_photographs)}
         Path(args.poster_review).write_text(json.dumps(review, indent=2, ensure_ascii=False) + "\n")
     return section
 
@@ -817,7 +821,7 @@ POSTER_NOT = [
     "Sex and race are the words on the FBI poster, as the API returns them. They are not self-described, and many posters leave them out (unknown).",
     "The public here is LFW: celebrity press photos, enlarged 2x. A scan reads the user's own photos and video, which this does not measure.",
     "A poster's photos include age-progressions, drawings, and photos taken years apart. The miss rate between them is not the miss rate for a current photo.",
-    "The same person can be on two posters. Posters with the same name or the same photo file are merged; a person under two names is still counted as two, which only raises the false match rate.",
+    "The same person can be on two posters. Posters with the same name, the same photo file, or the same photograph are merged; a person under two names with different photographs is still counted as two, which only raises the false match rate.",
     "The FBI list changes every day. This is the list on the day it was read.",
 ]
 

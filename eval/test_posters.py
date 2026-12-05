@@ -247,6 +247,48 @@ class Measurement(unittest.TestCase):
         self.assertIsInstance(text, dict)
         self.assertEqual(posters.false_match_review([], 0.5)["poster_pairs"], [])
 
+    def test_one_photograph_on_two_posters_makes_them_one_person(self):
+        a, b, c = unit([1, 0, 0]), unit([0.9, 0.3, 0]), unit([0, 0, 1])
+        items = [
+            poster("u1", "GROUP POSTER", [photo(a, "s1"), photo(c, "s5")], sex="unknown"),
+            poster("u2", "ONE MEMBER", [photo(b, "s2")]),
+            poster("u3", "SOMEONE ELSE", [photo(b, "s3")]),
+            poster("u4", "FAR AWAY", [photo(-a, "s4")]),
+        ]
+        for i, item in enumerate(items):
+            for k, image in enumerate(item["images"]):
+                image["path"], image["rect"] = f"/p/{i}-{k}.jpg", [0, 0, 10, 10]
+        asked = []
+
+        def compare(path_a, rect_a, path_b, rect_b):
+            asked.append(tuple(sorted((path_a, path_b))))
+            return {"inliers": 50, "same": {path_a, path_b} == {"/p/0-0.jpg", "/p/1-0.jpg"}}
+
+        checked = posters.link_same_photographs(items, compare=compare, screen=0.5)
+        # Only pairs at or above the screen, on posters not already one person, are checked.
+        self.assertEqual(sorted(asked), [("/p/0-0.jpg", "/p/1-0.jpg"), ("/p/0-0.jpg", "/p/2-0.jpg"),
+                                         ("/p/1-0.jpg", "/p/2-0.jpg")])
+        self.assertEqual(items[0]["same_photograph"], ["u2"])
+        self.assertEqual(items[1]["same_photograph"], ["u1"])
+        self.assertNotIn("same_photograph", items[2])
+        self.assertEqual(len(checked), 3)
+        cluster = posters.person_clusters(items)
+        self.assertEqual(cluster[0], cluster[1])
+        self.assertEqual(len(set(cluster.tolist())), 3)
+        out = posters.statistics(items, np.zeros((0, 3)), [], 0.5, replicates=10)
+        self.assertEqual(out["people"]["posters_joined_by_the_same_photograph"], 2)
+        fm = out["impostor"]["poster_x_poster"]["false_match"]
+        # u3 still matches u1's and u2's photos, which are another poster's.
+        self.assertEqual(fm["count"], 2)
+        review = posters.false_match_review(items, 0.5, same_photographs=checked)
+        self.assertEqual(review["photo_pairs"], 2)
+        self.assertEqual(len(review["merged_as_one_photograph"]), 1)
+        self.assertEqual({p["title"] for p in review["merged_as_one_photograph"][0]["posters"]}, {"GROUP POSTER", "ONE MEMBER"})
+        # Linking again starts over rather than adding to old links.
+        posters.link_same_photographs(items, compare=lambda *_: {"same": False}, screen=0.5)
+        self.assertNotIn("same_photograph", items[0])
+        self.assertEqual(posters.link_same_photographs([], compare=compare), [])
+
     def test_genuine_pairs_and_posters_without_a_face(self):
         a = unit([1, 0, 0, 0])
         near = unit([1, 0.8, 0, 0])
@@ -466,6 +508,15 @@ class CurveAndCheck(unittest.TestCase):
         args = type("Args", (), {"no_posters": False, "posters": None, "poster_review": str(review_path)})()
         saved = rf.get_bytes
         rf.get_bytes = fake_get
+        linked = posters.link_same_photographs
+        seen_links = []
+
+        def link(chosen):
+            # The fake photos are not pictures; the pixel check is tested in test_same_photo.py.
+            seen_links.append(len(chosen))
+            return linked(chosen, compare=lambda *_: {"same": False})
+
+        posters.link_same_photographs = link
         original_pause = posters.PAUSE_SECONDS
         posters.PAUSE_SECONDS = 0.0
         try:
@@ -475,6 +526,8 @@ class CurveAndCheck(unittest.TestCase):
         finally:
             rf.get_bytes = saved
             posters.PAUSE_SECONDS = original_pause
+            posters.link_same_photographs = linked
+        self.assertEqual(seen_links, [5])
         self.assertTrue(section["measured"])
         self.assertTrue(section["list"]["complete"])
         self.assertEqual(section["list"]["kept"], {"missing": 1, "wanted": 4})

@@ -138,6 +138,15 @@ The owner paused the job that saves the FBI poster photos (§15) while real post
 - The `posters` branch keeps its last copy (2026-12-05, 810 photos) until someone deletes it. A phone ignores a copy over seven days old, so from 2026-12-12 it is not used even if real posters come back.
 - **To do when a Fast curve passes the poster-photo gate and real posters go back on:** restore the schedule and push triggers written in the workflow's header comment, and run it once by hand so the copy is fresh before the first phone update.
 
+## 19. One photograph on two posters is one person (2026-12-05)
+
+The owner asked for the most accurate measurement. The review in §17 showed that 22 of 24 poster pairs behind the false matches were a group poster against one member's own poster, and the failing Male pair is two posters whose second photos cross: each carries a file named for the other's surname that matches the other's first photo. Whether those are copies of one photograph can be read from pixels, without reading a face.
+
+- `eval/same_photo.py` decides it from the face's surroundings and the face box's own pixels after one fitted move (keypoints, RANSAC, correlation 0.95 or more). On LFW it joined all 389 made copies and none of 1,000 pairs of different people or 300 photographs with another face pasted in (`eval/README.md`, "Same photograph"; `eval/calibrate_same_photo.py` reproduces it).
+- Posters with one photograph are one person, as posters with one photo file already were. Every pair of photos on posters not already one person that scores 0.5 or more is checked. The rule and its thresholds are fixed before the run that uses them.
+- The review file lists every pair joined this way, with both FBI pages and the photos' captions, so a person can still read it. The curve counts only how many posters were joined.
+- It changes nothing else: not the threshold, not the gate rates, not the group limits. If the Male pair is not one photograph, the gate still fails on it and real posters stay off.
+
 ## 17. Real FBI posters are off again (2026-12-05)
 
 §16 said real posters go off if the poster-photo gate fails on the fixed classifier's set. It failed. `bundles/fast/curve.json` is now the full run of workflow `measure` on 2026-12-05 (run 47456435131), with `real_posters_allowed: false`. The threshold (0.60) and the 48 px compare size are unchanged.
