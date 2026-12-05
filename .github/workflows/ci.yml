@@ -218,10 +218,11 @@ jobs:
           validate-wrappers: true
       # Gradle dependency verification. The build is run once with every artifact it resolves
       # (Google Maven, Maven Central, the plugin portal) hashed by Gradle, for the debug and
-      # release builds and the JVM tests, and the result must equal the committed
+      # release builds and the JVM tests, and the result must agree with the committed
       # android/gradle/verification-metadata.xml. When it does not (or that file is not
       # committed yet), the job fails, prints the generated file, and uploads it as the
-      # `gradle-verification-metadata` artifact for review and commit. Nobody types these hashes.
+      # `gradle-verification-metadata` artifact for review and commit. Nobody types these hashes,
+      # except the two plugin-portal marker copies listed as also-trust (see gradle_verify.py).
       - name: Gradle verification metadata matches what the build resolves
         working-directory: android
         run: |
@@ -237,11 +238,15 @@ jobs:
             cat gradle/verification-metadata.xml
             exit 1
           fi
-          if ! diff -u "$committed" gradle/verification-metadata.xml; then
-            echo "::error::android/gradle/verification-metadata.xml differs from what the build resolves. Review the diff above; the generated file is the gradle-verification-metadata artifact."
+          # Same configuration, same artifacts, and every resolved hash one the committed
+          # file trusts (scripts/gradle_verify.py says why a plugin marker has two).
+          if ! python3 ../scripts/gradle_verify.py "$committed" gradle/verification-metadata.xml; then
+            echo "::error::android/gradle/verification-metadata.xml does not match what the build resolves. Review the lines above; the generated file is the gradle-verification-metadata artifact."
             cat gradle/verification-metadata.xml
             exit 1
           fi
+          # The next step enforces the committed file, not the one just generated.
+          cp "$committed" gradle/verification-metadata.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

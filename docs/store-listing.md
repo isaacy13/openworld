@@ -42,7 +42,7 @@ The highest fitting rating (Apple 18+, Google "Mature 17+" or the closest), with
 ## Google Play Data safety
 
 - Data collected: **none**. Data shared: **none**. Everything is processed on the device and never sent off it.
-- Encrypted in transit: yes (Update posters uses HTTPS to FBI servers and sends nothing about the user).
+- Encrypted in transit: yes. Update posters uses HTTPS to FBI servers and, for a photo fbi.gov refuses, to OpenWorld's saved copy on `raw.githubusercontent.com`. It sends nothing about the user. GitHub, like the FBI, sees the device's internet address; OpenWorld receives no log of it. Counsel should confirm that this is still "not collected" ([legal review](legal-review.md)).
 - Deletion: the user deletes results in the app, or the app.
 - Re-check before each release that the manifest still has only INTERNET (used by Update posters alone).
 
