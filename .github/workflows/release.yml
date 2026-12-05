@@ -211,8 +211,10 @@ jobs:
 
   apple:
     name: Apple XCFramework and macOS CLI
-    runs-on: macos-15
-    timeout-minutes: 75
+    # The owner's own Mac when the repository variable APPLE_RUNNER names its runner label;
+    # never for pull requests, which anyone can open on a public repository.
+    runs-on: ${{ (vars.APPLE_RUNNER != '' && github.event_name != 'pull_request') && vars.APPLE_RUNNER || 'macos-15' }}
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -226,15 +228,16 @@ jobs:
           python-version: "3.12"
       - name: source date
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
-      # The ONNX Runtime archive, kept between runs. download.onnxruntime.ai sometimes
-      # serves another host's certificate; a copy fetched once is reused. build-core.sh
-      # re-checks its SHA-256 against the pin before using it, so a cache cannot change it.
+      # ONNX Runtime, kept between runs: the NuGet package (build-ort.sh re-checks its published
+      # SHA-512 before using it) and the macOS framework built from the pinned source commit,
+      # which takes an hour or more the first time.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: apple/build/cache
-          key: ort-pod-${{ hashFiles('apple/scripts/build-core.sh') }}
-      # The core for iOS and the Mac app, with ONNX Runtime linked statically from Microsoft's
-      # archive pinned by SHA-256 in that script.
+          path: |
+            apple/build/cache/*.nupkg
+            apple/build/cache/ort-macos-*
+          key: ort-${{ hashFiles('apple/scripts/build-ort.sh') }}
+      # The core for iOS and the Mac app, with ONNX Runtime linked statically (build-ort.sh).
       - name: core and ONNX Runtime XCFrameworks
         run: apple/scripts/build-core.sh
       - name: pinned ONNX Runtime for the CLI

@@ -18,7 +18,7 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 
 - [ ] **A Fast curve that passes the poster-photo gate on every kept poster.** The 2026-12-05 run failed one group limit ([decisions §17](decisions.md)), so real posters are off.
 - [ ] **The saved photo copy turned back on** once that curve is committed: restore the schedule and push triggers in `.github/workflows/posters.yml` (its header comment has them) and run it once by hand ([decisions §18](decisions.md)).
-- [ ] **The `apple` CI job green.** It cannot download the pinned ONNX Runtime archive while `download.onnxruntime.ai` serves the wrong certificate. `apple/scripts/build-core.sh` then tries the owner's copy on this repository's release `deps-onnxruntime-c-1.24.2`, kept only with the same SHA-256; that copy has to be uploaded.
+- [ ] **The `apple` CI job green.** `download.onnxruntime.ai` served the wrong certificate and a file with the wrong SHA-256, so `apple/scripts/build-ort.sh` now takes iOS from Microsoft's NuGet package and builds macOS from Microsoft's source at a pinned commit. Its first run on CI has to pass.
 - [ ] **The work merged to the default branch.** Scheduled jobs, the photo copy's included, run only there.
 - [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).
 - [ ] **Phone thermals** measured on named phones (below).

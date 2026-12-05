@@ -6,19 +6,12 @@
 #   apple/build/OpenWorldCore.xcframework  libopenworld_core.a for iOS, the iOS simulator, and
 #                                          macOS, with include/openworld.h and a module map
 #                                          (module OpenWorldCore) so Swift calls ow_call directly.
-#   apple/build/onnxruntime.xcframework    ONNX Runtime's official static C/C++ xcframework.
+#   apple/build/onnxruntime.xcframework    ONNX Runtime 1.24.2, static, for the same three
+#                                          (scripts/build-ort.sh: iOS from Microsoft's NuGet
+#                                          package, macOS built from Microsoft's source, both pinned).
 #
-# ONNX Runtime comes from the onnxruntime-c CocoaPods archive that Microsoft's
-# onnxruntime-swift-package-manager 1.24.2 pins as its binary target:
-#
-#   https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.24.2.zip
-#   SHA-256 f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54
-#
-# The digest is the `checksum:` published in that package's Package.swift at tag 1.24.2
-# (github.com/microsoft/onnxruntime-swift-package-manager). The archive is kept only when its
-# SHA-256 matches. ONNX Runtime 1.24 serves C API version 24, which the core's `ort` crate asks
-# for (feature api-24). To move to a newer release, take the URL and checksum from that
-# package's Package.swift at the new tag and set ORT_POD_URL and ORT_POD_SHA256.
+# ONNX Runtime 1.24 serves C API version 24, which the core's `ort` crate asks for (feature
+# api-24). build-ort.sh says where each slice comes from and how it is checked.
 #
 # The core is built with `--no-default-features --features fixture,coreml,network`: no ort-dynamic, so
 # ONNX Runtime is linked statically, and Core ML is tried before the CPU. Only the staticlib is
@@ -37,53 +30,13 @@ set -euo pipefail
 apple="$(cd "$(dirname "$0")/.." && pwd)"
 repo="$(cd "$apple/.." && pwd)"
 build="$apple/build"
-ort_url="${ORT_POD_URL:-https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.24.2.zip}"
-# The same file, uploaded by the owner to this repository's release `deps-onnxruntime-c-1.24.2`,
-# for when Microsoft's host fails (it served another host's certificate in December 2026).
-# It is tried only after Microsoft's, and kept only with the same SHA-256 pin.
-ort_copy="${ORT_POD_COPY_URL:-https://github.com/isaacy13/openworld/releases/download/deps-onnxruntime-c-1.24.2/pod-archive-onnxruntime-c-1.24.2.zip}"
-ort_sha="${ORT_POD_SHA256:-f7100a992d2a8135168c8afd831e6a58b465349101982aa58b3e11d36e600b54}"
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export MACOSX_DEPLOYMENT_TARGET=14.0
 
 mkdir -p "$build/cache"
 
-# ONNX Runtime, pinned by SHA-256.
-archive="$build/cache/$(basename "$ort_url")"
-if [ ! -f "$archive" ] || [ "$(shasum -a 256 "$archive" | cut -d' ' -f1)" != "$ort_sha" ]; then
-  rm -f "$archive"
-  for source in "$ort_url" "$ort_copy"; do
-    [ -n "$source" ] || continue
-    rm -f "$archive.part"
-    # --retry-all-errors also retries a certificate error: some CDN edges serve the wrong one.
-    if ! curl -fL --retry 4 --retry-delay 10 --retry-all-errors -o "$archive.part" "$source"; then
-      echo "ONNX Runtime archive: $source did not answer; trying the next source." >&2
-      continue
-    fi
-    got="$(shasum -a 256 "$archive.part" | cut -d' ' -f1)"
-    if [ "$got" != "$ort_sha" ]; then
-      echo "ONNX Runtime archive from $source has SHA-256 $got, not the pin $ort_sha. Refusing it." >&2
-      continue
-    fi
-    mv "$archive.part" "$archive"
-    break
-  done
-  rm -f "$archive.part"
-  if [ ! -f "$archive" ]; then
-    echo "No source gave the ONNX Runtime archive with SHA-256 $ort_sha. Refusing." >&2
-    exit 1
-  fi
-fi
-rm -rf "$build/ort-unpacked" "$build/onnxruntime.xcframework"
-mkdir -p "$build/ort-unpacked"
-unzip -q "$archive" -d "$build/ort-unpacked"
-found="$(find "$build/ort-unpacked" -maxdepth 3 -type d -name onnxruntime.xcframework | head -n 1)"
-if [ -z "$found" ]; then
-  echo "onnxruntime.xcframework is not in $(basename "$archive"). Refusing." >&2
-  exit 1
-fi
-mv "$found" "$build/onnxruntime.xcframework"
-rm -rf "$build/ort-unpacked"
+# ONNX Runtime, pinned (scripts/build-ort.sh).
+"$apple/scripts/build-ort.sh"
 ort="$build/onnxruntime.xcframework"
 slice() {
   find "$ort" -maxdepth 1 -type d -name "$1" | head -n 1
