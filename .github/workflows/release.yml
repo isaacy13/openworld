@@ -226,6 +226,13 @@ jobs:
           python-version: "3.12"
       - name: source date
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      # The ONNX Runtime archive, kept between runs. download.onnxruntime.ai sometimes
+      # serves another host's certificate; a copy fetched once is reused. build-core.sh
+      # re-checks its SHA-256 against the pin before using it, so a cache cannot change it.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apple/build/cache
+          key: ort-pod-${{ hashFiles('apple/scripts/build-core.sh') }}
       # The core for iOS and the Mac app, with ONNX Runtime linked statically from Microsoft's
       # archive pinned by SHA-256 in that script.
       - name: core and ONNX Runtime XCFrameworks

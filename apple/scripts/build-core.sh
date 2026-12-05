@@ -47,7 +47,8 @@ mkdir -p "$build/cache"
 # ONNX Runtime, pinned by SHA-256.
 archive="$build/cache/$(basename "$ort_url")"
 if [ ! -f "$archive" ] || [ "$(shasum -a 256 "$archive" | cut -d' ' -f1)" != "$ort_sha" ]; then
-  curl -fL --retry 3 -o "$archive.part" "$ort_url"
+  # --retry-all-errors also retries a certificate error: some CDN edges serve the wrong one.
+  curl -fL --retry 6 --retry-delay 10 --retry-all-errors -o "$archive.part" "$ort_url"
   got="$(shasum -a 256 "$archive.part" | cut -d' ' -f1)"
   if [ "$got" != "$ort_sha" ]; then
     rm -f "$archive.part"
