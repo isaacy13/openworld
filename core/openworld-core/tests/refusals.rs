@@ -284,7 +284,7 @@ fn a_network_pack_needs_installed_weights_and_its_own_embedder() {
     assert!(report.tracks.is_empty());
     assert_eq!(report.perception, "onnx");
     assert!(report.perception_note.is_none());
-    assert_eq!(report.provider, "CPUExecutionProvider");
+    assert_eq!(report.provider, openworld_core::onnx_exec::CPU_PROVIDER);
     assert_eq!(report.execution, "cpu");
     assert!(report.device_note.as_ref().is_some_and(|l| l.is(copy::CPU_NOTE)));
     assert!(report.chance.as_ref().is_some_and(|l| l.is(copy::CHANCE_UNKNOWN)), "{:?}", report.chance);

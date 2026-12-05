@@ -69,6 +69,30 @@ jobs:
       - name: the Apple catalog of core sentences is current
         run: python3 scripts/core_strings.py core/target/release/openworld --check
 
+  # The core on OpenCV DNN, Linux's engine (decisions §22), built from pinned source.
+  core-opencv:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.97.0
+          components: clippy, llvm-tools-preview
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: core
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/opencv/linux-x86_64
+          key: opencv-${{ hashFiles('scripts/build_opencv.py') }}
+      - run: python3 scripts/build_opencv.py
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: clippy
+        run: cargo clippy --manifest-path core/Cargo.toml -p openworld-core -p openworld-cli --all-targets --features openworld-core/opencv -- -D warnings
+      - name: tests
+        run: cargo test --manifest-path core/Cargo.toml -p openworld-core -p openworld-cli --features openworld-core/opencv
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 40

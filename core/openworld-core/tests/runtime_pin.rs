@@ -3,6 +3,8 @@
 //! ONNX Runtime is loaded only when its bytes are the pinned build. This file is
 //! its own test program, so the runtime it loads (once per process) is the one
 //! `OPENWORLD_ORT_LIB` names here, and no other test can load the real one first.
+//! With the `opencv` feature there is no runtime file: OpenCV is linked statically.
+#![cfg(not(feature = "opencv"))]
 
 mod common;
 

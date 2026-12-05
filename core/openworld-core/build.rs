@@ -40,7 +40,10 @@ fn link_opencv(manifest_dir: &Path, root: &Path) {
     // Static libraries link in dependency order: the modules, then what they use.
     let mut libs: Vec<PathBuf> = Vec::new();
     collect_archives(&prefix, &mut libs);
-    let name = |p: &PathBuf| p.file_stem().unwrap().to_string_lossy().trim_start_matches("lib").to_string();
+    let name = |p: &PathBuf| {
+        let stem = p.file_stem().unwrap().to_string_lossy().to_string();
+        stem.strip_prefix("lib").map(str::to_string).unwrap_or(stem)
+    };
     for module in ["opencv_dnn", "opencv_geometry", "opencv_flann", "opencv_imgproc", "opencv_core"] {
         if let Some(lib) = libs.iter().find(|p| name(p) == module) {
             println!("cargo:rustc-link-search=native={}", lib.parent().unwrap().display());

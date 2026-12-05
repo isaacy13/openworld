@@ -1440,7 +1440,8 @@ def hardware(args, vector_providers, scan_providers):
         bench = {"error": bench.stderr.strip()[-400:]}
     ort = os.environ.get("OPENWORLD_ORT_LIB")
     return {
-        "measured_on": "CPU. The library's vectors and every scan ran with ONNX Runtime's CPU provider.",
+        "measured_on": "CPU. The library's vectors and every scan ran with "
+        + ("OpenCV DNN (its own engine)." if "OpenCvCpu" in vector_providers else "ONNX Runtime's CPU provider."),
         "vectors_provider": sorted(vector_providers),
         "scan_provider": sorted(scan_providers),
         "platform": platform.platform(),
