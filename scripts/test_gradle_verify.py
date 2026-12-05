@@ -44,9 +44,16 @@ class GradleVerify(unittest.TestCase):
     def test_a_hash_nobody_trusted_fails(self):
         self.assertEqual(len(self.check(doc(marker(A, B)), doc(marker(C)))), 1)
 
-    def test_a_new_or_stale_artifact_fails(self):
+    def test_a_new_artifact_fails(self):
         self.assertEqual(len(self.check(doc(), doc(marker(A)))), 1)
-        self.assertEqual(len(self.check(doc(marker(A)), doc())), 1)
+
+    def test_a_pin_the_build_did_not_report_is_only_a_note(self):
+        self.assertEqual(self.check(doc(marker(A)), doc()), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            c, g = Path(tmp, "c.xml"), Path(tmp, "g.xml")
+            c.write_text(doc(marker(A)))
+            g.write_text(doc())
+            self.assertEqual(gradle_verify.unused(str(c), str(g)), ["k:k.gradle.plugin:2:k.gradle.plugin-2.pom"])
 
     def test_a_changed_configuration_fails(self):
         self.assertEqual(len(self.check(doc(marker(A)), doc(marker(A)).replace("true", "false"))), 1)

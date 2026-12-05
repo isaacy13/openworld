@@ -4,8 +4,8 @@
 
     python3 scripts/gradle_verify.py COMMITTED GENERATED
 
-They agree when the configuration is the same, they list the same artifacts, and every
-hash the build resolved is one the committed file trusts (its `sha256` value or an
+They agree when the configuration is the same, every artifact the build resolved is
+committed, and every hash it resolved is one the committed file trusts (its `sha256` value or an
 `also-trust` beside it). `also-trust` exists for one case: the Gradle plugin portal
 serves its own copy of some plugin markers, with different bytes from Maven Central's,
 and a runner uses the portal when Maven Central does not answer. Both copies are listed,
@@ -42,8 +42,6 @@ def problems(committed: str, generated: str) -> list[str]:
         found.append("the <configuration> differs")
     for key in sorted(set(got) - set(want)):
         found.append(f"not committed: {':'.join(key)} {sorted(got[key])}")
-    for key in sorted(set(want) - set(got)):
-        found.append(f"committed but no longer resolved: {':'.join(key)}")
     for key in sorted(set(want) & set(got)):
         extra = got[key] - want[key]
         if extra:
@@ -51,10 +49,19 @@ def problems(committed: str, generated: str) -> list[str]:
     return found
 
 
+def unused(committed: str, generated: str) -> list[str]:
+    """Pins the build did not report. With a warm Gradle cache, Gradle reuses its parsed
+    copy of some BOM metadata and does not hash the file again, so these can be in use.
+    A pin for a file nobody reads lets nothing in, so this is a note, not a failure."""
+    return [":".join(key) for key in sorted(set(read(committed)[1]) - set(read(generated)[1]))]
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 3:
         print(__doc__, file=sys.stderr)
         return 2
+    for key in unused(argv[1], argv[2]):
+        print(f"note: committed, not reported by this build (cached metadata, or no longer used): {key}")
     found = problems(argv[1], argv[2])
     for line in found:
         print(line)

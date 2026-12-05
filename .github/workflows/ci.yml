@@ -222,8 +222,8 @@ jobs:
           cache-read-only: false
       # Gradle dependency verification. The build is run once with every artifact it resolves
       # (Google Maven, Maven Central, the plugin portal) hashed by Gradle, for the debug and
-      # release builds and the JVM tests, and the result must agree with the committed
-      # android/gradle/verification-metadata.xml. When it does not (or that file is not
+      # release builds and the JVM tests; every artifact it resolved must be in the committed
+      # android/gradle/verification-metadata.xml with a hash it trusts. When one is not (or that file is not
       # committed yet), the job fails, prints the generated file, and uploads it as the
       # `gradle-verification-metadata` artifact for review and commit. Nobody types these hashes,
       # except the two plugin-portal marker copies listed as also-trust (see gradle_verify.py).
