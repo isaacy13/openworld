@@ -28,11 +28,12 @@ final class NativeCoreTests: XCTestCase {
         Answers.decode(core?.call(request.json) ?? "", as: type)
     }
 
-    func testUpdatePostersRefusesUntilACurveAllowsRealPosters() throws {
+    /// Fast's measured curve allows real posters; Accurate has no curve yet, so it must refuse.
+    func testUpdatePostersRefusesABundleWhoseCurveDoesNotAllowRealPosters() throws {
         let core = try linked()
-        let request = Request.postersUpdate(bundles: places.bundles.path, bundle: "fast", posters: places.posters.path).json
+        let request = Request.postersUpdate(bundles: places.bundles.path, bundle: "accurate", posters: places.posters.path).json
         guard case .refused(let code, _) = Answers.decode(core.call(request) { _ in }, as: PostersUpdateAnswer.self) else {
-            return XCTFail("Update posters ran without a curve")
+            return XCTFail("Update posters ran for a bundle without a curve")
         }
         XCTAssertEqual(code, "real_posters_off")
     }

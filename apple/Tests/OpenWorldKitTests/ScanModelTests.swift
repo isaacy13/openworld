@@ -139,7 +139,7 @@ final class ScanModelTests: XCTestCase {
         let model = model()
         await model.bootstrap()
         await model.updatePosters()
-        XCTAssertEqual(model.update, .refused(Line(code: "real_posters_off", text: "Real FBI photos stay off. No bundle has a curve that allows them.")))
+        XCTAssertEqual(model.update, .refused(Line(code: "real_posters_off", text: "Real FBI photos stay off for this bundle. Its curve does not allow them.")))
         XCTAssertEqual(
             core.requests.last { $0.contains("posters_update") },
             Request.postersUpdate(bundles: places.bundles.path, bundle: "fast", posters: places.posters.path).json

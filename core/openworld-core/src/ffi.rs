@@ -502,7 +502,7 @@ mod tests {
         let request = CString::new(request.to_string()).unwrap();
         let job = ow_job_start(request.as_ptr(), None, std::ptr::null_mut(), std::ptr::null_mut());
         // Rows of 12 bytes at a stride of 16; the last row stops at its pixels.
-        let mut pixels = vec![0u8; 16 * 2 + 12];
+        let mut pixels = [0u8; 16 * 2 + 12];
         for row in 0..3 {
             pixels[row * 16..row * 16 + 12].fill(77);
         }

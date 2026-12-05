@@ -1034,13 +1034,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opening a poster visits fbi.gov, and updating posters downloads them from api.fbi.gov. Those sites see your device's internet address, as any website does."
+            "value": "Opening a poster visits fbi.gov. Updating posters downloads them from api.fbi.gov, and any photo fbi.gov refuses from OpenWorld's saved copy on GitHub. Those sites see your device's internet address, as any website does."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir un cartel visita fbi.gov, y actualizar los carteles los descarga de api.fbi.gov. Esos sitios ven la dirección de internet de tu dispositivo, como cualquier sitio web."
+            "value": "Abrir un cartel visita fbi.gov. Actualizar los carteles los descarga de api.fbi.gov y, si fbi.gov rechaza alguna foto, de la copia guardada de OpenWorld en GitHub. Esos sitios ven la dirección de internet de tu dispositivo, como cualquier sitio web."
           }
         }
       }
@@ -1664,13 +1664,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Real FBI photos stay off. No bundle has a curve that allows them."
+            "value": "Real FBI photos stay off for this bundle. Its curve does not allow them."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las fotos reales del FBI permanecen desactivadas. Ningún paquete de modelos tiene una curva que las permita."
+            "value": "Las fotos reales del FBI permanecen desactivadas para este paquete de modelos. Su curva no las permite."
           }
         }
       }

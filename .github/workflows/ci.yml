@@ -50,7 +50,7 @@ jobs:
           cargo fmt --manifest-path core/Cargo.toml --all --check
           cargo fmt --manifest-path eval/real/Cargo.toml --all --check
       - name: clippy
-        run: cargo clippy --manifest-path core/Cargo.toml -p openworld-core -p openworld-cli -- -D warnings
+        run: cargo clippy --manifest-path core/Cargo.toml -p openworld-core -p openworld-cli --all-targets -- -D warnings
       - name: tests and line coverage
         run: cargo llvm-cov --manifest-path core/Cargo.toml --workspace --fail-under-lines 85
       - name: a build without the demo markers refuses demo posters

@@ -584,7 +584,7 @@ Quoted from `core/openworld-core/src/copy.rs` unless noted. Each change keeps th
    - Suggested:
      > "OpenWorld does not report anything to an agency."
    - Add a network line, shown when real posters are on:
-     > "Updating posters downloads them from api.fbi.gov. Opening a poster visits fbi.gov. Those sites see your device's internet address, as any website does."
+     > "Opening a poster visits fbi.gov. Updating posters downloads them from api.fbi.gov, and any photo fbi.gov refuses from OpenWorld's saved copy on GitHub. Those sites see your device's internet address, as any website does."
 
    *Why:* FTC deception (literal truth of express claims).
 

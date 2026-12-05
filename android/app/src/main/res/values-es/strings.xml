@@ -222,7 +222,7 @@
     <string name="core_missing_pack">Falta el paquete de carteles. Se rechaza.</string>
     <string name="core_missing_weights">Los pesos del paquete de modelos no están instalados, o su SHA-256 no está fijado. Se rechaza.</string>
     <string name="core_motion_clip_unread">No se analizó el video de esta foto en movimiento.</string>
-    <string name="core_network_note">Abrir un cartel visita fbi.gov, y actualizar los carteles los descarga de api.fbi.gov. Esos sitios ven la dirección de internet de tu dispositivo, como cualquier sitio web.</string>
+    <string name="core_network_note">Abrir un cartel visita fbi.gov. Actualizar los carteles los descarga de api.fbi.gov y, si fbi.gov rechaza alguna foto, de la copia guardada de OpenWorld en GitHub. Esos sitios ven la dirección de internet de tu dispositivo, como cualquier sitio web.</string>
     <string name="core_network_off">Esta versión no tiene código de red. Los carteles no se cambiaron.</string>
     <string name="core_no_agency">OpenWorld no informa nada a ninguna agencia.</string>
     <string name="core_no_camera">Importa un archivo que ya tengas. No hay cámara.</string>
@@ -257,7 +257,7 @@
     <string name="core_posters_runtime">Los modelos de rostros se detuvieron al comprobar las fotos de los carteles. Los carteles no se cambiaron.</string>
     <string name="core_posters_stale">Los carteles se obtuvieron hace más de un día.</string>
     <string name="core_posters_unwritten">No se pudieron escribir los nuevos carteles. Los carteles no se cambiaron.</string>
-    <string name="core_real_posters_off">Las fotos reales del FBI permanecen desactivadas. Ningún paquete de modelos tiene una curva que las permita.</string>
+    <string name="core_real_posters_off">Las fotos reales del FBI permanecen desactivadas para este paquete de modelos. Su curva no las permite.</string>
     <string name="core_result_unwritten">No se pudo escribir el resultado.</string>
     <string name="core_runtime">ONNX Runtime no se cargó. Se rechaza.</string>
     <string name="core_scan_killed">El sistema cerró OpenWorld antes de que terminara el análisis.</string>

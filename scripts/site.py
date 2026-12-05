@@ -15,6 +15,7 @@ import hashlib
 import html
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +76,11 @@ def build(out: Path, fragment: bool) -> None:
     out.mkdir(parents=True, exist_ok=True)
     style = (SITE / "style.css").read_text()
     index = (SITE / "index.html").read_text().replace("/*{{style}}*/", style)
+    # The Fast bundle's locked cutoff comes from its manifest, so the page cannot drift from it.
+    fast = tomllib.loads((ROOT / "bundles/fast/manifest.toml").read_text())
+    if "{{fast_threshold}}" not in index:
+        sys.exit("site/index.html no longer shows the Fast cutoff ({{fast_threshold}})")
+    index = index.replace("{{fast_threshold}}", f"{fast['threshold']:.2f}")
     head, body = index.split("<!-- body -->", 1)
     if fragment:
         (out / "index.html").write_text(head + body)

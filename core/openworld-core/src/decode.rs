@@ -2733,8 +2733,11 @@ mod tests {
         out
     }
 
+    /// One test page: width, height, photometric, samples, orientation, pixels.
+    type TiffPage<'a> = (u32, u32, u16, u16, u16, &'a [u8]);
+
     /// Uncompressed pages. `samples` is 1, 3, or 4. `orientation` is the camera tag for that page.
-    fn coded_tiff(pages: &[(u32, u32, u16, u16, u16, &[u8])]) -> Vec<u8> {
+    fn coded_tiff(pages: &[TiffPage]) -> Vec<u8> {
         let entry_count = 10u16;
         let ifd_len = 2 + usize::from(entry_count) * 12 + 4;
         let mut cursor = 8usize;
@@ -2845,7 +2848,7 @@ mod tests {
     }
 
     /// 16-bit samples, little-endian, each 8-bit value stored in the high byte.
-    fn wide_tiff(pages: &[(u32, u32, u16, u16, u16, &[u8])]) -> Vec<u8> {
+    fn wide_tiff(pages: &[TiffPage]) -> Vec<u8> {
         let widened: Vec<(u32, u32, u16, u16, u16, Vec<u8>)> = pages
             .iter()
             .map(|(width, height, photometric, samples, orientation, bytes)| {
@@ -3250,9 +3253,8 @@ mod tests {
         let path = write_bytes("webpanim", &bytes);
         let probed = super::probe(&path);
         let _ = fs::remove_file(&path);
-        match probed {
-            Ok(info) => assert!(info.video, "an animated webp was read as one still"),
-            Err(_) => {}
+        if let Ok(info) = probed {
+            assert!(info.video, "an animated webp was read as one still");
         }
         assert!(super::animated_webp(&write_bytes("webpanim2", &bytes)));
     }

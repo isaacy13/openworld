@@ -78,7 +78,7 @@ pub const LEAVE_MISSING: Copy = ("leave_missing", "This opens an FBI missing-per
 pub const LOOKALIKE: Copy = ("lookalike", "Look-alikes, relatives, and old photos can pass the cutoff.");
 pub const DO_NOT_SHARE: Copy =
     ("do_not_share", "Do not post or share this result. A possible candidate can be a stranger who looks alike.");
-pub const NETWORK_NOTE: Copy = ("network_note", "Opening a poster visits fbi.gov, and updating posters downloads them from api.fbi.gov. Those sites see your device's internet address, as any website does.");
+pub const NETWORK_NOTE: Copy = ("network_note", "Opening a poster visits fbi.gov. Updating posters downloads them from api.fbi.gov, and any photo fbi.gov refuses from OpenWorld's saved copy on GitHub. Those sites see your device's internet address, as any website does.");
 pub const ONLY_FBI: Copy = ("only_fbi", "OpenWorld only opens an FBI page.");
 pub const UNAUTHENTICATED: Copy = ("unauthenticated", "This file is not authenticated.");
 
@@ -177,7 +177,7 @@ pub const R_OUT_FOREIGN: Copy =
 pub const R_OUT_OVERLAP: Copy = ("out_overlap", "The result folder cannot hold the file, the posters, or the bundles. Refusing.");
 pub const R_OUT_REPLACE: Copy = ("out_replace", "The output directory could not be replaced. Refusing.");
 pub const R_BAD_REQUEST: Copy = ("bad_request", "The scan request was not understood. Refusing.");
-pub const R_REAL_POSTERS_OFF: Copy = ("real_posters_off", "Real FBI photos stay off. No bundle has a curve that allows them.");
+pub const R_REAL_POSTERS_OFF: Copy = ("real_posters_off", "Real FBI photos stay off for this bundle. Its curve does not allow them.");
 pub const R_DELETE_FOREIGN: Copy = ("delete_foreign", "Refusing to delete a directory that is not an OpenWorld result.");
 pub const R_DELETE_FAILED: Copy = ("delete_failed", "The result could not be deleted.");
 pub const DELETED: Copy = ("deleted", "Deleted.");

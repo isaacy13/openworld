@@ -32,7 +32,7 @@ On iPhone, iPad, and Mac, results are excluded from iCloud and device backups, a
 
 A scan never uses the internet. OpenWorld connects to the internet only when you ask it to:
 
-- **Update posters** downloads the public FBI poster list and poster photos from `api.fbi.gov`, `www.fbi.gov`, and `fbi.gov`, over HTTPS. The request names OpenWorld and carries no cookies. It sends nothing about your files. These FBI sites see your device's internet address, as any website does.
+- **Update posters** downloads the public FBI poster list and poster photos from `api.fbi.gov`, `www.fbi.gov`, and `fbi.gov`, over HTTPS. When fbi.gov refuses a photo, it downloads that photo from OpenWorld's saved copy of the FBI photos on GitHub (`raw.githubusercontent.com`), and only if the copy is at most 7 days old and the photo's hash matches. The requests name OpenWorld and carry no cookies. They send nothing about your files. These sites, including GitHub, see your device's internet address, as any website does.
 - **Open FBI page** opens one poster's page on fbi.gov in your browser. Your browser, and the FBI's website, then work under their own privacy policies.
 
 The policies and licenses are built into the app, so reading them uses no network. The FBI's handling of a visit to its sites is described in the FBI's own privacy policy, not this one.
