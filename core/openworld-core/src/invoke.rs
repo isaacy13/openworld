@@ -154,7 +154,7 @@ pub fn run(call: Call, stop: Option<&StopFlag>, events: &mut dyn FnMut(Event)) -
             "api": API_VERSION,
             "library": env!("CARGO_PKG_VERSION"),
             "demo_posters": cfg!(feature = "fixture"),
-            "providers": crate::runtime::available_providers(),
+            "providers": crate::onnx_exec::available_providers(),
         }),
     }
 }

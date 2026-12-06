@@ -44,7 +44,7 @@ Option 6 (§22):
 ## Done
 
 - **Linux engine chosen: OpenCV DNN.** Workflow `engines` (`eval/engines/`, run 47557351042) measured OpenCV DNN and tract against ONNX Runtime 1.28.0. Both agree (SFace lowest cosine 0.9999998 on 300 LFW faces; YuNet the same 41 faces on 30 frames, boxes 0 px apart). OpenCV is faster; the times are in §22.
-- **Linux switched to OpenCV DNN** (2026-12-06). The curve re-measured on it (workflow `measure`, run 47570913392) reads as the ONNX Runtime run did and is now `bundles/fast/curve.json`. The Linux CLI, desktop app, and Flatpak are built with the `opencv` feature and ship no ONNX Runtime. The notices and an OpenCV SBOM (`scripts/opencv_sbom.py`) list OpenCV, its built-in libraries, and its MLAS copy.
+- **Linux switched to OpenCV DNN** (2026-12-06). The curve re-measured on it (workflow `measure`, run 47570913392) reads as the ONNX Runtime run did and is now `bundles/fast/curve.json`. Linux builds always use OpenCV DNN (picked by target) and contain no ONNX Runtime. The notices and an OpenCV SBOM (`scripts/opencv_sbom.py`) list OpenCV, its built-in libraries, and its MLAS copy.
 
 ## Next steps, in order
 

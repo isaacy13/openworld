@@ -37,7 +37,8 @@ Every result says how many false candidates chance alone would give that scan. W
 You need Rust, Python 3, and FFmpeg.
 
 ```sh
-python3 scripts/fetch_ort.py              # pinned ONNX Runtime, checked by SHA-256
+python3 scripts/build_opencv.py           # Linux: OpenCV DNN from pinned source (about 10 minutes)
+python3 scripts/fetch_ort.py              # Windows and macOS instead: pinned ONNX Runtime, checked by SHA-256
 cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
 core/target/release/openworld demo --out /tmp/openworld-demo
 ```

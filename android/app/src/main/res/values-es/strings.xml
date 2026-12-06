@@ -259,7 +259,7 @@
     <string name="core_posters_unwritten">No se pudieron escribir los nuevos carteles. Los carteles no se cambiaron.</string>
     <string name="core_real_posters_off">Las fotos reales del FBI permanecen desactivadas para este paquete de modelos. Su curva no las permite.</string>
     <string name="core_result_unwritten">No se pudo escribir el resultado.</string>
-    <string name="core_runtime">ONNX Runtime no se cargó. Se rechaza.</string>
+    <string name="core_runtime">Los modelos de rostros no se cargaron. Se rechaza.</string>
     <string name="core_scan_killed">El sistema cerró OpenWorld antes de que terminara el análisis.</string>
     <string name="core_skip_no_face">No se encontró ningún rostro en la foto del cartel.</string>
     <string name="core_skip_no_photo">El cartel no tiene foto en una dirección del FBI.</string>

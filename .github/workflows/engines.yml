@@ -1,7 +1,8 @@
 name: engines
 # The shared-engine comparison (decisions §21, docs/engine-handoff.md step 1): OpenCV DNN and
 # tract against ONNX Runtime on SFace (300 LFW faces) and YuNet (30 frames), with CPU times at
-# 1 and 4 threads. Measures only; it changes nothing the app uses.
+# 1 and 4 threads. Measures only; it changes nothing the app uses. The core itself runs OpenCV DNN
+# on Linux now, so its own scan path is no longer built here on ONNX Runtime.
 on:
   workflow_dispatch:
   # A manual dispatch needs this file on the default branch. Until then, a change to it or its harness runs it.
@@ -43,32 +44,11 @@ jobs:
       # ONNX Runtime runs in a namespace with no network (run.sh).
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: PYTHON=python eval/engines/run.sh bundles/fast/weights "$RUNNER_TEMP/inputs" "$RUNNER_TEMP/results"
-      # The core's own two builds, through the whole scan path: ONNX Runtime and our OpenCV build.
-      - run: python scripts/fetch_ort.py
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: third_party/opencv/linux-x86_64
-          key: opencv-${{ hashFiles('scripts/build_opencv.py') }}
-      - run: python scripts/build_opencv.py
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: |
-          cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --target-dir target-ort
-          cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features opencv --target-dir target-opencv
-          cargo build --release --manifest-path eval/real/Cargo.toml --target-dir target-ort
-          cargo build --release --manifest-path eval/real/Cargo.toml --features opencv --target-dir target-opencv
-      - name: the core on each engine, on the same LFW photos
-        run: |
-          python -c "import json, pathlib, sys; d = json.load(open(sys.argv[1])); print('\n'.join(str(pathlib.Path.home() / '.cache/openworld-eval/lfw' / f) for f in d['sface'] + d['yunet']))" "$RUNNER_TEMP/inputs/inputs.json" > "$RUNNER_TEMP/list.txt"
-          for e in ort opencv; do
-            target-$e/release/openworld-eval vectors --bundles bundles --bundle fast --list "$RUNNER_TEMP/list.txt" --enlarge 2 > "$RUNNER_TEMP/results/vectors-$e.jsonl"
-            target-$e/release/openworld --bundles bundles --json bench --bundle fast > "$RUNNER_TEMP/results/bench-$e.json"
-          done
-          python eval/engines/engines.py core --ref "$RUNNER_TEMP/results/vectors-ort.jsonl" --other "$RUNNER_TEMP/results/vectors-opencv.jsonl" > "$RUNNER_TEMP/results/compare-core.json"
       - name: print the results
         if: always()
         run: |
           lscpu | grep -E "Model name|^CPU\(s\)"
-          cat "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json "$RUNNER_TEMP"/results/bench-*.json || true
+          cat "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -76,4 +56,3 @@ jobs:
           path: |
             ${{ runner.temp }}/results/*/timing.json
             ${{ runner.temp }}/results/compare-*.json
-            ${{ runner.temp }}/results/bench-*.json

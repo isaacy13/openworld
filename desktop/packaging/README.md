@@ -5,7 +5,7 @@
 `app.openworld.OpenWorld.json` builds the app on the GNOME 46 runtime, with:
 
 - FFmpeg built from its tagged source as a module, because the core runs the `ffmpeg` and `ffprobe` programs. The freedesktop `ffmpeg-full` extension ships only libraries, not those programs. The module turns off autodetected external libraries, so it decodes with FFmpeg's own decoders (no AV1 without dav1d).
-- OpenCV DNN, the Linux engine ([decisions §22](../../docs/decisions.md)), built from the same source archive `scripts/build_opencv.py` pins, checked by that SHA-256 (`scripts/test_build_opencv.py` checks that this manifest and the script agree). The script builds it static inside the app module and the app is built with `--features opencv`, so no ONNX Runtime is installed.
+- OpenCV DNN, the Linux engine ([decisions §22](../../docs/decisions.md)), built from the same source archive `scripts/build_opencv.py` pins, checked by that SHA-256 (`scripts/test_build_opencv.py` checks that this manifest and the script agree). The script builds it static inside the app module, and a Linux build of the app always uses it, so no ONNX Runtime is installed.
 - The bundle manifests (and curves) beside the program in `/app/bin/bundles`. Weights are fetched with `scripts/fetch_weights.py`, never committed.
 
 Cargo runs offline inside flatpak-builder, so the crates are listed first:

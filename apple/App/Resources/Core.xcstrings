@@ -1700,13 +1700,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ONNX Runtime did not load. Refusing."
+            "value": "The face models did not load. Refusing."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ONNX Runtime no se cargó. Se rechaza."
+            "value": "Los modelos de rostros no se cargaron. Se rechaza."
           }
         }
       }

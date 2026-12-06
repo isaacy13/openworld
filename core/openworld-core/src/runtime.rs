@@ -28,7 +28,6 @@
 //! The warning a person sees follows the provider that actually registered on
 //! the session, never a guess from the hardware.
 
-use crate::hardware::{execution_from_provider, Execution};
 use ort::ep::ExecutionProviderDispatch;
 use ort::session::Session;
 use sha2::{Digest, Sha256};
@@ -207,23 +206,11 @@ fn builder() -> Result<ort::session::builder::SessionBuilder, String> {
     Session::builder().map_err(|err| err.to_string())?.with_intra_op_spinning(false).map_err(|err| err.to_string())
 }
 
-/// The warning class for a provider name.
-pub fn execution(provider: &str) -> Execution {
-    execution_from_provider(provider)
-}
-
 /// Provider names this build can register, CPU last.
-#[cfg(not(feature = "opencv"))]
 pub fn available_providers() -> Vec<&'static str> {
     let mut names: Vec<&'static str> = candidates(true).iter().map(|c| c.name).collect();
     names.push("CPUExecutionProvider");
     names
-}
-
-/// The OpenCV build runs on the CPU only (decisions §22).
-#[cfg(feature = "opencv")]
-pub fn available_providers() -> Vec<&'static str> {
-    vec![crate::dnn::CPU_PROVIDER]
 }
 
 #[cfg(test)]

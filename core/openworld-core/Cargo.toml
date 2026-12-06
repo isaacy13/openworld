@@ -18,9 +18,9 @@ serde_json = "1.0.134"
 sha2 = "0.10.8"
 thiserror = "1.0.69"
 toml = "0.8.23"
-# ONNX Runtime is loaded at run time from a pinned library (scripts/fetch_ort.py).
-# Nothing is downloaded while building. api-24 keeps the DirectML runtime usable.
-ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "api-24"] }
+# ONNX Runtime, off Linux: loaded at run time from a pinned library (scripts/fetch_ort.py), or
+# linked statically on Apple. Nothing is downloaded while building. api-24 keeps the DirectML runtime usable.
+ort = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "api-24"], optional = true }
 ndarray = "0.17"
 tempfile = "3.14.0"
 # Update posters only: blocking HTTPS over rustls with the Mozilla roots. No cookies.
@@ -33,14 +33,16 @@ default = ["fixture", "ort-dynamic", "network"]
 fixture = []
 # Raw scores in results, for eval/ only. Never in a shipped build.
 eval = []
-ort-dynamic = ["ort/load-dynamic"]
+# ONNX Runtime as the engine; `ort-dynamic` loads it from a pinned file, `ort` alone links it (Apple).
+ort = ["dep:ort"]
+ort-dynamic = ["ort", "ort/load-dynamic"]
 # Update posters reaches the FBI. Without it the library has no network code.
 network = ["dep:ureq"]
-coreml = ["ort/coreml"]
-nnapi = ["ort/nnapi"]
-directml = ["ort/directml"]
-cuda = ["ort/cuda"]
-# OpenCV DNN instead of ONNX Runtime (decisions §22). Needs scripts/build_opencv.py first.
+coreml = ["ort", "ort/coreml"]
+nnapi = ["ort", "ort/nnapi"]
+directml = ["ort", "ort/directml"]
+cuda = ["ort", "ort/cuda"]
+# OpenCV DNN instead of ONNX Runtime, Linux's engine (decisions §22). Needs scripts/build_opencv.py first.
 opencv = []
 
 [dev-dependencies]

@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch_ort  # noqa: E402
 
 ROOT = fetch_ort.ROOT
-# Platforms whose programs are built with the `opencv` feature: OpenCV DNN is linked in.
+# Platforms whose programs have OpenCV DNN built in (decisions §22): no ONNX Runtime is packed.
 OPENCV_PLATFORMS = {"linux-x86_64", "linux-aarch64"}
 
 

@@ -434,7 +434,7 @@ fn core_es(code: &str) -> Option<&'static str> {
         "posters_unwritten" => "No se pudieron escribir los nuevos carteles. Los carteles no se cambiaron.",
         "real_posters_off" => "Las fotos reales del FBI permanecen desactivadas para este paquete de modelos. Su curva no las permite.",
         "result_unwritten" => "No se pudo escribir el resultado.",
-        "runtime" => "ONNX Runtime no se cargó. Se rechaza.",
+        "runtime" => "Los modelos de rostros no se cargaron. Se rechaza.",
         "scan_killed" => "El sistema cerró OpenWorld antes de que terminara el análisis.",
         "skip_no_face" => "No se encontró ningún rostro en la foto del cartel.",
         "skip_no_photo" => "El cartel no tiene foto en una dirección del FBI.",

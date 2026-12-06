@@ -31,6 +31,15 @@ use {crate::runtime::session as new_session, ort::session::Session, ort::value::
 /// The provider name of the CPU, the path the curve is measured on.
 #[cfg(not(feature = "opencv"))]
 pub const CPU_PROVIDER: &str = "CPUExecutionProvider";
+
+/// Provider names this build can run the models on, CPU last.
+pub fn available_providers() -> Vec<&'static str> {
+    #[cfg(feature = "opencv")]
+    let names = vec![CPU_PROVIDER];
+    #[cfg(not(feature = "opencv"))]
+    let names = crate::runtime::available_providers();
+    names
+}
 use std::time::Instant;
 
 /// SCRFD keeps a box at this score. Its outputs are already calibrated low.

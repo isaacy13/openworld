@@ -23,7 +23,7 @@ class Flatpak(unittest.TestCase):
         source = next(s for s in app["sources"] if isinstance(s, dict) and s.get("type") == "file")
         self.assertEqual(source["url"], build_opencv.SOURCE_URL)
         self.assertEqual(source["sha256"], build_opencv.SOURCE_SHA256)
-        self.assertTrue(any("--features opencv" in c for c in app["build-commands"]))
+        self.assertTrue(any("scripts/build_opencv.py" in c for c in app["build-commands"]))
 
 
 class Sbom(unittest.TestCase):

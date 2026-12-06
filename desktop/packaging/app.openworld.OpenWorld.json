@@ -47,7 +47,7 @@
       "buildsystem": "simple",
       "build-commands": [
         "python3 scripts/build_opencv.py --jobs $FLATPAK_BUILDER_N_JOBS",
-        "cargo --offline build --release --manifest-path desktop/Cargo.toml --features opencv",
+        "cargo --offline build --release --manifest-path desktop/Cargo.toml",
         "install -Dm755 desktop/target/release/openworld-desktop /app/bin/openworld-desktop",
         "mkdir -p /app/bin/bundles && for b in bundles/*/; do install -Dm644 \"$b\"manifest.toml /app/bin/\"$b\"manifest.toml; if [ -f \"$b\"curve.json ]; then install -Dm644 \"$b\"curve.json /app/bin/\"$b\"curve.json; fi; done",
         "install -Dm644 desktop/packaging/app.openworld.OpenWorld.desktop /app/share/applications/app.openworld.OpenWorld.desktop",

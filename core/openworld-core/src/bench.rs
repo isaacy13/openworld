@@ -93,7 +93,7 @@ pub fn bench(bundle: &Bundle) -> Result<Bench, String> {
         }
         runs.push(ProviderRun {
             provider: models.provider().to_string(),
-            execution: crate::runtime::execution(models.provider()).as_str().into(),
+            execution: crate::hardware::execution_from_provider(models.provider()).as_str().into(),
             detector_reads_frame_shape: models.reads_frame_shape(),
             sizes,
             embed_ms,

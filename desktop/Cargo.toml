@@ -14,7 +14,7 @@ name = "openworld-desktop"
 path = "src/main.rs"
 
 [dependencies]
-openworld-core = { path = "../core/openworld-core", default-features = false, features = ["ort-dynamic", "fixture", "network"] }
+openworld-core = { path = "../core/openworld-core", default-features = false, features = ["fixture", "network"] }
 gtk = { package = "gtk4", version = "0.11.5", features = ["v4_14"] }
 adw = { package = "libadwaita", version = "0.9.2", features = ["v1_5"] }
 async-channel = "2.3.1"
@@ -25,8 +25,14 @@ serde_json = "1.0.134"
 [features]
 # A dev flag that drives every screen with the demo still and saves PNGs. Not in a release build.
 shots = []
-# OpenCV DNN instead of ONNX Runtime, as Linux ships (decisions §22). Needs scripts/build_opencv.py first.
-opencv = ["openworld-core/opencv"]
+
+# The engine (decisions §22): OpenCV DNN built in on Linux (scripts/build_opencv.py first),
+# the pinned ONNX Runtime loaded at run time everywhere else.
+[target.'cfg(target_os = "linux")'.dependencies]
+openworld-core = { path = "../core/openworld-core", default-features = false, features = ["opencv"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+openworld-core = { path = "../core/openworld-core", default-features = false, features = ["ort-dynamic"] }
 
 [dev-dependencies]
 tempfile = "3.14.0"

@@ -45,8 +45,10 @@ impl Drop for Session {
     }
 }
 
+/// OpenCV's message, first line only: it follows a sentence a person reads.
 fn last_error() -> String {
-    unsafe { CStr::from_ptr(ow_dnn_last_error()) }.to_string_lossy().into_owned()
+    let text = unsafe { CStr::from_ptr(ow_dnn_last_error()) }.to_string_lossy().into_owned();
+    text.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or("OpenCV gave no reason.").to_string()
 }
 
 /// A session read from `bytes`. OpenCV's engine runs on the CPU, so `accelerate` changes nothing.

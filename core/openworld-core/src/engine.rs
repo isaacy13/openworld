@@ -615,7 +615,7 @@ impl Engine {
         if self.pack.stale(self.cfg.now) {
             warnings.push(Line::of(copy::POSTERS_STALE));
         }
-        let execution = crate::runtime::execution(self.perception.provider());
+        let execution = crate::hardware::execution_from_provider(self.perception.provider());
         let posters_on = self.pack.enabled(self.cfg.missing, self.cfg.wanted).len();
         let created = format_rfc3339(self.cfg.now);
         let expires = result_expiry(self.cfg.now, &self.pack.expires_at);

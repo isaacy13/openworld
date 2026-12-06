@@ -50,8 +50,8 @@ jobs:
             ~/.cache/openworld-eval/cplfw
           key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
           restore-keys: public-faces-
-      - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval,opencv --target-dir target-eval
-      - run: cargo build --release --manifest-path eval/real/Cargo.toml --features opencv
+      - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval --target-dir target-eval
+      - run: cargo build --release --manifest-path eval/real/Cargo.toml
       # Also reads the public FBI list and its photos from fbi.gov, politely paced. They are
       # not cached or uploaded; only counts and rates reach the curve.
       - name: full measurement

@@ -419,7 +419,7 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
         compare_px,
         coverage: req.coverage,
         timing,
-        execution: crate::runtime::execution(&provider),
+        execution: crate::hardware::execution_from_provider(&provider),
         device: req.device.clone(),
         cover,
     });

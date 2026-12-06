@@ -4,9 +4,10 @@ The list is classified with the same rules as the core's `classify_item`
 (core/openworld-core/src/update.rs). Both are tested on the same items in
 eval/fbi_classify_cases.json, so the two copies cannot drift apart.
 
-The poster photos are downloaded into --data. None of them are committed, and
-nothing about one person reaches the curve: no uid, name, URL, caption, or
-photo. Only counts, rates, intervals, and thresholds do.
+The list and the photos come from one saved snapshot (`write_snapshot`, written by
+scripts/snapshot_posters.py onto the `poster-snapshots` branch), so every run and every
+platform measures the same posters. Nothing about one person reaches the curve: no
+uid, name, URL, caption, or photo. Only counts, rates, intervals, and thresholds do.
 """
 
 import hashlib
@@ -17,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
 
@@ -26,6 +28,7 @@ import stats
 from stats import rate
 
 FBI_LIST = "https://api.fbi.gov/wanted/v1/list"
+SNAPSHOT_SCHEMA = "openworld.poster-snapshot.v1"
 PAGE_SIZE = 50
 # A pause before every list page and every photo, per download worker.
 PAUSE_SECONDS = 1.0
@@ -321,6 +324,43 @@ def download_photos(kept, folder, get, pause=PAUSE_SECONDS, workers=DOWNLOAD_WOR
     with ThreadPoolExecutor(max(1, workers)) as pool:
         list(pool.map(one, todo))
     return todo
+
+
+# The saved snapshot.
+
+
+def write_snapshot(out: Path, items, total, fetched_at, photos):
+    """`list.json` (every list item as the API gave it) and `photos.json` (each planned photo
+    by URL: its file and SHA-256, or why it is missing), beside the photos in `out/images`."""
+    listing = {"schema": SNAPSHOT_SCHEMA, "source": FBI_LIST, "fetched_at": fetched_at, "total": int(total), "items": items}
+    saved = {}
+    for image in photos:
+        if image.get("path"):
+            saved[image["url"]] = {"file": f"images/{Path(image['path']).name}", "sha256": image["sha256"]}
+        else:
+            saved[image["url"]] = {"outcome": image.get("outcome", "download_failed")}
+    (out / "list.json").write_text(json.dumps(listing, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    (out / "photos.json").write_text(json.dumps({"schema": SNAPSHOT_SCHEMA, "photos": saved}, indent=1, sort_keys=True) + "\n")
+
+
+def read_snapshot(folder: Path):
+    """(items, total, fetched_at, get) from a saved snapshot. `get(url)` gives a saved photo's
+    bytes once its SHA-256 matches, and raises OSError for a photo the snapshot lacks."""
+    listing = json.loads((folder / "list.json").read_text())
+    photos = json.loads((folder / "photos.json").read_text())
+    if listing.get("schema") != SNAPSHOT_SCHEMA or photos.get("schema") != SNAPSHOT_SCHEMA:
+        raise SystemExit(f"{folder} is not a poster snapshot ({SNAPSHOT_SCHEMA}). Refusing.")
+
+    def get(url):
+        entry = photos["photos"].get(url) or {}
+        if "file" not in entry:
+            raise OSError(f"the snapshot has no photo for {url}")
+        body = (folder / entry["file"]).read_bytes()
+        if hashlib.sha256(body).hexdigest() != entry["sha256"]:
+            raise SystemExit(f"{entry['file']} is not the photo the snapshot names. Refusing.")
+        return body
+
+    return listing["items"], listing["total"], listing["fetched_at"], get
 
 
 # The measurement.

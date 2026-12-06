@@ -11,6 +11,10 @@
 // A refusal is a whole report, so the shells read one shape either way.
 #![allow(clippy::result_large_err)]
 
+// The models run on OpenCV DNN (Linux) or ONNX Runtime (every other platform), decisions §22.
+#[cfg(not(any(feature = "opencv", feature = "ort")))]
+compile_error!("Build the core with an engine: the `opencv` feature on Linux, `ort-dynamic` (or `ort`) elsewhere.");
+
 pub mod arcface;
 pub mod bench;
 pub mod bundle;
@@ -38,6 +42,7 @@ pub mod perception;
 pub mod posters;
 pub mod quality;
 pub mod report;
+#[cfg(feature = "ort")]
 pub mod runtime;
 pub mod scan;
 pub mod scrfd;
