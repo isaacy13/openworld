@@ -10,7 +10,8 @@ coremltools no longer reads ONNX, so each pinned ONNX file goes through PyTorch
 
 YuNet is also converted with any input size (`-any-`, 32 to 2048 a side), because the
 core reads a frame at its own shape padded to a multiple of 32, up to 2048 a side
-(onnx_exec.rs OWN_SHAPE_SIDE). digests.json holds each package's SHA-256: the digest of its
+(onnx_exec.rs OWN_SHAPE_SIDE), and with a list of sizes (`-enum-`), because the Neural
+Engine takes a list of sizes and not a range. digests.json holds each package's SHA-256: the digest of its
 files' paths and SHA-256s in sorted order, so a pin names exactly these bytes. The
 manifest's item names and the spec's map order are made steady so the same conversion
 gives the same bytes; run it with PYTHONHASHSEED=0, as workflow coreml does.
@@ -31,6 +32,9 @@ MODELS = {
 }
 # A detector input of any size the core reads (onnx_exec.rs OWN_SHAPE_SIDE).
 ANY_SIDE = (32, 2048)
+# Detector inputs (height, width) the core reads for common sources, from `openworld bench`:
+# 1080p and 4K frames either way up, a 12 MP photo either way up, and the fixed 640.
+ENUM_SHAPES = [(640, 640), (544, 960), (960, 544), (1088, 1920), (1920, 1088), (1536, 2016), (2016, 1536)]
 
 
 def steady_manifest(package: Path):
@@ -66,7 +70,8 @@ def package_digest(package: Path) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
-def convert(onnx_path: Path, shape, out: Path, any_size=False) -> dict:
+def convert(onnx_path: Path, shape, out: Path, sizes="") -> dict:
+    """`sizes`: "" for the fixed shape, "any" for ANY_SIDE, "enum" for ENUM_SHAPES."""
     import coremltools as ct
     import onnx
     import torch
@@ -78,9 +83,11 @@ def convert(onnx_path: Path, shape, out: Path, any_size=False) -> dict:
     with torch.no_grad():
         traced = torch.jit.trace(module, torch.zeros(shape))
     digests = {}
-    if any_size:
+    if sizes == "any":
         side = ct.RangeDim(lower_bound=ANY_SIDE[0], upper_bound=ANY_SIDE[1], default=shape[2])
         shape = (1, 3, side, ct.RangeDim(lower_bound=ANY_SIDE[0], upper_bound=ANY_SIDE[1], default=shape[3]))
+    elif sizes == "enum":
+        shape = ct.EnumeratedShapes(shapes=[(1, 3, h, w) for h, w in ENUM_SHAPES], default=shape)
     for tag, precision in (("fp32", ct.precision.FLOAT32), ("fp16", ct.precision.FLOAT16)):
         mlmodel = ct.convert(
             traced,
@@ -90,7 +97,7 @@ def convert(onnx_path: Path, shape, out: Path, any_size=False) -> dict:
             compute_precision=precision,
             minimum_deployment_target=ct.target.iOS17,
         )
-        package = out / f"{onnx_path.stem}-{'any-' if any_size else ''}{tag}.mlpackage"
+        package = out / f"{onnx_path.stem}-{sizes + '-' if sizes else ''}{tag}.mlpackage"
         mlmodel.save(str(package))
         steady_manifest(package)
         steady_spec(package)
@@ -132,7 +139,8 @@ def main():
     for stem, shape in MODELS.items():
         digests.update(convert(args.models / f"{stem}.onnx", shape, args.out))
     yunet = "face_detection_yunet_2023mar"
-    digests.update(convert(args.models / f"{yunet}.onnx", MODELS[yunet], args.out, any_size=True))
+    for sizes in ("any", "enum"):
+        digests.update(convert(args.models / f"{yunet}.onnx", MODELS[yunet], args.out, sizes))
     (args.out / "digests.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n")
     print(json.dumps(digests, indent=1))
 

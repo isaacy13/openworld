@@ -5,7 +5,7 @@
 For each package from convert.py and each compute unit setting: how many of its
 operations Core ML plans for the CPU, GPU, and Neural Engine (MLComputePlan), and
 the median time of one prediction. The any-size YuNet is timed at 640x640 and at the
-padded shapes of a 1080p and a 4K frame. Pictures are noise: this times, it does
+padded shapes of a 1080p and a 4K frame; the listed-size YuNet at each of its sizes. Pictures are noise: this times, it does
 not compare outputs (workflow coreml's engines comparison does that).
 
     python eval/coreml/plan.py --packages /tmp/coreml
@@ -20,12 +20,15 @@ from pathlib import Path
 
 import numpy as np
 
+from convert import ENUM_SHAPES
+
 RUNS, WARMUP = 20, 3
 SHAPES = {
     "face_recognition_sface_2021dec": [(112, 112)],
     "face_detection_yunet_2023mar": [(640, 640)],
     # 1080p and 4K frames, padded to a multiple of 32 as the core pads them.
     "face_detection_yunet_2023mar-any": [(640, 640), (1088, 1920), (2048, 2048)],
+    "face_detection_yunet_2023mar-enum": ENUM_SHAPES,
 }
 UNITS = ("CPU_ONLY", "CPU_AND_GPU", "CPU_AND_NE", "ALL")
 

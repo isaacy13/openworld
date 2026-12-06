@@ -56,7 +56,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/results"
           python eval/engines/engines.py run --engine opencv --models bundles/fast/weights --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/opencv" --threads 4
-          for e in coreml-cpu coreml-all; do
+          for e in coreml-cpu coreml-ne; do
             python eval/engines/engines.py run --engine "$e" --models "$RUNNER_TEMP/coreml" --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/$e" --threads 0
             python eval/engines/engines.py compare --ref "$RUNNER_TEMP/results/opencv" --other "$RUNNER_TEMP/results/$e" > "$RUNNER_TEMP/results/compare-$e.json" || true
           done
@@ -67,6 +67,8 @@ jobs:
         run: |
           sysctl -n machdep.cpu.brand_string; sw_vers
           cat "$RUNNER_TEMP"/coreml/digests.json "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json || true
+          # The same bytes on two Macs means one curve and one load-time record serve both.
+          (cd "$RUNNER_TEMP/results" && shasum -a 256 */*.f32) || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
