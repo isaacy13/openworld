@@ -10,7 +10,9 @@ coremltools no longer reads ONNX, so each pinned ONNX file goes through PyTorch
 
 YuNet is converted at 640x640 for now; the core reads a frame's own shape, which needs
 flexible shapes later. digests.json holds each package's SHA-256: the digest of its
-files' paths and SHA-256s in sorted order, so a pin names exactly these bytes.
+files' paths and SHA-256s in sorted order, so a pin names exactly these bytes. The
+manifest's item names and the spec's map order are made steady so the same conversion
+gives the same bytes; run it with PYTHONHASHSEED=0, as workflow coreml does.
 
     python eval/coreml/convert.py --models bundles/fast/weights --out /tmp/coreml
 """
@@ -37,6 +39,16 @@ def steady_manifest(package: Path):
     manifest["itemInfoEntries"] = {ids[old]: entry for old, entry in manifest["itemInfoEntries"].items()}
     manifest["rootModelIdentifier"] = ids[manifest["rootModelIdentifier"]]
     path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+
+
+def steady_spec(package: Path):
+    """protobuf writes map fields in no fixed order; write the spec again with its maps sorted."""
+    from coremltools.proto import Model_pb2
+
+    path = package / "Data/com.apple.CoreML/model.mlmodel"
+    spec = Model_pb2.Model()
+    spec.ParseFromString(path.read_bytes())
+    path.write_bytes(spec.SerializeToString(deterministic=True))
 
 
 def file_digests(package: Path) -> dict:
@@ -75,6 +87,7 @@ def convert(onnx_path: Path, shape, out: Path) -> dict:
         package = out / f"{onnx_path.stem}-{tag}.mlpackage"
         mlmodel.save(str(package))
         steady_manifest(package)
+        steady_spec(package)
         digests[package.name] = {"sha256": package_digest(package), "files": file_digests(package)}
     return digests
 
