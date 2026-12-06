@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Convert the Fast bundle's YuNet and SFace to Core ML (decisions §22: Apple's engine).
+
+coremltools no longer reads ONNX, so each pinned ONNX file goes through PyTorch
+(onnx2torch), is traced, and is converted to an ML program. Two of each:
+
+  <stem>-fp32.mlpackage   full precision, for the CPU path and its curve
+  <stem>-fp16.mlpackage   half precision, for the fast unit (Neural Engine or GPU) and its curve
+
+YuNet is converted at 640x640 for now; the core reads a frame's own shape, which needs
+flexible shapes later. digests.json holds each package's SHA-256: the digest of its
+files' paths and SHA-256s in sorted order, so a pin names exactly these bytes.
+
+    python eval/coreml/convert.py --models bundles/fast/weights --out /tmp/coreml
+"""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+# The ONNX files, pinned in bundles/fast/manifest.toml, and their fixed input shapes.
+MODELS = {
+    "face_detection_yunet_2023mar": (1, 3, 640, 640),
+    "face_recognition_sface_2021dec": (1, 3, 112, 112),
+}
+
+
+def package_digest(package: Path) -> str:
+    lines = []
+    for path in sorted(p for p in package.rglob("*") if p.is_file()):
+        lines.append(f"{path.relative_to(package).as_posix()} {hashlib.sha256(path.read_bytes()).hexdigest()}")
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+def convert(onnx_path: Path, shape, out: Path) -> dict:
+    import coremltools as ct
+    import onnx
+    import torch
+    from onnx2torch import convert as to_torch
+
+    model = onnx.load(str(onnx_path))
+    names = [o.name for o in model.graph.output]
+    module = to_torch(model).eval()
+    with torch.no_grad():
+        traced = torch.jit.trace(module, torch.zeros(shape))
+    digests = {}
+    for tag, precision in (("fp32", ct.precision.FLOAT32), ("fp16", ct.precision.FLOAT16)):
+        mlmodel = ct.convert(
+            traced,
+            inputs=[ct.TensorType(name="input", shape=shape)],
+            outputs=[ct.TensorType(name=name) for name in names],
+            convert_to="mlprogram",
+            compute_precision=precision,
+            minimum_deployment_target=ct.target.iOS17,
+        )
+        package = out / f"{onnx_path.stem}-{tag}.mlpackage"
+        mlmodel.save(str(package))
+        digests[package.name] = package_digest(package)
+    return digests
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--models", type=Path, required=True, help="folder with the pinned ONNX files")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    digests = {}
+    for stem, shape in MODELS.items():
+        digests.update(convert(args.models / f"{stem}.onnx", shape, args.out))
+    (args.out / "digests.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n")
+    print(json.dumps(digests, indent=1))
+
+
+if __name__ == "__main__":
+    main()

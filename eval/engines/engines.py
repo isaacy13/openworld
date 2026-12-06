@@ -2,7 +2,9 @@
 """Compare candidate shared engines with ONNX Runtime on SFace and YuNet (decisions §21).
 
   inputs   the pinned LFW -> sface.f32 (300x3x112x112) and yunet.f32 (30x3x640x640), BGR 0-255 NCHW.
-  run      one engine (ort | opencv) -> outputs + timing.json, at --threads.
+  run      one engine (ort | opencv | coreml-cpu | coreml-all) -> outputs + timing.json, at --threads.
+           coreml-* (macOS) read eval/coreml/convert.py's packages from --models: coreml-cpu the
+           fp32 ones on the CPU only, coreml-all the fp16 ones on every unit Core ML picks.
   compare  reference outputs vs another engine's -> the pass rule and the numbers.
   core     two `openworld-eval vectors` outputs -> whether two builds of the core agree.
 
@@ -89,9 +91,23 @@ def opencv_runner(path: Path, threads: int):
     return names, run
 
 
+def coreml_runner(units: str, precision: str):
+    """A Core ML package beside the ONNX file's name; `threads` is Core ML's to choose."""
+
+    def make(path: Path, _threads: int):
+        import coremltools as ct
+
+        model = ct.models.MLModel(str(path.with_name(f"{path.stem}-{precision}.mlpackage")), compute_units=getattr(ct.ComputeUnit, units))
+        names = [o.name for o in model.get_spec().description.output]
+        return names, lambda x: [model.predict({"input": np.ascontiguousarray(x[None])})[n] for n in names]
+
+    return make
+
+
 def run_engine(engine: str, models: Path, inputs: Path, out: Path, threads: int):
     out.mkdir(parents=True, exist_ok=True)
-    make = {"ort": ort_runner, "opencv": opencv_runner}[engine]
+    make = {"ort": ort_runner, "opencv": opencv_runner,
+            "coreml-cpu": coreml_runner("CPU_ONLY", "fp32"), "coreml-all": coreml_runner("ALL", "fp16")}[engine]
     sface_in, yunet_in = load_inputs(inputs)
     timing = {"engine": engine, "threads": threads}
 
@@ -243,7 +259,7 @@ def main():
     p.add_argument("--data", type=Path, default=Path.home() / ".cache" / "openworld-eval", help="as real_faces.py --data")
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("run")
-    p.add_argument("--engine", choices=("ort", "opencv"), required=True)
+    p.add_argument("--engine", choices=("ort", "opencv", "coreml-cpu", "coreml-all"), required=True)
     p.add_argument("--models", type=Path, required=True)
     p.add_argument("--inputs", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)

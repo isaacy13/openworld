@@ -1,0 +1,61 @@
+name: coreml
+# Apple's engine (decisions §22, docs/engine-handoff.md): YuNet and SFace converted to Core ML
+# from the pinned ONNX files, twice to show the conversion gives the same bytes, then run on
+# the same LFW faces and frames as workflow engines and compared with OpenCV DNN, the Linux
+# engine the published curve was measured on. Measures only; it changes nothing the app uses.
+on:
+  workflow_dispatch:
+  # A manual run needs this file on the default branch. Until then, a change to it or its scripts runs it.
+  push:
+    paths: [".github/workflows/coreml.yml", "eval/coreml/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    # The owner's Mac when APPLE_RUNNER names it (a real Neural Engine); else GitHub's Apple-silicon VM.
+    runs-on: ${{ vars.APPLE_RUNNER != '' && vars.APPLE_RUNNER || 'macos-15' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95 onnx==1.23.2 onnx2torch==1.5.15 torch==2.7.1 coremltools==9.0
+      - run: python scripts/fetch_weights.py fast
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/openworld-eval/lfw.tgz
+          key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
+          restore-keys: public-faces-
+      - run: python eval/engines/engines.py inputs --out "$RUNNER_TEMP/inputs"
+      - name: convert twice; the packages must be the same bytes
+        run: |
+          python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml"
+          python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml-again" > /dev/null
+          diff "$RUNNER_TEMP/coreml/digests.json" "$RUNNER_TEMP/coreml-again/digests.json" && echo "same bytes" || echo "::warning::the conversion is not deterministic"
+      - name: run OpenCV DNN (the reference) and Core ML on the CPU and on every unit
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          python eval/engines/engines.py run --engine opencv --models bundles/fast/weights --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/opencv" --threads 4
+          for e in coreml-cpu coreml-all; do
+            python eval/engines/engines.py run --engine "$e" --models "$RUNNER_TEMP/coreml" --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/$e" --threads 0
+            python eval/engines/engines.py compare --ref "$RUNNER_TEMP/results/opencv" --other "$RUNNER_TEMP/results/$e" > "$RUNNER_TEMP/results/compare-$e.json" || true
+          done
+      - name: print the results
+        if: always()
+        run: |
+          sysctl -n machdep.cpu.brand_string; sw_vers
+          cat "$RUNNER_TEMP"/coreml/digests.json "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: coreml
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/coreml
+            ${{ runner.temp }}/results/*/timing.json
+            ${{ runner.temp }}/results/compare-*.json
