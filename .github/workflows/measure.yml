@@ -2,7 +2,8 @@ name: measure
 # The full Fast measurement. Run by hand; commit the uploaded curve as bundles/fast/curve.json.
 on:
   workflow_dispatch:
-  # A manual dispatch needs this file on the default branch. Until then, a change to it or its script runs it.
+  # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
+  # its script runs it, and only when the pushed commit's message has [measure]: a run takes hours.
   push:
     paths: [".github/workflows/measure.yml", "eval/real_faces.py", "eval/posters.py"]
 
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   fast-curve:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[measure]')
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:

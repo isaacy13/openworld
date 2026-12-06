@@ -7,7 +7,8 @@ on:
   schedule:
     - cron: "17 9 * * *"
   workflow_dispatch:
-  # A change to the job or its script saves a fresh copy at once.
+  # A change to the job or its script saves a fresh copy at once, only when the pushed commit's
+  # message has [posters]: a run replaces the public branch.
   push:
     paths: [".github/workflows/posters.yml", "scripts/save_posters.py", "eval/posters.py"]
 
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   save:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[posters]')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
