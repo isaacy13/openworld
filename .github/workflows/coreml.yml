@@ -16,7 +16,7 @@ jobs:
   convert:
     # The owner's Mac when APPLE_RUNNER names it (a real Neural Engine); else GitHub's Apple-silicon VM.
     runs-on: ${{ vars.APPLE_RUNNER != '' && vars.APPLE_RUNNER || 'macos-15' }}
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -53,6 +53,8 @@ jobs:
             python eval/engines/engines.py run --engine "$e" --models "$RUNNER_TEMP/coreml" --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/$e" --threads 0
             python eval/engines/engines.py compare --ref "$RUNNER_TEMP/results/opencv" --other "$RUNNER_TEMP/results/$e" > "$RUNNER_TEMP/results/compare-$e.json" || true
           done
+      - name: where each package runs, and how fast, on each compute unit setting
+        run: python eval/coreml/profile.py --packages "$RUNNER_TEMP/coreml"
       - name: print the results
         if: always()
         run: |

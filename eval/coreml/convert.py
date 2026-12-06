@@ -8,8 +8,9 @@ coremltools no longer reads ONNX, so each pinned ONNX file goes through PyTorch
   <stem>-fp32.mlpackage   full precision, for the CPU path and its curve
   <stem>-fp16.mlpackage   half precision, for the fast unit (Neural Engine or GPU) and its curve
 
-YuNet is converted at 640x640 for now; the core reads a frame's own shape, which needs
-flexible shapes later. digests.json holds each package's SHA-256: the digest of its
+YuNet is also converted with any input size (`-any-`, 32 to 2048 a side), because the
+core reads a frame at its own shape padded to a multiple of 32, up to 2048 a side
+(onnx_exec.rs OWN_SHAPE_SIDE). digests.json holds each package's SHA-256: the digest of its
 files' paths and SHA-256s in sorted order, so a pin names exactly these bytes. The
 manifest's item names and the spec's map order are made steady so the same conversion
 gives the same bytes; run it with PYTHONHASHSEED=0, as workflow coreml does.
@@ -28,6 +29,8 @@ MODELS = {
     "face_detection_yunet_2023mar": (1, 3, 640, 640),
     "face_recognition_sface_2021dec": (1, 3, 112, 112),
 }
+# A detector input of any size the core reads (onnx_exec.rs OWN_SHAPE_SIDE).
+ANY_SIDE = (32, 2048)
 
 
 def steady_manifest(package: Path):
@@ -63,7 +66,7 @@ def package_digest(package: Path) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
-def convert(onnx_path: Path, shape, out: Path) -> dict:
+def convert(onnx_path: Path, shape, out: Path, any_size=False) -> dict:
     import coremltools as ct
     import onnx
     import torch
@@ -75,6 +78,9 @@ def convert(onnx_path: Path, shape, out: Path) -> dict:
     with torch.no_grad():
         traced = torch.jit.trace(module, torch.zeros(shape))
     digests = {}
+    if any_size:
+        side = ct.RangeDim(lower_bound=ANY_SIDE[0], upper_bound=ANY_SIDE[1], default=shape[2])
+        shape = (1, 3, side, ct.RangeDim(lower_bound=ANY_SIDE[0], upper_bound=ANY_SIDE[1], default=shape[3]))
     for tag, precision in (("fp32", ct.precision.FLOAT32), ("fp16", ct.precision.FLOAT16)):
         mlmodel = ct.convert(
             traced,
@@ -84,7 +90,7 @@ def convert(onnx_path: Path, shape, out: Path) -> dict:
             compute_precision=precision,
             minimum_deployment_target=ct.target.iOS17,
         )
-        package = out / f"{onnx_path.stem}-{tag}.mlpackage"
+        package = out / f"{onnx_path.stem}-{'any-' if any_size else ''}{tag}.mlpackage"
         mlmodel.save(str(package))
         steady_manifest(package)
         steady_spec(package)
@@ -125,6 +131,8 @@ def main():
     digests = {}
     for stem, shape in MODELS.items():
         digests.update(convert(args.models / f"{stem}.onnx", shape, args.out))
+    yunet = "face_detection_yunet_2023mar"
+    digests.update(convert(args.models / f"{yunet}.onnx", MODELS[yunet], args.out, any_size=True))
     (args.out / "digests.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n")
     print(json.dumps(digests, indent=1))
 
