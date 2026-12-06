@@ -32,11 +32,19 @@ jobs:
           key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
           restore-keys: public-faces-
       - run: python eval/engines/engines.py inputs --out "$RUNNER_TEMP/inputs"
+      # Python's hash seed is fixed: coremltools passes walk sets, whose order it changes.
       - name: convert twice; the packages must be the same bytes
+        env:
+          PYTHONHASHSEED: "0"
         run: |
           python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml"
           python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml-again" > /dev/null
-          diff "$RUNNER_TEMP/coreml/digests.json" "$RUNNER_TEMP/coreml-again/digests.json" && echo "same bytes" || echo "::warning::the conversion is not deterministic"
+          if diff "$RUNNER_TEMP/coreml/digests.json" "$RUNNER_TEMP/coreml-again/digests.json"; then
+            echo "same bytes"
+          else
+            echo "::warning::the conversion is not deterministic"
+            python eval/coreml/convert.py --spec-diff "$RUNNER_TEMP/coreml" "$RUNNER_TEMP/coreml-again" | head -80
+          fi
       - name: run OpenCV DNN (the reference) and Core ML on the CPU and on every unit
         run: |
           mkdir -p "$RUNNER_TEMP/results"

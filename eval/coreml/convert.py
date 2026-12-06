@@ -79,11 +79,35 @@ def convert(onnx_path: Path, shape, out: Path) -> dict:
     return digests
 
 
+def spec_diff(a: Path, b: Path):
+    """The lines that differ between the model specs of two conversions, package by package."""
+    import difflib
+
+    from google.protobuf import text_format
+
+    from coremltools.proto import Model_pb2
+
+    def lines(package):
+        spec = Model_pb2.Model()
+        spec.ParseFromString((package / "Data/com.apple.CoreML/model.mlmodel").read_bytes())
+        return text_format.MessageToString(spec).splitlines()
+
+    for package in sorted(a.glob("*.mlpackage")):
+        print(f"== {package.name}")
+        for line in difflib.unified_diff(lines(package), lines(b / package.name), lineterm="", n=1):
+            print(line)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--models", type=Path, required=True, help="folder with the pinned ONNX files")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--models", type=Path, help="folder with the pinned ONNX files")
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--spec-diff", nargs=2, type=Path, metavar=("A", "B"), help="print how two conversions' specs differ")
     args = parser.parse_args()
+    if args.spec_diff:
+        return spec_diff(*args.spec_diff)
+    if not (args.models and args.out):
+        parser.error("--models and --out are needed")
     args.out.mkdir(parents=True, exist_ok=True)
     digests = {}
     for stem, shape in MODELS.items():
