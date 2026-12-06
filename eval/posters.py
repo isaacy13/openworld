@@ -14,9 +14,7 @@ import hashlib
 import json
 import re
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections import Counter
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -142,19 +140,6 @@ def fbi_host(url):
         return False
     host = (parts.hostname or "").lower()
     return parts.scheme == "https" and (host == "fbi.gov" or host.endswith(".fbi.gov"))
-
-
-class FbiOnlyRedirects(urllib.request.HTTPRedirectHandler):
-    """A photo URL on fbi.gov may not redirect off it."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not fbi_host(newurl):
-            raise urllib.error.HTTPError(newurl, code, "redirect off fbi.gov refused", headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def fbi_opener():
-    return urllib.request.build_opener(FbiOnlyRedirects)
 
 
 def fetch_list(get, pause=PAUSE_SECONDS, page_size=PAGE_SIZE, max_pages=MAX_PAGES, sleep=time.sleep):

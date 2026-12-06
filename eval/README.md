@@ -48,7 +48,7 @@ Probed on 2026-10-19 and 2026-10-20: `api.fbi.gov` answers GitHub's runners and 
 
 `real_posters_allowed` is true only on a full run (no `--people`, no `--posters`, the list read to its total) where the upper 95% bound of the false match rate (the wider of Wilson and the identity bootstrap) is at or under `GATE_FMR` (2e-6) for poster x LFW, and for poster x poster when it has enough comparisons, and at or under `GATE_GROUP_FMR` (1e-5) for every sex and race group with enough comparisons. Enough is the count at which zero false matches could pass, about 3.84 / rate: 1.92 million comparisons overall, 384,000 for a group. Smaller sets and groups are listed under `poster_domain.gate.not_enough_data`; only poster x LFW must have enough. The two rates sit at the top of `real_faces.py`; the owner accepted them on 2026-10-19. The cutoff rule (the manifest threshold may not be under the LFW cutoff) is a separate failure. `poster_domain.gate.failures` says what blocked.
 
-The photos are downloaded into `--data` and refused unless their SHA-256 matches the pins in `real_faces.py`. CALFW and CPLFW are pinned as whole sets, so only a full run checks them; a sampled run says so in its log. No photo is committed. Only counts, rates, and thresholds are written. FBI poster photos are not pinned (the list changes daily); they are saved under `--data/fbi-posters` by their SHA-256 and never cached in CI. No uid, name, URL, or caption reaches the curve. `--no-posters` skips them.
+The photos are downloaded into `--data` and refused unless their SHA-256 matches the pins in `real_faces.py`. CALFW and CPLFW are pinned as whole sets, so only a full run checks them; a sampled run says so in its log. No photo is committed. Only counts, rates, and thresholds are written. The FBI list and poster photos come from one saved snapshot, the commit of the `poster-snapshots` branch that `poster_snapshot.txt` pins ([decisions §24](../docs/decisions.md)); `--poster-snapshot` names a checkout of exactly that commit (`git fetch origin poster-snapshots && git worktree add /tmp/poster-snapshot "$(cat eval/poster_snapshot.txt)"`), and each photo is checked against its SHA-256. No run reads fbi.gov. No uid, name, URL, or caption reaches the curve. `--no-posters` skips them.
 
 ## Run
 
@@ -59,7 +59,7 @@ python3 scripts/fetch_weights.py fast        # pinned YuNet and SFace
 cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval
 cargo build --release --manifest-path eval/real/Cargo.toml
 python3 eval/real_faces.py --bin core/target/release/openworld \
-  --eval-bin eval/real/target/release/openworld-eval --out /tmp/fast-curve.json
+  --eval-bin eval/real/target/release/openworld-eval --poster-snapshot /tmp/poster-snapshot --out /tmp/fast-curve.json
 ```
 
 Workflow `measure` measures on OpenCV DNN, Linux's engine. Until it is on the default branch (where it can be started by hand), a push that changes it, `real_faces.py`, or `posters.py` runs it only when the commit message has `[measure]`. On Linux both programs always build with OpenCV DNN; on other systems they load ONNX Runtime (`python3 scripts/fetch_ort.py` first), whose curves are not measured yet. `--features eval` puts each track's poster scores in the result. Never ship that build. `eval/real` (`openworld-eval`) prints the library's vectors and builds the evaluation poster pack; it is not shipped, and the `openworld` command still has no way to turn a photo into a poster.

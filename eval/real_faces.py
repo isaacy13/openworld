@@ -40,7 +40,6 @@ That section alone decides `real_posters_allowed` (see GATE_FMR below).
 
 import argparse
 import csv
-import datetime
 import hashlib
 import json
 import math
@@ -88,6 +87,10 @@ SOURCES = {
     "wider_face_split.zip": ("https://huggingface.co/datasets/CUHK-CSE/wider_face/resolve/main/data/wider_face_split.zip",),
 }
 USER_AGENT = "openworld-eval/1"
+# The saved FBI list and poster photos (decisions §24): a branch that only grows, and the
+# commit of it every run measures, named in this file.
+SNAPSHOT_BRANCH = "poster-snapshots"
+SNAPSHOT_PIN = ROOT / "eval" / "poster_snapshot.txt"
 # A published curve is only comparable to a run on the same bytes.
 PINS = {
     "lfw.tgz": "055f7d9c632d7370e6fb4afc7468d40f970c34a80d4c6f50ffec63f5a8d536c0",
@@ -219,20 +222,6 @@ def download(url: str, target: Path, attempts=6, rate_limit_waits=30):
         part.replace(target)
 
     retrying(once, attempts, rate_limit_waits)
-
-
-def get_bytes(url: str, attempts=6, rate_limit_waits=30, opener=None, limit=None):
-    """The body of `url`, with the same retries as `download`. Over `limit` bytes is an error."""
-
-    def once():
-        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with (opener.open if opener else urllib.request.urlopen)(request, timeout=120) as response:
-            body = response.read() if limit is None else response.read(limit + 1)
-        if limit is not None and len(body) > limit:
-            raise OSError(f"{url}: over {limit} bytes")
-        return body
-
-    return retrying(once, attempts, rate_limit_waits)
 
 
 def retrying(action, attempts=6, rate_limit_waits=30):
@@ -760,26 +749,29 @@ def measure_lfw(args, vectors, data, threshold, extra_thresholds=(), compare_fac
 # FBI poster photos.
 
 
+def pinned_snapshot(folder: Path):
+    """The commit SNAPSHOT_PIN names, once `folder` is a checkout of exactly it."""
+    pin = SNAPSHOT_PIN.read_text().strip()
+    head = subprocess.run(["git", "-C", str(folder), "rev-parse", "HEAD"], capture_output=True, text=True)
+    if head.returncode != 0 or head.stdout.strip() != pin:
+        raise SystemExit(f"{folder} is not the poster snapshot {pin} ({SNAPSHOT_PIN.name}). Check out that commit of "
+                         f"the {SNAPSHOT_BRANCH} branch there, or pass --no-posters. Refusing.")
+    return pin
+
+
 def measure_posters(args, vectors, data, threshold, public):
     """The poster-photo section. `public` is the LFW faces and their people, as measured above.
 
-    It is never an error for the run: when the list cannot be read, the section
-    says so and real posters stay off."""
+    The list and photos are the saved snapshot `args.poster_snapshot`, at the commit
+    `args.snapshot_commit` (`pinned_snapshot`), so every run measures the same posters."""
     if args.no_posters:
         return {"measured": False, "note": "Skipped with --no-posters."}
-    fetched_on = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-    try:
-        items, total = posters.fetch_list(lambda url: get_bytes(url), pause=posters.PAUSE_SECONDS)
-    except (OSError, ValueError) as error:
-        print(f"the FBI list could not be read: {error}", file=sys.stderr)
-        return {"measured": False, "note": f"The FBI list could not be read on {fetched_on} ({type(error).__name__})."}
+    items, total, fetched_at, get = posters.read_snapshot(Path(args.poster_snapshot))
+    fetched_on = fetched_at[:10]
     kept, listing = posters.summarize_list(items, total)
     chosen = posters.sample_posters(kept, args.posters)
     print(f"FBI list: {listing['items_read']} of {total} read, {len(kept)} kept, {len(chosen)} measured", file=sys.stderr)
-    opener = posters.fbi_opener()
-    posters.download_photos(chosen, data / "fbi-posters",
-                            lambda url: get_bytes(url, attempts=3, opener=opener, limit=posters.PHOTO_MAX_BYTES),
-                            pause=posters.PAUSE_SECONDS)
+    posters.download_photos(chosen, data / "fbi-posters", get, pause=0)
     paths = sorted({image["path"] for p in chosen for image in p["images"] if image.get("path")})
     rows = vectors.rows(paths, enlarge=1) if paths else {}
     for poster in chosen:
@@ -801,7 +793,9 @@ def measure_posters(args, vectors, data, threshold, public):
     embeddings, names = public
     section = {
         "measured": True,
-        "source": f"{posters.FBI_LIST}, read on {fetched_on} (UTC). Photos downloaded from fbi.gov, not committed.",
+        "source": f"{posters.FBI_LIST} and its photos on fbi.gov, read {fetched_at}, as saved at commit "
+                  f"{args.snapshot_commit} of the {SNAPSHOT_BRANCH} branch.",
+        "snapshot": args.snapshot_commit,
         "fetched_on": fetched_on,
         "sample": None if args.posters is None or args.posters >= len(kept) else {"posters": args.posters},
         "list": listing,
@@ -822,7 +816,7 @@ POSTER_NOT = [
     "The public here is LFW: celebrity press photos, enlarged 2x. A scan reads the user's own photos and video, which this does not measure.",
     "A poster's photos include age-progressions, drawings, and photos taken years apart. The miss rate between them is not the miss rate for a current photo.",
     "The same person can be on two posters. Posters with the same name, the same photo file, or the same photograph are merged; a person under two names with different photographs is still counted as two, which only raises the false match rate.",
-    "The FBI list changes every day. This is the list on the day it was read.",
+    "The FBI list changes every day. This is the list in the saved snapshot, on the day it was read.",
 ]
 
 
@@ -1772,8 +1766,13 @@ def main():
     parser.add_argument("--variant-people", type=int, help="found enrolled people to put in phone-made files; all when absent")
     parser.add_argument("--posters", type=int, help="kept FBI posters to measure; every one when absent")
     parser.add_argument("--no-posters", action="store_true", help="skip the FBI poster photos; real posters then stay off")
+    parser.add_argument("--poster-snapshot", help=f"a checkout of the {SNAPSHOT_BRANCH} commit eval/poster_snapshot.txt names")
     parser.add_argument("--poster-review", help="also write the poster x poster false matches, with each poster's own text, to this file")
     args = parser.parse_args()
+    if not args.no_posters:
+        if not args.poster_snapshot:
+            raise SystemExit("--poster-snapshot is needed unless --no-posters. Refusing.")
+        args.snapshot_commit = pinned_snapshot(Path(args.poster_snapshot))
     data = Path(args.data)
     fetch(data, list(SOURCES))
     threshold, manifest = manifest_threshold(args.bundles, args.bundle)

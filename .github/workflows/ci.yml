@@ -498,10 +498,20 @@ jobs:
       - run: cargo build --release --manifest-path eval/real/Cargo.toml
       - name: bench on this runner
         run: target-eval/release/openworld --bundles bundles --json bench
+      # The FBI list and poster photos: the poster-snapshots commit eval/poster_snapshot.txt pins
+      # (decisions §24), never a new read of fbi.gov.
+      - id: snapshot
+        run: echo "commit=$(tr -d '[:space:]' < eval/poster_snapshot.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.snapshot.outputs.commit }}
+          path: poster-snapshot
+          persist-credentials: false
       - name: sampled real-photo check against the published Fast curve
         if: hashFiles('bundles/fast/curve.json') != ''
         run: >
           python eval/real_faces.py --bin target-eval/release/openworld
           --eval-bin eval/real/target/release/openworld-eval
           --people 300 --wider-images 500 --scan-people 30 --video-people 5 --posters 100
+          --poster-snapshot poster-snapshot
           --check bundles/fast/curve.json --out "$RUNNER_TEMP/sample-curve.json" > /dev/null

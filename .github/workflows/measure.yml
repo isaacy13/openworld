@@ -5,7 +5,7 @@ on:
   # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
   # its script runs it, and only when the pushed commit's message has [measure]: a run takes hours.
   push:
-    paths: [".github/workflows/measure.yml", "eval/real_faces.py", "eval/posters.py"]
+    paths: [".github/workflows/measure.yml", "eval/real_faces.py", "eval/posters.py", "eval/poster_snapshot.txt"]
 
 permissions:
   contents: read
@@ -52,12 +52,21 @@ jobs:
           restore-keys: public-faces-
       - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval --target-dir target-eval
       - run: cargo build --release --manifest-path eval/real/Cargo.toml
-      # Also reads the public FBI list and its photos from fbi.gov, politely paced. They are
-      # not cached or uploaded; only counts and rates reach the curve.
+      # The FBI list and poster photos: the poster-snapshots commit eval/poster_snapshot.txt pins
+      # (decisions §24), never a new read of fbi.gov.
+      - id: snapshot
+        run: echo "commit=$(tr -d '[:space:]' < eval/poster_snapshot.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.snapshot.outputs.commit }}
+          path: poster-snapshot
+          persist-credentials: false
+      # Only counts and rates from the posters reach the curve.
       - name: full measurement
         run: >
           python eval/real_faces.py --bin target-eval/release/openworld
           --eval-bin eval/real/target/release/openworld-eval
+          --poster-snapshot poster-snapshot
           --out "$RUNNER_TEMP/curve.json"
           --poster-review "$RUNNER_TEMP/poster-false-matches.json"
       # Saved even when the run fails, so the next run does not download again.

@@ -481,11 +481,17 @@ class CurveAndCheck(unittest.TestCase):
              {"uid": "y", "title": "OFF HOST", "poster_classification": "Missing", "url": "https://www.fbi.gov/wanted/y",
               "images": [{"original": "https://example.com/y.jpg"}]}]
 
-        def fake_get(url, **_):
-            if url.startswith(posters.FBI_LIST):
-                return json.dumps({"total": len(items), "items": items}).encode()
+        def fake_photo(url):
             self.assertTrue(posters.fbi_host(url))
             return b"\xff\xd8\xff" + url.encode()
+
+        # The saved snapshot the measurement reads: the whole list, and each planned photo.
+        snapshot_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(snapshot_dir.cleanup)
+        snapshot = Path(snapshot_dir.name)
+        all_kept, _ = posters.summarize_list(items, len(items))
+        planned = posters.download_photos(all_kept, snapshot / "images", fake_photo, pause=0)
+        posters.write_snapshot(snapshot, items, len(items), "2026-12-06T00:00:00Z", planned)
 
         class FakeVectors:
             def rows(self, paths, enlarge=1):
@@ -505,9 +511,8 @@ class CurveAndCheck(unittest.TestCase):
         review_dir = tempfile.TemporaryDirectory()
         self.addCleanup(review_dir.cleanup)
         review_path = Path(review_dir.name) / "review.json"
-        args = type("Args", (), {"no_posters": False, "posters": None, "poster_review": str(review_path)})()
-        saved = rf.get_bytes
-        rf.get_bytes = fake_get
+        args = type("Args", (), {"no_posters": False, "posters": None, "poster_review": str(review_path),
+                                 "poster_snapshot": str(snapshot), "snapshot_commit": "c0ffee"})()
         linked = posters.link_same_photographs
         seen_links = []
 
@@ -517,15 +522,11 @@ class CurveAndCheck(unittest.TestCase):
             return linked(chosen, compare=lambda *_: {"same": False})
 
         posters.link_same_photographs = link
-        original_pause = posters.PAUSE_SECONDS
-        posters.PAUSE_SECONDS = 0.0
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 section = rf.measure_posters(args, FakeVectors(), Path(tmp), 0.63,
                                              (unit(rng.normal(size=(5, 8))), ["a", "a", "b", "c", "c"]))
         finally:
-            rf.get_bytes = saved
-            posters.PAUSE_SECONDS = original_pause
             posters.link_same_photographs = linked
         self.assertEqual(seen_links, [5])
         self.assertTrue(section["measured"])
@@ -541,12 +542,33 @@ class CurveAndCheck(unittest.TestCase):
         for item in items:
             self.assertNotIn(item["title"], text)
         self.assertNotIn("@@images", text)
+        self.assertEqual((section["snapshot"], section["fetched_on"]), ("c0ffee", "2026-12-06"))
         # The review is a separate file: it names posters, and the curve never does.
         review = json.loads(review_path.read_text())
         self.assertEqual(review["photo_pairs"], section["impostor"]["poster_x_poster"]["false_match"]["count"])
         self.assertEqual(review["source"], section["source"])
         self.assertFalse(rf.poster_gate(section, True)["allowed"])
         self.assertEqual(rf.measure_posters(type("A", (), {"no_posters": True})(), None, None, 0.63, None)["measured"], False)
+
+    def test_a_snapshot_gives_only_the_photos_it_holds_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "images").mkdir()
+            body = b"\xff\xd8\xffphoto"
+            digest = posters.hashlib.sha256(body).hexdigest()
+            (folder / "images" / f"{digest}.jpg").write_bytes(body)
+            photos = [{"url": "https://www.fbi.gov/a", "path": str(folder / "images" / f"{digest}.jpg"), "sha256": digest},
+                      {"url": "https://www.fbi.gov/b", "outcome": "download_failed"}]
+            posters.write_snapshot(folder, [{"uid": "a"}], 1, "2026-12-06T00:00:00Z", photos)
+            items, total, fetched_at, get = posters.read_snapshot(folder)
+            self.assertEqual((items, total, fetched_at), ([{"uid": "a"}], 1, "2026-12-06T00:00:00Z"))
+            self.assertEqual(get("https://www.fbi.gov/a"), body)
+            for missing in ("https://www.fbi.gov/b", "https://www.fbi.gov/c"):
+                with self.assertRaises(OSError):
+                    get(missing)
+            (folder / "images" / f"{digest}.jpg").write_bytes(b"changed")
+            with self.assertRaises(SystemExit):
+                get("https://www.fbi.gov/a")
 
     def test_the_cutoff_rule_is_its_own_failure(self):
         curve = with_posters(synthetic_curve(), section())
