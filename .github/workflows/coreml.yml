@@ -62,7 +62,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/results"
           python eval/engines/engines.py run --engine opencv --models bundles/fast/weights --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/opencv" --threads 4
-          for e in coreml-cpu coreml-ne; do
+          for e in coreml-cpu coreml-ne coreml-gpu; do
             python eval/engines/engines.py run --engine "$e" --models "$RUNNER_TEMP/coreml" --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/$e" --threads 0
             python eval/engines/engines.py compare --ref "$RUNNER_TEMP/results/opencv" --other "$RUNNER_TEMP/results/$e" > "$RUNNER_TEMP/results/compare-$e.json" || true
           done
