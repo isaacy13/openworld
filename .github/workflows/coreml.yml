@@ -18,6 +18,12 @@ jobs:
     # time. APPLE_RUNNER names it when set; else the labels every self-hosted Apple-silicon Mac has.
     runs-on: ${{ vars.APPLE_RUNNER != '' && fromJSON(format('["{0}"]', vars.APPLE_RUNNER)) || fromJSON('["self-hosted","macOS","ARM64"]') }}
     timeout-minutes: 150
+    # Two copies, so each idle Mac normally takes one: the raw outputs of two Macs show whether
+    # one curve and one load-time record can serve both.
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [a, b]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -72,9 +78,10 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: coreml
+          name: coreml-${{ matrix.copy }}-${{ runner.name }}
           retention-days: 14
           path: |
             ${{ runner.temp }}/coreml
             ${{ runner.temp }}/results/*/timing.json
             ${{ runner.temp }}/results/compare-*.json
+            ${{ runner.temp }}/results/*/*.f32
