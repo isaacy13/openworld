@@ -23,7 +23,8 @@ jobs:
         with:
           persist-credentials: false
       # setup-python installs only under /Users/runner, GitHub's own Macs; this Mac's Python 3.12
-      # (Homebrew: brew install python@3.12) makes a fresh environment for each run instead.
+      # (Homebrew: brew install python@3.12) makes a fresh environment for each run instead. Every Mac
+      # with these labels needs it: the job runs on whichever is free.
       - name: Python 3.12 from this Mac, in a fresh environment
         run: |
           py=$(command -v python3.12 || ls /opt/homebrew/bin/python3.12 2>/dev/null || true)
