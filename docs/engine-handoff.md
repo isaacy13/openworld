@@ -46,11 +46,14 @@ Option 6 (§22):
 - **Linux engine chosen: OpenCV DNN.** Workflow `engines` (`eval/engines/`, run 47557351042) measured OpenCV DNN and tract against ONNX Runtime 1.28.0. Both agree (SFace lowest cosine 0.9999998 on 300 LFW faces; YuNet the same 41 faces on 30 frames, boxes 0 px apart). OpenCV is faster; the times are in §22.
 - **Linux switched to OpenCV DNN** (2026-12-06). The curve re-measured on it (workflow `measure`, run 47570913392) reads as the ONNX Runtime run did and is now `bundles/fast/curve.json`. Linux builds always use OpenCV DNN (picked by target) and contain no ONNX Runtime. The notices and an OpenCV SBOM (`scripts/opencv_sbom.py`) list OpenCV, its built-in libraries, and its MLAS copy.
 
+- **Core ML conversion works and repeats** (2026-12-06, workflow `coreml`, run 47607681604, GitHub's virtual M1). `eval/coreml/convert.py` converts each pinned ONNX file through PyTorch, fp32 for the CPU path and fp16 for the fast unit; with the manifest names and the spec's map order made steady and `PYTHONHASHSEED=0`, two conversions give the same bytes. Against OpenCV DNN on the `engines` inputs: fp32 on the CPU agrees (SFace lowest cosine 0.9999998; YuNet the same 40 faces, boxes 0 px apart). fp16 on every unit finds the same faces with SFace lowest cosine 0.99989 but YuNet boxes up to 7 px apart, so it is its own path with its own curve (§22). Not pinned yet: YuNet is converted at a fixed 640x640 and changes when it gets flexible shapes. On the VM, YuNet took 137 ms a frame on Core ML's CPU and 91 ms on every unit, against 10.5 ms on OpenCV; the VM has no Neural Engine, so this needs the owner's Mac before anything is concluded.
+
 ## Next steps, in order
 
 1. **Apple first** (the blocked platform):
-   - Convert YuNet and SFace to Core ML. coremltools no longer reads ONNX, so go through PyTorch: onnx2torch, or the models' own PyTorch code.
-   - Pin each converted model's SHA-256, computed from our own conversion and recorded with the script that makes it.
+   - Done: the conversion (above). Next: time it on the owner's Mac (`APPLE_RUNNER`; the `coreml` workflow uses it when set), find why YuNet is slow on the VM, and give YuNet flexible shapes (the core reads a frame's own shape).
+   - Pin each converted model's SHA-256, from `digests.json` of a `coreml` run, once the shapes are final.
+   - Decide how the core calls Core ML: the core is Rust, Core ML is an Apple framework.
    - Measure Apple's own curve on Core ML, and time YuNet at 1080p and 4K on a Mac. That needs the macOS runner or the owner's Mac mini; the `APPLE_RUNNER` repository variable is already wired into ci.yml/release.yml, and pull requests never use it.
    - Then drop `build-ort.sh` from the Apple build.
 2. Android (pick LiteRT or ncnn/MNN by measurement) and Windows (DirectML), each with its own curve, then remove ONNX Runtime once nothing needs it. Update `docs/legal/third-party.txt`, the SBOM, docs/decisions.md §9, and release-gates.md as each piece changes.
