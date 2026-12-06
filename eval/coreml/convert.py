@@ -18,6 +18,7 @@ files' paths and SHA-256s in sorted order, so a pin names exactly these bytes.
 import argparse
 import hashlib
 import json
+import uuid
 from pathlib import Path
 
 # The ONNX files, pinned in bundles/fast/manifest.toml, and their fixed input shapes.
@@ -25,6 +26,22 @@ MODELS = {
     "face_detection_yunet_2023mar": (1, 3, 640, 640),
     "face_recognition_sface_2021dec": (1, 3, 112, 112),
 }
+
+
+def steady_manifest(package: Path):
+    """coremltools names each item in Manifest.json with a random UUID; name it by its path
+    instead, so the same conversion gives the same bytes."""
+    path = package / "Manifest.json"
+    manifest = json.loads(path.read_text())
+    ids = {old: str(uuid.uuid5(uuid.NAMESPACE_URL, entry["path"])).upper() for old, entry in manifest["itemInfoEntries"].items()}
+    manifest["itemInfoEntries"] = {ids[old]: entry for old, entry in manifest["itemInfoEntries"].items()}
+    manifest["rootModelIdentifier"] = ids[manifest["rootModelIdentifier"]]
+    path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+
+
+def file_digests(package: Path) -> dict:
+    return {p.relative_to(package).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(package.rglob("*")) if p.is_file()}
 
 
 def package_digest(package: Path) -> str:
@@ -57,7 +74,8 @@ def convert(onnx_path: Path, shape, out: Path) -> dict:
         )
         package = out / f"{onnx_path.stem}-{tag}.mlpackage"
         mlmodel.save(str(package))
-        digests[package.name] = package_digest(package)
+        steady_manifest(package)
+        digests[package.name] = {"sha256": package_digest(package), "files": file_digests(package)}
     return digests
 
 
