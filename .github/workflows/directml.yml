@@ -30,9 +30,13 @@ jobs:
           Get-CimInstance Win32_VideoController | Format-Table Name, DriverVersion, AdapterRAM -AutoSize
           Get-CimInstance Win32_Processor | Format-Table Name, NumberOfCores -AutoSize
           [System.Environment]::OSVersion.VersionString
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.12"
+      # setup-python installs for all users, which this runner's account may not do; the machine's own
+      # Python 3.12 (python.org installer, "for me only" is fine) makes a fresh environment instead.
+      - name: Python 3.12 from this machine, in a fresh environment
+        run: |
+          py -3.12 -m venv --clear "$env:RUNNER_TEMP\venv"
+          if ($LASTEXITCODE) { Write-Output "::error::No Python 3.12 on this machine. Install it from python.org with the py launcher."; exit 1 }
+          "$env:RUNNER_TEMP\venv\Scripts" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95
       # ONNX Runtime with DirectML: the pinned wheel only, with the digest in onnxruntime.pins.
       - run: |
@@ -93,9 +97,13 @@ jobs:
           }
           "$env:USERPROFILE\.cargo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
           & "$env:USERPROFILE\.cargo\bin\rustup.exe" toolchain install 1.97.0 --profile minimal
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.12"
+      # setup-python installs for all users, which this runner's account may not do; the machine's own
+      # Python 3.12 (python.org installer, "for me only" is fine) makes a fresh environment instead.
+      - name: Python 3.12 from this machine, in a fresh environment
+        run: |
+          py -3.12 -m venv --clear "$env:RUNNER_TEMP\venv"
+          if ($LASTEXITCODE) { Write-Output "::error::No Python 3.12 on this machine. Install it from python.org with the py launcher."; exit 1 }
+          "$env:RUNNER_TEMP\venv\Scripts" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - run: python scripts/fetch_ort.py windows-x86_64-directml
       - run: python scripts/fetch_weights.py fast
       - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features openworld-core/directml
