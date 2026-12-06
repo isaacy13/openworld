@@ -25,6 +25,8 @@ serde_json = "1.0.134"
 [features]
 # A dev flag that drives every screen with the demo still and saves PNGs. Not in a release build.
 shots = []
+# OpenCV DNN instead of ONNX Runtime, as Linux ships (decisions §22). Needs scripts/build_opencv.py first.
+opencv = ["openworld-core/opencv"]
 
 [dev-dependencies]
 tempfile = "3.14.0"

@@ -198,7 +198,7 @@ fn the_typed_entry_refuses_a_broken_request() {
     let version = ask(json!({"v": 1, "op": "version"}));
     assert_eq!(version["api"], invoke::API_VERSION);
     assert_eq!(version["demo_posters"], true);
-    assert!(version["providers"].as_array().unwrap().iter().any(|p| p == "CPUExecutionProvider"));
+    assert!(version["providers"].as_array().unwrap().iter().any(|p| p == openworld_core::onnx_exec::CPU_PROVIDER));
     let leave = ask(json!({"v": 1, "op": "leave", "url": "https://www.fbi.gov/wanted/topten"}));
     assert_eq!(leave["message"]["code"], "leaving");
     assert_eq!(ask(json!({"v": 1, "op": "leave", "url": "https://fbi.gov.example/"}))["refusal"], "only_fbi");

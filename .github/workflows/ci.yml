@@ -144,19 +144,23 @@ jobs:
       - name: licenses and advisories (the desktop workspace)
         run: cargo deny --manifest-path desktop/Cargo.toml check licenses bans sources advisories
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libgtk-4-dev libadwaita-1-dev xvfb
-      - name: pinned ONNX Runtime
-        run: python3 scripts/fetch_ort.py
+      # OpenCV DNN, as the Linux app ships (decisions §22).
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/opencv/linux-x86_64
+          key: opencv-${{ hashFiles('scripts/build_opencv.py') }}
+      - run: python3 scripts/build_opencv.py
       - name: formatting
         run: cargo fmt --manifest-path desktop/Cargo.toml --all --check
       - name: clippy
-        run: cargo clippy --manifest-path desktop/Cargo.toml --all-targets --features shots -- -D warnings
+        run: cargo clippy --manifest-path desktop/Cargo.toml --all-targets --features shots,opencv -- -D warnings
       - name: view-model tests and window smoke test
         env:
           OPENWORLD_REQUIRE_DISPLAY: "1"
-        run: xvfb-run -a cargo test --manifest-path desktop/Cargo.toml
+        run: xvfb-run -a cargo test --manifest-path desktop/Cargo.toml --features opencv
       - name: every screen end to end
         run: |
-          cargo build --manifest-path desktop/Cargo.toml --features shots
+          cargo build --manifest-path desktop/Cargo.toml --features shots,opencv
           xvfb-run -a -s "-screen 0 1600x1600x24" desktop/target/debug/openworld-desktop --screenshot "$RUNNER_TEMP/desktop-shots"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

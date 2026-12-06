@@ -152,24 +152,24 @@
         "target_fmr": 0.001,
         "threshold": 0.3723,
         "false_match": {
-          "count": 81181,
+          "count": 81171,
           "trials": 81307436,
-          "rate": 0.0009984449638775967,
+          "rate": 0.0009983219738967047,
           "wilson95": [
-            0.0009916036960066889,
-            0.0010053333834957217
+            0.0009914811284280646,
+            0.0010052099711241839
           ],
           "identity_bootstrap95": [
-            0.0007690990357738717,
-            0.0014398984391126226
+            0.0007690949554983127,
+            0.001439613367769759
           ]
         },
         "false_match_spread": {
-          "false_matches": 81181,
+          "false_matches": 81171,
           "distinct_images": 12343,
           "distinct_identities": 5402,
-          "distinct_identity_pairs": 33495,
-          "share_from_top_10_identity_pairs": 0.12578066296300858
+          "distinct_identity_pairs": 33488,
+          "share_from_top_10_identity_pairs": 0.12579615872663882
         },
         "false_non_match": {
           "count": 284,
@@ -202,35 +202,35 @@
         "target_fmr": 0.0001,
         "threshold": 0.434,
         "false_match": {
-          "count": 8105,
+          "count": 8106,
           "trials": 81307436,
-          "rate": 9.968337951279142e-05,
+          "rate": 9.96956785108806e-05,
           "wilson95": [
-            9.753680465118017e-05,
-            0.00010187719104756554
+            9.754896980212476e-05,
+            0.00010188962389163716
           ],
           "identity_bootstrap95": [
-            5.302424716459766e-05,
-            0.00024068039237337254
+            5.302456631738947e-05,
+            0.00024070674212130612
           ]
         },
         "false_match_spread": {
-          "false_matches": 8105,
-          "distinct_images": 5293,
+          "false_matches": 8106,
+          "distinct_images": 5292,
           "distinct_identities": 2621,
-          "distinct_identity_pairs": 2880,
-          "share_from_top_10_identity_pairs": 0.4140653917334978
+          "distinct_identity_pairs": 2878,
+          "share_from_top_10_identity_pairs": 0.41401431038736736
         },
         "false_non_match": {
-          "count": 783,
+          "count": 782,
           "trials": 222629,
-          "rate": 0.0035170620179760946,
+          "rate": 0.003512570240175359,
           "wilson95": [
-            0.0032795682381362204,
-            0.0037716891079685763
+            0.003275232967931375,
+            0.003767040977580343
           ],
           "identity_bootstrap95": [
-            0.0015596586676565032,
+            0.0015523308307028212,
             0.012317676329881962
           ]
         },
@@ -272,16 +272,16 @@
           "share_from_top_10_identity_pairs": 0.8397040690505548
         },
         "false_non_match": {
-          "count": 2852,
+          "count": 2849,
           "trials": 222629,
-          "rate": 0.012810550287698367,
+          "rate": 0.012797074954296161,
           "wilson95": [
-            0.012351751102314344,
-            0.013286162070870597
+            0.012338518521480834,
+            0.013272444449924873
           ],
           "identity_bootstrap95": [
-            0.007376934152574831,
-            0.03726499693566205
+            0.007371897079576565,
+            0.037263940567877046
           ]
         },
         "false_non_match_one_pair_per_person": {
@@ -330,8 +330,8 @@
             0.039442318359939076
           ],
           "identity_bootstrap95": [
-            0.026848856353352907,
-            0.09206419231085375
+            0.026849056215686572,
+            0.09207694531602086
           ]
         },
         "false_non_match_one_pair_per_person": {
@@ -372,16 +372,16 @@
         "share_from_top_10_identity_pairs": 0.8275862068965517
       },
       "false_non_match": {
-        "count": 18335,
+        "count": 18337,
         "trials": 222629,
-        "rate": 0.08235674597649004,
+        "rate": 0.08236572953209151,
         "wilson95": [
-          0.08122199816925509,
-          0.08350590638656973
+          0.08123092488211528,
+          0.08351494647489568
         ],
         "identity_bootstrap95": [
-          0.06319272565602964,
-          0.1658247969653492
+          0.06320034399327101,
+          0.16582745413705566
         ]
       },
       "false_non_match_one_pair_per_person": {
@@ -429,8 +429,8 @@
           0.039442318359939076
         ],
         "identity_bootstrap95": [
-          0.026848856353352907,
-          0.09206419231085375
+          0.026849056215686572,
+          0.09207694531602086
         ]
       },
       "false_non_match_one_pair_per_person": {
@@ -449,19 +449,19 @@
     },
     "measured_cutoff_identity_bootstrap95": [
       0.5107975,
-      0.58661
+      0.5866075
     ],
     "at_thresholds": {},
     "curve": [
       {
         "threshold": 0.2,
         "false_match": {
-          "count": 10346843,
+          "count": 10346822,
           "trials": 81307436,
-          "rate": 0.12725580228602953,
+          "rate": 0.12725554400706965,
           "wilson95": [
-            0.12718338209833463,
-            0.12732825769513811
+            0.12718312388217845,
+            0.12732799935339895
           ]
         },
         "false_non_match": {
@@ -477,12 +477,12 @@
       {
         "threshold": 0.22,
         "false_match": {
-          "count": 6968607,
+          "count": 6968533,
           "trials": 81307436,
-          "rate": 0.08570688417723564,
+          "rate": 0.08570597405137705,
           "wilson95": [
-            0.08564605753864483,
-            0.08576774996328819
+            0.08564514770561032,
+            0.0857668395446915
           ]
         },
         "false_non_match": {
@@ -498,12 +498,12 @@
       {
         "threshold": 0.24,
         "false_match": {
-          "count": 4494204,
+          "count": 4494234,
           "trials": 81307436,
-          "rate": 0.0552742064083782,
+          "rate": 0.055274575378320874,
           "wilson95": [
-            0.055224557080130174,
-            0.05532389775973816
+            0.05522492589397401,
+            0.055324266885744815
           ]
         },
         "false_non_match": {
@@ -540,12 +540,12 @@
       {
         "threshold": 0.28,
         "false_match": {
-          "count": 1635244,
+          "count": 1635253,
           "trials": 81307436,
-          "rate": 0.020111862831340543,
+          "rate": 0.020111973522323346,
           "wilson95": [
-            0.020081371621871336,
-            0.020142399386488357
+            0.020081482230601914,
+            0.020142510159712922
           ]
         },
         "false_non_match": {
@@ -561,12 +561,12 @@
       {
         "threshold": 0.3,
         "false_match": {
-          "count": 921715,
+          "count": 921728,
           "trials": 81307436,
-          "rate": 0.011336171023767124,
+          "rate": 0.011336330910742284,
           "wilson95": [
-            0.011313182836161034,
-            0.011359205386286111
+            0.011313342562712936,
+            0.011359365433669423
           ]
         },
         "false_non_match": {
@@ -582,12 +582,12 @@
       {
         "threshold": 0.32,
         "false_match": {
-          "count": 496863,
+          "count": 496891,
           "trials": 81307436,
-          "rate": 0.006110917087583477,
+          "rate": 0.006111261459529975,
           "wilson95": [
-            0.006094000729681798,
-            0.006127880114143712
+            0.006094344627248466,
+            0.006128224960437499
           ]
         },
         "false_non_match": {
@@ -603,12 +603,12 @@
       {
         "threshold": 0.34,
         "false_match": {
-          "count": 256535,
+          "count": 256539,
           "trials": 81307436,
-          "rate": 0.0031551234748073967,
+          "rate": 0.0031551726707997533,
           "wilson95": [
-            0.003142956892147691,
-            0.003167337005425055
+            0.003143005993403045,
+            0.003167386296149766
           ]
         },
         "false_non_match": {
@@ -624,12 +624,12 @@
       {
         "threshold": 0.36,
         "false_match": {
-          "count": 126977,
+          "count": 126975,
           "trials": 81307436,
-          "rate": 0.0015616898803696134,
+          "rate": 0.001561665282373435,
           "wilson95": [
-            0.0015531303607329585,
-            0.0015702964985312429
+            0.0015531058302274312,
+            0.0015702718330467375
           ]
         },
         "false_non_match": {
@@ -645,33 +645,33 @@
       {
         "threshold": 0.38,
         "false_match": {
-          "count": 60968,
+          "count": 60981,
           "trials": 81307436,
-          "rate": 0.0007498453155010324,
+          "rate": 0.0007500052024761917,
           "wilson95": [
-            0.0007439190079512432,
-            0.0007558187982887627
+            0.0007440782611007229,
+            0.0007559793190744935
           ]
         },
         "false_non_match": {
-          "count": 326,
+          "count": 327,
           "trials": 222629,
-          "rate": 0.0014643195630398556,
+          "rate": 0.0014688113408405912,
           "wilson95": [
-            0.0013138513208459182,
-            0.0016319919542218439
+            0.0013181003089087575,
+            0.001636726366752083
           ]
         }
       },
       {
         "threshold": 0.4,
         "false_match": {
-          "count": 28518,
+          "count": 28515,
           "trials": 81307436,
-          "rate": 0.0003507428275071913,
+          "rate": 0.0003507059305129238,
           "wilson95": [
-            0.00034669630215564676,
-            0.000354836565808743
+            0.000346659619168688,
+            0.0003547994548106532
           ]
         },
         "false_non_match": {
@@ -687,12 +687,12 @@
       {
         "threshold": 0.42,
         "false_match": {
-          "count": 13526,
+          "count": 13528,
           "trials": 81307436,
-          "rate": 0.00016635624815422787,
+          "rate": 0.00016638084615040621,
           "wilson95": [
-            0.00016357648451303415,
-            0.00016918324216851945
+            0.00016360087530638544,
+            0.00016920804736520053
           ]
         },
         "false_non_match": {
@@ -729,21 +729,21 @@
       {
         "threshold": 0.46,
         "false_match": {
-          "count": 3240,
+          "count": 3241,
           "trials": 81307436,
-          "rate": 3.984875380893821e-05,
+          "rate": 3.986105280702739e-05,
           "wilson95": [
-            3.850008460844505e-05,
-            4.1244665336498745e-05
+            3.8512171920270534e-05,
+            4.125717601968946e-05
           ]
         },
         "false_non_match": {
-          "count": 1290,
+          "count": 1291,
           "trials": 222629,
-          "rate": 0.005794393362949121,
+          "rate": 0.005798885140749857,
           "wilson95": [
-            0.005487526044788906,
-            0.0061183154020068705
+            0.005491896326416253,
+            0.006122928520972602
           ]
         }
       },
@@ -759,12 +759,12 @@
           ]
         },
         "false_non_match": {
-          "count": 1915,
+          "count": 1914,
           "trials": 222629,
-          "rate": 0.008601754488408967,
+          "rate": 0.008597262710608232,
           "wilson95": [
-            0.008226546360420334,
-            0.008993920457049723
+            0.008222153933400714,
+            0.008989329483476267
           ]
         }
       },
@@ -780,12 +780,12 @@
           ]
         },
         "false_non_match": {
-          "count": 2834,
+          "count": 2833,
           "trials": 222629,
-          "rate": 0.012729698287285124,
+          "rate": 0.012725206509484388,
           "wilson95": [
-            0.012272357612456349,
-            0.013203854350053173
+            0.01226794700380933,
+            0.013199281558107115
           ]
         }
       },
@@ -801,12 +801,12 @@
           ]
         },
         "false_non_match": {
-          "count": 4206,
+          "count": 4208,
           "trials": 222629,
-          "rate": 0.018892417429894576,
+          "rate": 0.018901400985496048,
           "wilson95": [
-            0.01833512798018561,
-            0.0194663095960281
+            0.018343979545114686,
+            0.019475424832285176
           ]
         }
       },
@@ -864,12 +864,12 @@
           ]
         },
         "false_non_match": {
-          "count": 12782,
+          "count": 12784,
           "trials": 222629,
-          "rate": 0.0574139038490044,
+          "rate": 0.05742288740460587,
           "wilson95": [
-            0.056455186881363785,
-            0.058387894181094156
+            0.056464099293287565,
+            0.058396948570356544
           ]
         }
       },
@@ -885,12 +885,12 @@
           ]
         },
         "false_non_match": {
-          "count": 18335,
+          "count": 18337,
           "trials": 222629,
-          "rate": 0.08235674597649004,
+          "rate": 0.08236572953209151,
           "wilson95": [
-            0.08122199816925509,
-            0.08350590638656973
+            0.08123092488211528,
+            0.08351494647489568
           ]
         }
       },
@@ -906,12 +906,12 @@
           ]
         },
         "false_non_match": {
-          "count": 25717,
+          "count": 25715,
           "trials": 222629,
-          "rate": 0.11551504970152136,
+          "rate": 0.11550606614591989,
           "wilson95": [
-            0.11419391217283455,
-            0.11684945556109837
+            0.11418497365877557,
+            0.11684042727397116
           ]
         }
       },
@@ -927,12 +927,12 @@
           ]
         },
         "false_non_match": {
-          "count": 35845,
+          "count": 35850,
           "trials": 222629,
-          "rate": 0.16100777526737306,
+          "rate": 0.16103023415637674,
           "wilson95": [
-            0.15948690566023657,
-            0.16254034328039887
+            0.1595092781234264,
+            0.16256288782017447
           ]
         }
       },
@@ -948,12 +948,12 @@
           ]
         },
         "false_non_match": {
-          "count": 49374,
+          "count": 49367,
           "trials": 222629,
-          "rate": 0.2217770371335271,
+          "rate": 0.22174559468892194,
           "wilson95": [
-            0.2200561371187374,
-            0.2235075384456619
+            0.22002478269062717,
+            0.2234760090696206
           ]
         }
       },
@@ -969,12 +969,12 @@
           ]
         },
         "false_non_match": {
-          "count": 66347,
+          "count": 66350,
           "trials": 222629,
-          "rate": 0.298015981745415,
+          "rate": 0.29802945707881723,
           "wilson95": [
-            0.29611953693061127,
-            0.29991939690011543
+            0.2961329873141982,
+            0.29993289671830775
           ]
         }
       },
@@ -1011,12 +1011,12 @@
           ]
         },
         "false_non_match": {
-          "count": 110368,
+          "count": 110360,
           "trials": 222629,
-          "rate": 0.4957485323116036,
+          "rate": 0.4957125980891977,
           "wilson95": [
-            0.49367174299731,
-            0.4978254683413409
+            0.4936358106695275,
+            0.49778953346437876
           ]
         }
       },
@@ -1032,12 +1032,12 @@
           ]
         },
         "false_non_match": {
-          "count": 135951,
+          "count": 135954,
           "trials": 222629,
-          "rate": 0.6106616837878264,
+          "rate": 0.6106751591212286,
           "wilson95": [
-            0.608634342771549,
-            0.612685205939838
+            0.608647830576614,
+            0.6126986683365524
           ]
         }
       },
@@ -1053,12 +1053,12 @@
           ]
         },
         "false_non_match": {
-          "count": 161129,
+          "count": 161125,
           "trials": 222629,
-          "rate": 0.7237556652547512,
+          "rate": 0.7237376981435483,
           "wilson95": [
-            0.7218944401259394,
-            0.7256091687179872
+            0.7218764359797193,
+            0.725591239261835
           ]
         }
       },
@@ -1074,12 +1074,12 @@
           ]
         },
         "false_non_match": {
-          "count": 183270,
+          "count": 183265,
           "trials": 222629,
-          "rate": 0.8232081175408414,
+          "rate": 0.8231856586518378,
           "wilson95": [
-            0.8216178586033998,
-            0.8247872227718855
+            0.8215953210701085,
+            0.8247648433022116
           ]
         }
       },
@@ -1095,12 +1095,12 @@
           ]
         },
         "false_non_match": {
-          "count": 200379,
+          "count": 200376,
           "trials": 222629,
-          "rate": 0.9000579439336295,
+          "rate": 0.9000444686002272,
           "wilson95": [
-            0.8988051802729354,
-            0.9012969018493361
+            0.8987916305147882,
+            0.901283501405704
           ]
         }
       },
@@ -1116,12 +1116,12 @@
           ]
         },
         "false_non_match": {
-          "count": 211828,
+          "count": 211826,
           "trials": 222629,
-          "rate": 0.9514843079742531,
+          "rate": 0.9514753244186517,
           "wilson95": [
-            0.9505840100986119,
-            0.9523690254138192
+            0.9505749482909838,
+            0.9523601204202614
           ]
         }
       },
@@ -1158,12 +1158,12 @@
           ]
         },
         "false_non_match": {
-          "count": 220938,
+          "count": 220939,
           "trials": 222629,
-          "rate": 0.9924044037389559,
+          "rate": 0.9924088955167566,
           "wilson95": [
-            0.9920351633558574,
-            0.9927566515595222
+            0.9920397608611286,
+            0.9927610374548442
           ]
         }
       },
@@ -1179,12 +1179,12 @@
           ]
         },
         "false_non_match": {
-          "count": 222079,
+          "count": 222078,
           "trials": 222629,
-          "rate": 0.9975295222095953,
+          "rate": 0.9975250304317946,
           "wilson95": [
-            0.9973145502496598,
-            0.9977273247424229
+            0.9973098718016369,
+            0.9977230197898526
           ]
         }
       },
@@ -1268,12 +1268,12 @@
           ]
         },
         "false_non_match": {
-          "count": 37954,
+          "count": 37946,
           "trials": 322798,
-          "rate": 0.11757817582512903,
+          "rate": 0.11755339252411726,
           "wilson95": [
-            0.11647154474921247,
-            0.1186939088174601
+            0.11644686325236,
+            0.11866902430214954
           ]
         },
         "measured_cutoff": 0.5482,
@@ -1317,12 +1317,12 @@
           ]
         },
         "false_non_match": {
-          "count": 46864,
+          "count": 46861,
           "trials": 442767,
-          "rate": 0.1058434797534595,
+          "rate": 0.1058367041807542,
           "wilson95": [
-            0.10494074857900651,
-            0.10675305029446358
+            0.10493399863548335,
+            0.10674624921014526
           ]
         },
         "measured_cutoff": 0.5506,
@@ -1364,12 +1364,12 @@
           ]
         },
         "false_non_match": {
-          "count": 48579,
+          "count": 48568,
           "trials": 439146,
-          "rate": 0.11062152450437895,
+          "rate": 0.11059647588729034,
           "wilson95": [
-            0.10969723011146283,
-            0.11155263106589024
+            0.10967227368706109,
+            0.11152749069433981
           ]
         },
         "measured_cutoff": 0.5901,
@@ -1419,7 +1419,7 @@
             0.12351679433273377
           ]
         },
-        "measured_cutoff": 0.5463,
+        "measured_cutoff": 0.5464,
         "miss_one_pair_per_person": {
           "count": 288,
           "trials": 1120,
@@ -1484,8 +1484,8 @@
         "notes": "A same-person pair with no compared face counts as a miss. A different-person pair with no compared face is not compared, never a true negative."
       },
       "ten_fold": {
-        "accuracy_mean": 0.913,
-        "accuracy_std": 0.012
+        "accuracy_mean": 0.9118,
+        "accuracy_std": 0.0129
       }
     },
     "cplfw": {
@@ -1537,8 +1537,8 @@
         "notes": "A same-person pair with no compared face counts as a miss. A different-person pair with no compared face is not compared, never a true negative."
       },
       "ten_fold": {
-        "accuracy_mean": 0.5418,
-        "accuracy_std": 0.0102
+        "accuracy_mean": 0.5423,
+        "accuracy_std": 0.0104
       }
     }
   },
@@ -1745,9 +1745,9 @@
           ],
           "score_change_vs_plain_still": {
             "compared": 84,
-            "mean": -0.0010195388680412656,
-            "median": -0.0008102655410766602,
-            "worst": -0.017149031162261963
+            "mean": -0.0010194012096949986,
+            "median": -0.000794827938079834,
+            "worst": -0.01715242862701416
           }
         }
       },
@@ -1770,9 +1770,9 @@
           ],
           "score_change_vs_plain_still": {
             "compared": 84,
-            "mean": -0.006429562256449745,
-            "median": -0.005293726921081543,
-            "worst": -0.08417797088623047
+            "mean": -0.006427296570369175,
+            "median": -0.005283176898956299,
+            "worst": -0.08420884609222412
           }
         }
       },
@@ -1795,9 +1795,9 @@
           ],
           "score_change_vs_plain_still": {
             "compared": 84,
-            "mean": -0.002480884393056234,
-            "median": -0.0020670294761657715,
-            "worst": -0.04288804531097412
+            "mean": -0.0024792239779517764,
+            "median": -0.0020546317100524902,
+            "worst": -0.04293358325958252
           }
         }
       },
@@ -1820,9 +1820,9 @@
           ],
           "score_change_vs_plain_still": {
             "compared": 84,
-            "mean": 0.0028234904720669703,
-            "median": 0.0038301944732666016,
-            "worst": -0.03723233938217163
+            "mean": 0.002827142675717672,
+            "median": 0.0038224458694458008,
+            "worst": -0.03721517324447632
           }
         },
         "measured": {
@@ -1842,9 +1842,9 @@
           ],
           "score_change_vs_plain_still": {
             "compared": 84,
-            "mean": 0.0024416943391164145,
-            "median": 0.0029588937759399414,
-            "worst": -0.032793402671813965
+            "mean": 0.002442130020686558,
+            "median": 0.00295335054397583,
+            "worst": -0.03278475999832153
           }
         }
       }
@@ -2073,24 +2073,24 @@
     "posters_without_a_compared_face": {
       "count": 89,
       "reasons": {
-        "download_failed": 27,
-        "no_face": 6,
-        "not_decoded": 19,
+        "download_failed": 28,
+        "no_face": 7,
+        "not_decoded": 18,
         "why_blur": 25,
-        "why_confidence": 5,
+        "why_confidence": 4,
         "why_pose": 7
       }
     },
     "photos": {
       "measured": 1895,
-      "compared": 1506,
+      "compared": 1507,
       "outcomes": {
-        "compared": 1506,
-        "download_failed": 82,
+        "compared": 1507,
+        "download_failed": 77,
         "no_face": 81,
-        "not_decoded": 48,
+        "not_decoded": 53,
         "why_blur": 82,
-        "why_confidence": 29,
+        "why_confidence": 28,
         "why_exposure": 6,
         "why_pose": 58,
         "why_small": 3
@@ -2100,7 +2100,7 @@
     "people": {
       "posters_compared": 773,
       "people_after_merging": 708,
-      "posters_joined_by_the_same_photograph": 41,
+      "posters_joined_by_the_same_photograph": 34,
       "rule": "Posters with the same name, the same photo file, or the same photograph (one picture resized, recompressed, or cropped; eval/same_photo.py, which reads pixels, not faces) are one person. Their pairs are neither different-person nor same-person pairs."
     },
     "public": {
@@ -2112,15 +2112,15 @@
         "what": "Every pair of compared poster photos of different people.",
         "false_match": {
           "count": 5,
-          "trials": 1128891,
-          "rate": 4.429125575454141e-06,
+          "trials": 1130395,
+          "rate": 4.423232586839114e-06,
           "wilson95": [
-            1.8918591426683063e-06,
-            1.0369210987484316e-05
+            1.8893420063500592e-06,
+            1.035541472290421e-05
           ],
           "identity_bootstrap95": [
             0.0,
-            1.5677157390092976e-05
+            1.5790923222487116e-05
           ]
         },
         "false_match_spread": {
@@ -2135,17 +2135,17 @@
           "sex": {
             "Female": {
               "count": 0,
-              "trials": 96192,
+              "trials": 96630,
               "rate": 0.0,
               "wilson95": [
-                3.3881317890172014e-21,
-                3.9933730631573795e-05
+                0.0,
+                3.975272805781104e-05
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 440,
+              "photos": 441,
               "posters": 209
             },
             "Male": {
@@ -2173,7 +2173,7 @@
               ],
               "identity_bootstrap95": [
                 0.0,
-                0.0016067754916770584
+                0.001383336787456025
               ],
               "photos": 109,
               "posters": 41
@@ -2250,24 +2250,24 @@
               ],
               "identity_bootstrap95": [
                 0.0,
-                0.00019862224475804458
+                0.0001845528748479356
               ],
               "photos": 306,
               "posters": 140
             },
             "white": {
               "count": 0,
-              "trials": 191703,
+              "trials": 192322,
               "rate": 0.0,
               "wilson95": [
                 0.0,
-                2.0038193689187058e-05
+                1.9973700837890932e-05
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 621,
+              "photos": 622,
               "posters": 314
             }
           },
@@ -2408,17 +2408,17 @@
             },
             "White": {
               "count": 0,
-              "trials": 186777,
+              "trials": 187388,
               "rate": 0.0,
               "wilson95": [
                 0.0,
-                2.0566664068386515e-05
+                2.049960548329573e-05
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 613,
+              "photos": 614,
               "posters": 310
             },
             "White (Central Asian)": {
@@ -2527,7 +2527,7 @@
               ],
               "identity_bootstrap95": [
                 0.0,
-                0.00019862224475804458
+                0.0001845528748479356
               ],
               "photos": 306,
               "posters": 140
@@ -2540,11 +2540,11 @@
         "what": "Every compared poster photo against every compared LFW face (enlarged 2x), the public.",
         "false_match": {
           "count": 0,
-          "trials": 19231620,
+          "trials": 19244390,
           "rate": 0.0,
           "wilson95": [
             0.0,
-            1.9974698196898232e-07
+            1.9961443588928977e-07
           ],
           "identity_bootstrap95": [
             0.0,
@@ -2563,17 +2563,17 @@
           "sex": {
             "Female": {
               "count": 0,
-              "trials": 5618800,
+              "trials": 5631570,
               "rate": 0.0,
               "wilson95": [
-                0.0,
-                6.836791119756834e-07
+                5.293955920339377e-23,
+                6.821288202622629e-07
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 440,
+              "photos": 441,
               "posters": 209
             },
             "Male": {
@@ -2685,17 +2685,17 @@
             },
             "white": {
               "count": 0,
-              "trials": 7930170,
+              "trials": 7942940,
               "rate": 0.0,
               "wilson95": [
-                0.0,
-                4.844104174124205e-07
+                5.293955920339377e-23,
+                4.836316229057707e-07
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 621,
+              "photos": 622,
               "posters": 314
             }
           },
@@ -2852,17 +2852,17 @@
             },
             "White": {
               "count": 0,
-              "trials": 7828010,
+              "trials": 7840780,
               "rate": 0.0,
               "wilson95": [
-                0.0,
-                4.907322468374986e-07
+                5.293955920339377e-23,
+                4.899330090420399e-07
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 613,
+              "photos": 614,
               "posters": 310
             },
             "White (Central Asian)": {
@@ -3012,42 +3012,42 @@
       "pairs_left_out_as_the_same_picture": 0,
       "near_duplicate_score": 0.99,
       "false_non_match": {
-        "count": 752,
-        "trials": 1206,
-        "rate": 0.6235489220563848,
+        "count": 753,
+        "trials": 1208,
+        "rate": 0.6233443708609272,
         "wilson95": [
-          0.5958531384048432,
-          0.6504601267154303
+          0.5956695029599006,
+          0.6502372514516868
         ],
         "identity_bootstrap95": [
-          0.5733072405106754,
-          0.676915457168698
+          0.5682415061750581,
+          0.6766689276806523
         ]
       },
       "false_non_match_one_pair_per_poster": {
-        "count": 216,
+        "count": 217,
         "trials": 396,
-        "rate": 0.5454545454545454,
+        "rate": 0.547979797979798,
         "wilson95": [
-          0.4962100121879903,
-          0.5938256737215689
+          0.49873400781135846,
+          0.596303660648732
         ],
         "identity_bootstrap95": [
-          0.4923398526077098,
-          0.5986003753391058
+          0.4920458553791887,
+          0.5995149253731343
         ]
       },
       "false_non_match_with_an_age_progressed_photo": {
-        "count": 181,
-        "trials": 216,
-        "rate": 0.8379629629629629,
+        "count": 182,
+        "trials": 218,
+        "rate": 0.8348623853211009,
         "wilson95": [
-          0.7829913862140176,
-          0.881123566366786
+          0.77986053926295,
+          0.8782671199046997
         ],
         "identity_bootstrap95": [
-          0.763413134673803,
-          0.9083052556912642
+          0.7567567567567568,
+          0.9064214379929473
         ]
       },
       "false_non_match_without_one": {
@@ -3059,15 +3059,15 @@
           0.6071894257602032
         ],
         "identity_bootstrap95": [
-          0.5133539368054222,
-          0.640731011174391
+          0.5105469350130589,
+          0.6398553980038837
         ]
       },
       "age_progressed_rule": "A photo whose caption says age-progressed or enhanced."
     },
     "chance": {
-      "fmr": 4.429125575454141e-06,
-      "fmr_upper95": 1.5677157390092976e-05,
+      "fmr": 4.423232586839114e-06,
+      "fmr_upper95": 1.5790923222487116e-05,
       "source": "The higher of the poster x poster and poster x LFW rates, and the higher upper bound.",
       "posters": 773,
       "what": "Expected false candidates in one scan against every poster with a compared face, one vector per poster: FMR x posters x compared faces.",
@@ -3076,66 +3076,66 @@
           "posters": 773,
           "faces_compared": 10,
           "comparisons": 7730,
-          "expected_false_candidates": 0.03423714069826051,
-          "expected_upper95": 0.1211844266254187,
-          "chance_of_at_least_one": 0.03365775489682808,
-          "chance_of_at_least_one_upper95": 0.11413027510175995
+          "expected_false_candidates": 0.03419158789626635,
+          "expected_upper95": 0.12206383650982541,
+          "chance_of_at_least_one": 0.033613734102406735,
+          "chance_of_at_least_one_upper95": 0.11490898749255114
         },
         {
           "posters": 773,
           "faces_compared": 100,
           "comparisons": 77300,
-          "expected_false_candidates": 0.3423714069826051,
-          "expected_upper95": 1.211844266254187,
-          "chance_of_at_least_one": 0.2899161129758756,
-          "chance_of_at_least_one_upper95": 0.7023549963429261
+          "expected_false_candidates": 0.3419158789626635,
+          "expected_upper95": 1.2206383650982542,
+          "chance_of_at_least_one": 0.28959257475202044,
+          "chance_of_at_least_one_upper95": 0.7049610810508843
         },
         {
           "posters": 773,
           "faces_compared": 1000,
           "comparisons": 773000,
-          "expected_false_candidates": 3.4237140698260506,
-          "expected_upper95": 12.11844266254187,
-          "chance_of_at_least_one": 0.9674090830917492,
-          "chance_of_at_least_one_upper95": 0.9999945425977231
+          "expected_false_candidates": 3.419158789626635,
+          "expected_upper95": 12.206383650982541,
+          "chance_of_at_least_one": 0.9672602830189562,
+          "chance_of_at_least_one_upper95": 0.9999950020364926
         }
       ]
     },
     "intervals": "wilson95 treats pairs as independent. identity_bootstrap95 resamples the 708 poster people and the 5576 LFW people 1000 times (seed 20261019), so a person's pairs move together.",
     "quality": {
-      "photos": 1766,
-      "not_decoded": 48,
+      "photos": 1764,
+      "not_decoded": 53,
       "face_seen": {
-        "count": 1654,
-        "trials": 1766,
-        "rate": 0.9365798414496036,
+        "count": 1647,
+        "trials": 1764,
+        "rate": 0.9336734693877551,
         "wilson95": [
-          0.9242382947302094,
-          0.9470261862292814
+          0.9210926418562458,
+          0.9443695817871823
         ]
       },
       "center_face_compared": {
-        "count": 1476,
-        "trials": 1766,
-        "rate": 0.8357870894677236,
+        "count": 1471,
+        "trials": 1764,
+        "rate": 0.8339002267573696,
         "wilson95": [
-          0.8177832127870015,
-          0.8523333075878079
+          0.8158107652724967,
+          0.850538580774535
         ]
       },
       "center_face": {
-        "compared": 1476,
+        "compared": 1471,
         "no_face": 64,
-        "why_blur": 82,
-        "why_confidence": 29,
+        "why_blur": 81,
+        "why_confidence": 28,
         "why_exposure": 6,
         "why_pose": 58,
         "why_small": 3
       },
       "every_face": {
-        "compared": 1537,
-        "why_blur": 84,
-        "why_confidence": 48,
+        "compared": 1532,
+        "why_blur": 83,
+        "why_confidence": 47,
         "why_exposure": 6,
         "why_pose": 60,
         "why_small": 17
@@ -3157,13 +3157,13 @@
       "min_group_comparisons": 384146,
       "failures": [],
       "not_enough_data": [
-        "poster_x_poster: 1128891 comparisons",
+        "poster_x_poster: 1130395 comparisons",
         "poster_x_poster race=asian: 8301 comparisons",
         "poster_x_poster race=black: 12438 comparisons",
         "poster_x_poster race=hispanic: 31697 comparisons",
         "poster_x_poster race=native: 629 comparisons",
         "poster_x_poster race=unknown: 45103 comparisons",
-        "poster_x_poster race=white: 191703 comparisons",
+        "poster_x_poster race=white: 192322 comparisons",
         "poster_x_poster race_raw=American Indian / Alaska Native: 0 comparisons",
         "poster_x_poster race_raw=Asian: 6593 comparisons",
         "poster_x_poster race_raw=Asian (Pacific Islander): 4 comparisons",
@@ -3174,7 +3174,7 @@
         "poster_x_poster race_raw=Black (Hispanic): 0 comparisons",
         "poster_x_poster race_raw=Hispanic: 1 comparisons",
         "poster_x_poster race_raw=Native American: 525 comparisons",
-        "poster_x_poster race_raw=White: 186777 comparisons",
+        "poster_x_poster race_raw=White: 187388 comparisons",
         "poster_x_poster race_raw=White (Central Asian): 0 comparisons",
         "poster_x_poster race_raw=White (Hispanic Descent): 0 comparisons",
         "poster_x_poster race_raw=White (Hispanic): 30448 comparisons",
@@ -3184,7 +3184,7 @@
         "poster_x_poster race_raw=White/Asian: 0 comparisons",
         "poster_x_poster race_raw=White/Hispanic or Latino: 0 comparisons",
         "poster_x_poster race_raw=unknown: 45103 comparisons",
-        "poster_x_poster sex=Female: 96192 comparisons",
+        "poster_x_poster sex=Female: 96630 comparisons",
         "poster_x_poster sex=unknown: 4596 comparisons",
         "poster_x_lfw race_raw=American Indian / Alaska Native: 12770 comparisons",
         "poster_x_lfw race_raw=Asian (Pacific Islander): 51080 comparisons",
@@ -3367,14 +3367,14 @@
     }
   },
   "hardware": {
-    "measured_on": "CPU. The library's vectors and every scan ran with ONNX Runtime's CPU provider.",
+    "measured_on": "CPU. The library's vectors and every scan ran with OpenCV DNN (its own engine).",
     "vectors_provider": [
-      "CPUExecutionProvider"
+      "OpenCvCpu"
     ],
     "scan_provider": [
-      "CPUExecutionProvider"
+      "OpenCvCpu"
     ],
-    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "processor": "x86_64",
     "cpus": 4,
@@ -3387,29 +3387,29 @@
       "os": "linux",
       "runs": [
         {
-          "embed_ms": 14.468549000000001,
+          "embed_ms": 8.264596000000001,
           "execution": "cpu",
           "min_cosine_vs_cpu": null,
-          "provider": "CPUExecutionProvider",
+          "provider": "OpenCvCpu",
           "sizes": [
             {
-              "detect_ms": 16.093321,
+              "detect_ms": 19.247866,
               "detection_long_side": 960,
-              "frames_per_second": 62.13757868869949,
+              "frames_per_second": 51.9538113991442,
               "height": 1080,
               "width": 1920
             },
             {
-              "detect_ms": 40.907332999999994,
+              "detect_ms": 59.595491,
               "detection_long_side": 1920,
-              "frames_per_second": 24.445494894521726,
+              "frames_per_second": 16.77979295447033,
               "height": 2160,
               "width": 3840
             },
             {
-              "detect_ms": 48.796913999999994,
+              "detect_ms": 64.300334,
               "detection_long_side": 2016,
-              "frames_per_second": 20.493099215249558,
+              "frames_per_second": 15.552018750011468,
               "height": 3024,
               "width": 4032
             }

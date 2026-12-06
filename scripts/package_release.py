@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Pack one release archive: programs, the pinned ONNX Runtime, and the bundle catalog.
+"""Pack one release archive: programs, the pinned ONNX Runtime where used, and the bundle catalog.
 
     python3 scripts/package_release.py --name openworld-cli-v0.1.0-linux-x86_64 \
         --platform linux-x86_64 --program core/target/release/openworld --out dist
@@ -8,13 +8,14 @@
 The layout is the one the core and the apps look for:
 
     <name>/openworld[.exe]          the program(s)
-    <name>/<ONNX Runtime library>   next to the program, checked against its pin at load
-    <name>/onnxruntime-*.txt        ONNX Runtime's license and notices
+    <name>/<ONNX Runtime library>   next to the program, checked against its pin at load (not Linux)
+    <name>/onnxruntime-*.txt        ONNX Runtime's license and notices (not Linux)
     <name>/bundles/*/manifest.toml  the catalog (and curve.json where one exists)
     <name>/LICENSE, README.md
     <name>/THIRD-PARTY.txt          every third-party license (docs/legal/third-party.txt)
 
-Weights are not packed (`scripts/fetch_weights.py`). Every ONNX Runtime file is checked
+Linux programs link OpenCV DNN statically (decisions §22), so no ONNX Runtime is packed
+for them. Weights are not packed (`scripts/fetch_weights.py`). Every ONNX Runtime file is checked
 against core/openworld-core/onnxruntime.pins again here, so a stale third_party/ folder
 cannot reach a release. Entries are sorted and dated SOURCE_DATE_EPOCH (or 0) with no
 owner, so the same inputs give the same archive bytes. Prints the archive path.
@@ -35,6 +36,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch_ort  # noqa: E402
 
 ROOT = fetch_ort.ROOT
+# Platforms whose programs are built with the `opencv` feature: OpenCV DNN is linked in.
+OPENCV_PLATFORMS = {"linux-x86_64", "linux-aarch64"}
 
 
 def stage(name: str, platform: str, programs: list, ort_root: Path, staging: Path) -> Path:
@@ -50,7 +53,8 @@ def stage(name: str, platform: str, programs: list, ort_root: Path, staging: Pat
     pins = fetch_ort.read_pins()
     if platform not in pins:
         raise SystemExit(f"No pinned ONNX Runtime for {platform}. Refusing.")
-    for kind, sha, leaf, _ in pins[platform]["files"]:
+    ort_files = [] if platform in OPENCV_PLATFORMS else pins[platform]["files"]
+    for kind, sha, leaf, _ in ort_files:
         source = ort_root / platform / leaf
         if not source.is_file() or fetch_ort.sha256_file(source) != sha:
             raise SystemExit(f"{source} is not the {kind} pin {sha}. Run scripts/fetch_ort.py {platform}. Refusing.")

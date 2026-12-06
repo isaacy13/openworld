@@ -28,6 +28,8 @@ SOURCE_URL = (
     "https://files.pythonhosted.org/packages/6b/51/33b8c7255f3bdd920d6238aa478faf1e2136d5a51f17d826c13902ca7195/" + SOURCE
 )
 SOURCE_SHA256 = "9002add14b121b9a0d64dcaff48e5cac69a7987efcf2847f7db075c2d3b9633b"
+# The ONNX Runtime commit SOURCE's 3rdparty/mlas/README.md names for its MLAS copy. Checked at build.
+MLAS_COMMIT = "62f742f1aa0c3102745ed35e3d869eaee845b9ac"
 # DNN and what it needs, static, no GPU paths, no downloads, no vendor runtimes.
 OPTIONS = [
     "-DCMAKE_BUILD_TYPE=Release",
@@ -91,6 +93,8 @@ def build(out: Path, work: Path, jobs: int) -> Path:
         for member in members:
             member.name = member.name[len(prefix) :]
         tar.extractall(source, members=[m for m in members if m.name], filter="data")
+    if MLAS_COMMIT not in (source / "3rdparty/mlas/README.md").read_text():
+        raise SystemExit(f"OpenCV's MLAS is not from ONNX Runtime {MLAS_COMMIT}. Update MLAS_COMMIT. Refusing.")
     shutil.rmtree(out, ignore_errors=True)
     build_dir = work / "build"
     shutil.rmtree(build_dir, ignore_errors=True)

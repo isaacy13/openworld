@@ -44,18 +44,18 @@ Option 6 (§22):
 ## Done
 
 - **Linux engine chosen: OpenCV DNN.** Workflow `engines` (`eval/engines/`, run 47557351042) measured OpenCV DNN and tract against ONNX Runtime 1.28.0. Both agree (SFace lowest cosine 0.9999998 on 300 LFW faces; YuNet the same 41 faces on 30 frames, boxes 0 px apart). OpenCV is faster; the times are in §22.
+- **Linux switched to OpenCV DNN** (2026-12-06). The curve re-measured on it (workflow `measure`, run 47570913392) reads as the ONNX Runtime run did and is now `bundles/fast/curve.json`. The Linux CLI, desktop app, and Flatpak are built with the `opencv` feature and ship no ONNX Runtime. The notices and an OpenCV SBOM (`scripts/opencv_sbom.py`) list OpenCV, its built-in libraries, and its MLAS copy.
 
 ## Next steps, in order
 
-1. **Re-measure the Linux curve on OpenCV DNN** (workflow `measure`), before the switch. The gate rules in §16/§20 apply unchanged; do not loosen anything to fit a result.
-2. **Apple first** (the blocked platform):
+1. **Apple first** (the blocked platform):
    - Convert YuNet and SFace to Core ML. coremltools no longer reads ONNX, so go through PyTorch: onnx2torch, or the models' own PyTorch code.
    - Pin each converted model's SHA-256, computed from our own conversion and recorded with the script that makes it.
    - Measure Apple's own curve on Core ML, and time YuNet at 1080p and 4K on a Mac. That needs the macOS runner or the owner's Mac mini; the `APPLE_RUNNER` repository variable is already wired into ci.yml/release.yml, and pull requests never use it.
    - Then drop `build-ort.sh` from the Apple build.
-3. Android (pick LiteRT or ncnn/MNN by measurement) and Windows (DirectML), each with its own curve, then remove ONNX Runtime once nothing needs it. Update `docs/legal/third-party.txt`, the SBOM, docs/decisions.md §9, and release-gates.md as each piece changes.
-4. Before a second path exists, build §22's shared pieces: the pack records its path, one curve file per path, the load-time check, and the evaluation split into vectors (on the device) and counting (on Linux) on one saved poster snapshot. `eval/real_faces.py` and `eval/posters.py` start workflow `measure` when pushed: change them only when no measure run is going.
-5. Each platform gets two curves, its fast unit and its CPU (§22), with the load-time check that picks the path. Open: a real Android phone on a runner.
+2. Android (pick LiteRT or ncnn/MNN by measurement) and Windows (DirectML), each with its own curve, then remove ONNX Runtime once nothing needs it. Update `docs/legal/third-party.txt`, the SBOM, docs/decisions.md §9, and release-gates.md as each piece changes.
+3. Before a second path exists, build §22's shared pieces: the pack records its path, one curve file per path, the load-time check, and the evaluation split into vectors (on the device) and counting (on Linux) on one saved poster snapshot. `eval/real_faces.py` and `eval/posters.py` start workflow `measure` when pushed: change them only when no measure run is going.
+4. Each platform gets two curves, its fast unit and its CPU (§22), with the load-time check that picks the path. Open: a real Android phone on a runner.
 
 ## Rules that still hold
 

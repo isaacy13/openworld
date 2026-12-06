@@ -80,7 +80,7 @@ A release is built by [`.github/workflows/release.yml`](.github/workflows/releas
 2. Check its SHA-256. Run `sha256sum <file>` (on macOS, `shasum -a 256 <file>`; on Windows, `Get-FileHash <file>`), and compare the result with the digest GitHub shows for that file on the release page, and with the digest this README will give for the current release. `SHA256SUMS` lists the same digests and is attested too. A checksum file that ships beside a binary is not the check on its own.
 3. Check the signature. No release signing key is pinned yet (see [keys/](keys/README.md)), so releases are not signed with one. Files named `-unsigned` were built without the owner's signing key.
 
-The archive holds the program, `THIRD-PARTY.txt`, the ONNX Runtime library it loads (the core refuses any library whose SHA-256 is not the pin in [`core/openworld-core/onnxruntime.pins`](core/openworld-core/onnxruntime.pins)), and the bundle catalog. Weights are fetched with `scripts/fetch_weights.py`, and their SHA-256 is pinned in each bundle's manifest. CycloneDX SBOMs (`*.cdx.json`) list the Rust crates and the Gradle artifacts each build used.
+The archive holds the program, `THIRD-PARTY.txt`, and the bundle catalog. On Linux the program has OpenCV DNN built in, from source pinned by SHA-256 (`scripts/build_opencv.py`). On Windows the archive also holds the ONNX Runtime library it loads (the core refuses any library whose SHA-256 is not the pin in [`core/openworld-core/onnxruntime.pins`](core/openworld-core/onnxruntime.pins)). Weights are fetched with `scripts/fetch_weights.py`, and their SHA-256 is pinned in each bundle's manifest. CycloneDX SBOMs (`*.cdx.json`) list the Rust crates, the Gradle artifacts, and the OpenCV build each build used.
 
 ## Contributing
 

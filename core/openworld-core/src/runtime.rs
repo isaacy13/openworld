@@ -213,10 +213,17 @@ pub fn execution(provider: &str) -> Execution {
 }
 
 /// Provider names this build can register, CPU last.
+#[cfg(not(feature = "opencv"))]
 pub fn available_providers() -> Vec<&'static str> {
     let mut names: Vec<&'static str> = candidates(true).iter().map(|c| c.name).collect();
     names.push("CPUExecutionProvider");
     names
+}
+
+/// The OpenCV build runs on the CPU only (decisions §22).
+#[cfg(feature = "opencv")]
+pub fn available_providers() -> Vec<&'static str> {
+    vec![crate::dnn::CPU_PROVIDER]
 }
 
 #[cfg(test)]

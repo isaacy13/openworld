@@ -7,6 +7,8 @@
 
 The core embeds the file and the apps show it under Licenses. It lists the models, ONNX
 Runtime (its license and notices, checked against core/openworld-core/onnxruntime.pins),
+OpenCV (its license and those of the libraries built into it, copied from the pinned source
+that scripts/build_opencv.py built, when that build is here),
 the desktop and Android libraries, and every Rust crate a shipped program links: the
 normal dependencies of the core and desktop workspaces on every platform, each with the
 license files the crate itself ships. Identical texts are printed once, with every crate
@@ -19,6 +21,8 @@ import sys
 import tomllib
 from collections import defaultdict
 from pathlib import Path
+
+from build_opencv import SOURCE as OPENCV_SOURCE
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/legal/third-party.txt"
@@ -34,6 +38,8 @@ MODELS = [
     ("SFace 2021dec face recognizer, OpenCV Zoo", "Apache-2.0", "https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface", "sface-LICENSE.txt"),
 ]
 ORT_FILES = ("onnxruntime-LICENSE.txt", "onnxruntime-ThirdPartyNotices.txt")
+OPENCV = ROOT / "third_party/opencv"
+OPENCV_TEXTS = TEXTS / "opencv"
 DESKTOP = [
     ("FFmpeg (ffmpeg and ffprobe, which decode files on computers)",
      "LGPL-2.1-or-later in the Linux Flatpak. The Windows folder copies MSYS2's FFmpeg, which MSYS2 builds as GPL-3.0-or-later; "
@@ -83,6 +89,24 @@ def ort_texts() -> tuple[str, list]:
             raise SystemExit(f"{kept.relative_to(ROOT)} is not ONNX Runtime's pinned {name}. Run scripts/fetch_ort.py, then this.")
         texts.append(kept.read_text())
     return version, texts
+
+
+def opencv_texts() -> list:
+    """(name, text) for OpenCV and each library built into it, refreshed from the pinned build when it is here."""
+    sources = sorted(OPENCV.glob("*/share/licenses/*/*"))
+    tree = OPENCV / "work/src"
+    if sources and tree.is_dir() and "--check" not in sys.argv:
+        OPENCV_TEXTS.mkdir(parents=True, exist_ok=True)
+        wanted = {"opencv-LICENSE": tree / "LICENSE", "opencv-COPYRIGHT": tree / "COPYRIGHT",
+                  "mlas-LICENSE": tree / "3rdparty/mlas/LICENSE"}
+        wanted.update((f.name, f) for f in sources if f.suffix != ".md")
+        for old in OPENCV_TEXTS.iterdir():
+            old.unlink()
+        for name, source in wanted.items():
+            (OPENCV_TEXTS / name).write_bytes(source.read_bytes())
+    if not OPENCV_TEXTS.is_dir():
+        raise SystemExit(f"{OPENCV_TEXTS.relative_to(ROOT)} is missing. Run scripts/build_opencv.py, then this.")
+    return [(f.name, f.read_text().rstrip()) for f in sorted(OPENCV_TEXTS.iterdir())]
 
 
 def android_libraries() -> list:
@@ -142,10 +166,16 @@ def render() -> str:
         out.extend([f"{name}", f"License: {license}", url, "", (TEXTS / text).read_text().rstrip(), ""])
 
     version, texts = ort_texts()
-    section(f"ONNX Runtime {version} (Microsoft), which runs the models")
+    section(f"ONNX Runtime {version} (Microsoft), which runs the models on Windows, Android, and Apple devices")
     out.extend(["License: MIT", "https://github.com/microsoft/onnxruntime", ""])
     for text in texts:
         out.extend([text.rstrip(), ""])
+
+    section("OpenCV 5.1.0, which runs the models on Linux")
+    out.extend(["License: Apache-2.0, with the libraries built into it under their own licenses below.",
+                f"https://opencv.org (source: {OPENCV_SOURCE}). It carries MLAS, the matrix library of ONNX Runtime, under MIT.", ""])
+    for name, text in opencv_texts():
+        out.extend(["-" * 48, name, "", text, ""])
 
     section("Computers: FFmpeg and the GTK desktop")
     named = []

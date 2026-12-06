@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """The ONNX Runtime pins file parses, and a malformed one refuses. No network."""
 
-import json
 import sys
 import tempfile
 import unittest
@@ -22,18 +21,6 @@ class PinsFile(unittest.TestCase):
             self.assertIsNotNone(entry["wheel"], name)
             self.assertEqual(sum(1 for f in entry["files"] if f[0] == "library"), 1, name)
             self.assertTrue(entry["wheel"][1].endswith(".whl"), name)
-
-    def test_the_flatpak_takes_the_pinned_wheels(self):
-        # flatpak-builder needs the digest in its own manifest. It must be the same pin.
-        manifest = fetch_ort.ROOT / "desktop" / "packaging" / "app.openworld.OpenWorld.json"
-        modules = json.loads(manifest.read_text())["modules"]
-        sources = next(m for m in modules if isinstance(m, dict) and m.get("name") == "onnxruntime")["sources"]
-        pins = fetch_ort.read_pins()
-        self.assertEqual(len(sources), 2)
-        for source in sources:
-            sha, wheel = pins[f"linux-{source['only-arches'][0]}"]["wheel"]
-            self.assertEqual(source["sha256"], sha)
-            self.assertTrue(source["url"].endswith("/" + wheel), source["url"])
 
     def refuses(self, text):
         with tempfile.TemporaryDirectory() as tmp:

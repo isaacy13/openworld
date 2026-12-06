@@ -30,12 +30,15 @@ jobs:
       fail-fast: true
       matrix:
         include:
+          # Linux links OpenCV DNN, Windows loads the pinned ONNX Runtime (decisions §22).
           - os: ubuntu-24.04
             platform: linux-x86_64
             exe: openworld
+            features: opencv
           - os: windows-latest
             platform: windows-x86_64
             exe: openworld.exe
+            features: ""
     defaults:
       run:
         shell: bash
@@ -52,10 +55,14 @@ jobs:
       - name: source date
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: pinned ONNX Runtime
+        if: matrix.features != 'opencv'
         run: python scripts/fetch_ort.py "${{ matrix.platform }}"
+      - name: OpenCV DNN from pinned source
+        if: matrix.features == 'opencv'
+        run: python scripts/build_opencv.py
       # Default features, like every app: the demo markers stay in while real FBI posters are
       # off (docs/decisions.md section 1). A release that turns real posters on drops `fixture`.
-      - run: cargo build --release --locked --manifest-path core/Cargo.toml -p openworld-cli
+      - run: cargo build --release --locked --manifest-path core/Cargo.toml -p openworld-cli --features "${{ matrix.features }}"
       - name: sign the Windows program (when the owner's certificate is in the secrets)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -85,8 +92,9 @@ jobs:
         run: python scripts/package_release.py --name "openworld-cli-$TAG-$PLATFORM" --platform "$PLATFORM" --program "core/target/release/$EXE" --out dist --keep
       - name: Fast weights for the smoke test, kept only when the pinned SHA-256 matches
         run: python scripts/fetch_weights.py fast
-      # bench loads the ONNX Runtime packed beside the program, which the core checks against its pin.
-      - name: the packed program loads its catalog and its pinned ONNX Runtime
+      # bench loads the models: on Windows through the ONNX Runtime packed beside the program, which
+      # the core checks against its pin; on Linux through the OpenCV DNN linked in.
+      - name: the packed program loads its catalog and its models
         env:
           TAG: ${{ github.ref_name }}
           PLATFORM: ${{ matrix.platform }}
@@ -117,9 +125,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev
       - name: source date
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
-      - name: pinned ONNX Runtime
-        run: python3 scripts/fetch_ort.py linux-x86_64
-      - run: cargo build --release --locked --manifest-path desktop/Cargo.toml
+      - name: OpenCV DNN from pinned source
+        run: python3 scripts/build_opencv.py
+      - run: cargo build --release --locked --manifest-path desktop/Cargo.toml --features opencv
       # Linux files are not signed with a key; their provenance attestation is the check.
       - name: pack
         env:
@@ -299,7 +307,7 @@ jobs:
           if-no-files-found: error
 
   sbom:
-    name: SBOM (Rust workspaces)
+    name: SBOM (Rust workspaces and OpenCV)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -323,6 +331,12 @@ jobs:
             name="$(basename "$bom" .cdx.json)"
             mv "$bom" "dist/$name-$TAG.cdx.json"
           done
+      # cargo-cyclonedx sees no C++: the OpenCV DNN built into the Linux programs.
+      - name: CycloneDX for OpenCV (Linux)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 scripts/opencv_sbom.py --version "$TAG" --out "dist/openworld-opencv-$TAG.cdx.json"
           ls -l dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
