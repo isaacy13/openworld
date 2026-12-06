@@ -30,13 +30,14 @@ SHAPES = {
 UNITS = ("CPU_ONLY", "CPU_AND_GPU", "CPU_AND_NE", "ALL")
 
 
-def plan(package: Path, units) -> dict:
-    """Operations by the device Core ML prefers for each, or why the plan could not be read."""
-    import coremltools as ct
+def plan(model, units) -> dict:
+    """Operations by the device Core ML prefers for each, or why the plan could not be read.
+
+    `model` must stay alive: its compiled folder is deleted with it."""
     from coremltools.models.compute_plan import MLComputePlan
 
     try:
-        compiled = ct.models.MLModel(str(package), compute_units=units).get_compiled_model_path()
+        compiled = model.get_compiled_model_path()
         computed = MLComputePlan.load_from_path(path=compiled, compute_units=units)
         devices = Counter()
         for function in computed.model_structure.program.functions.values():
@@ -73,7 +74,7 @@ def main():
         for name in UNITS:
             units = getattr(ct.ComputeUnit, name)
             model = ct.models.MLModel(str(package), compute_units=units)
-            row = {"package": package.name, "units": name, "plan": plan(package, units)}
+            row = {"package": package.name, "units": name, "plan": plan(model, units)}
             for h, w in SHAPES[stem]:
                 try:
                     row[f"median_ms_{w}x{h}"] = timed(model, (h, w))

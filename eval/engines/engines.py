@@ -106,7 +106,11 @@ def coreml_runner(units: str, precision: str):
 
         model = ct.models.MLModel(str(path.with_name(f"{path.stem}-{precision}.mlpackage")), compute_units=getattr(ct.ComputeUnit, units))
         names = [o.name for o in model.get_spec().description.output]
-        return names, lambda x: [model.predict({"input": np.ascontiguousarray(x[None])})[n] for n in names]
+        def run(x):
+            got = model.predict({"input": np.ascontiguousarray(x[None])})
+            return [got[n] for n in names]
+
+        return names, run
 
     return make
 
