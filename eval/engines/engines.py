@@ -2,7 +2,8 @@
 """Compare candidate shared engines with ONNX Runtime on SFace and YuNet (decisions §21).
 
   inputs   the pinned LFW -> sface.f32 (300x3x112x112) and yunet.f32 (30x3x640x640), BGR 0-255 NCHW.
-  run      one engine (ort | opencv | coreml-cpu | coreml-all) -> outputs + timing.json, at --threads.
+  run      one engine (ort | dml | opencv | coreml-cpu | coreml-all) -> outputs + timing.json, at --threads.
+           dml (Windows) is ONNX Runtime's DirectML provider on the GPU, from the pinned wheel.
            coreml-* (macOS) read eval/coreml/convert.py's packages from --models: coreml-cpu the
            fp32 ones on the CPU only, coreml-all the fp16 ones on every unit Core ML picks.
   compare  reference outputs vs another engine's -> the pass rule and the numbers.
@@ -63,14 +64,20 @@ def timed(fn, batch):
     return outs, {"median_ms": statistics.median(ms), "mean_ms": statistics.fmean(ms), "n": len(ms)}
 
 
-def ort_runner(path: Path, threads: int):
+def ort_runner(path: Path, threads: int, provider="CPUExecutionProvider"):
     import onnxruntime as ort
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = threads
     opts.inter_op_num_threads = 1
     opts.add_session_config_entry("session.intra_op.allow_spinning", "0")  # as runtime.rs
-    session = ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
+    if provider == "DmlExecutionProvider":
+        # DirectML's own requirements (onnxruntime docs): no memory pattern, one operator at a time.
+        opts.enable_mem_pattern = False
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    session = ort.InferenceSession(str(path), opts, providers=[provider])
+    if session.get_providers()[0] != provider:
+        raise SystemExit(f"{provider} did not register: {session.get_providers()}")
     names = [o.name for o in session.get_outputs()]
     feed = session.get_inputs()[0].name
     return names, lambda x: session.run(names, {feed: x[None]})
@@ -106,7 +113,7 @@ def coreml_runner(units: str, precision: str):
 
 def run_engine(engine: str, models: Path, inputs: Path, out: Path, threads: int):
     out.mkdir(parents=True, exist_ok=True)
-    make = {"ort": ort_runner, "opencv": opencv_runner,
+    make = {"ort": ort_runner, "dml": lambda path, threads: ort_runner(path, threads, "DmlExecutionProvider"), "opencv": opencv_runner,
             "coreml-cpu": coreml_runner("CPU_ONLY", "fp32"), "coreml-all": coreml_runner("ALL", "fp16")}[engine]
     sface_in, yunet_in = load_inputs(inputs)
     timing = {"engine": engine, "threads": threads}
@@ -259,7 +266,7 @@ def main():
     p.add_argument("--data", type=Path, default=Path.home() / ".cache" / "openworld-eval", help="as real_faces.py --data")
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("run")
-    p.add_argument("--engine", choices=("ort", "opencv", "coreml-cpu", "coreml-all"), required=True)
+    p.add_argument("--engine", choices=("ort", "dml", "opencv", "coreml-cpu", "coreml-all"), required=True)
     p.add_argument("--models", type=Path, required=True)
     p.add_argument("--inputs", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)

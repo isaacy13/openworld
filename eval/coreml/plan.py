@@ -8,7 +8,7 @@ the median time of one prediction. The any-size YuNet is timed at 640x640 and at
 padded shapes of a 1080p and a 4K frame. Pictures are noise: this times, it does
 not compare outputs (workflow coreml's engines comparison does that).
 
-    python eval/coreml/profile.py --packages /tmp/coreml
+    python eval/coreml/plan.py --packages /tmp/coreml
 """
 
 import argparse
