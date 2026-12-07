@@ -21,8 +21,16 @@ case "${1:?usage: no-app-traffic.sh start|check}" in
     for table in iptables ip6tables; do
       adb shell "$table -I OUTPUT 1 $(rule "$uid")"
     done
+    # A control: one connection attempt as the app (the debug build allows run-as) must be
+    # counted, or a count of 0 later would prove nothing. Then the counters start from 0.
+    adb shell "run-as $app toybox nc -w 1 10.0.2.2 9 </dev/null" || true
+    seen=$(adb shell "iptables -nvxL OUTPUT 1" | awk '{print $1}')
+    test "${seen:-0}" -gt 0 || { echo "::error::the count did not see a packet sent as $app" >&2; exit 1; }
+    for table in iptables ip6tables; do
+      adb shell "$table -Z OUTPUT 1"
+    done
     echo "$uid" > "${RUNNER_TEMP:-/tmp}/openworld-app-uid"
-    echo "counting packets from uid $uid"
+    echo "counting packets from uid $uid (the control's $seen counted)"
     ;;
   check)
     uid=$(cat "${RUNNER_TEMP:-/tmp}/openworld-app-uid")
