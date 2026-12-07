@@ -146,15 +146,32 @@ fn perception_for(bundle: &Bundle, pack: &PosterPack, accelerate: bool) -> Resul
     if pack.embedder_sha256.as_deref().map(str::trim) != Some(embedder) || embedder.is_empty() {
         return Err(Line::of(copy::R_PACK_EMBEDDER));
     }
+    // A pack's vectors are compared only on the path that made them (decisions §22): the same
+    // weights on another engine or unit are another embedder.
+    let made_on = pack.provider.as_deref().ok_or_else(|| Line::of(copy::R_PACK_EMBEDDER))?;
     let key = model_key(bundle, accelerate);
-    if let Ok(mut cache) = MODELS.lock() {
-        if let Some(index) = cache.iter().position(|(k, _)| *k == key) {
-            return Ok(cache.swap_remove(index).1);
-        }
+    let cached = MODELS.lock().ok().and_then(|mut cache| {
+        let index = cache.iter().position(|(k, _)| *k == key)?;
+        Some(cache.swap_remove(index).1)
+    });
+    let perception = match cached {
+        Some(perception) => perception,
+        None => crate::onnx_exec::load_path(bundle, accelerate)
+            .map(|models| Box::new(models) as Box<dyn Perception + Send>)
+            .map_err(|message| Line::with(copy::R_RUNTIME.0, message, &[]))?,
+    };
+    if perception.provider() != made_on {
+        return Err(Line::of(copy::R_PACK_EMBEDDER));
     }
-    crate::onnx_exec::load(bundle, accelerate, false)
-        .map(|models| Box::new(models) as Box<dyn Perception + Send>)
-        .map_err(|message| Line::with(copy::R_RUNTIME.0, message, &[]))
+    Ok(perception)
+}
+
+/// Whether a scan runs the fast path: a network pack's own path, else what the request asks.
+fn on_fast_path(pack: Option<&PosterPack>, accelerate: bool) -> bool {
+    match pack.and_then(|p| p.provider.as_deref()) {
+        Some(made_on) => crate::hardware::execution_from_provider(made_on) != crate::hardware::Execution::Cpu,
+        None => accelerate,
+    }
 }
 
 /// Return networks for the next scan. One set per bundle is kept.
@@ -217,7 +234,8 @@ pub fn open_job(req: &ScanRequest, fps: f64, video: bool, warnings: Vec<Line>, n
     if pack.enabled(req.missing, req.wanted).is_empty() {
         return Err(report::refused(if req.missing || req.wanted { copy::R_PACK_NO_CLASS } else { copy::CHOOSE_CLASS }));
     }
-    let perception = perception_for(&bundle, &pack, req.accelerate).map_err(report::refused_line)?;
+    let accelerate = on_fast_path(Some(&pack), req.accelerate);
+    let perception = perception_for(&bundle, &pack, accelerate).map_err(report::refused_line)?;
     // Every refusal comes before the result folder is touched.
     pack.check_vectors(perception.dim()).map_err(report::refused_line)?;
     let protect: Vec<&Path> =
@@ -238,7 +256,7 @@ pub fn open_job(req: &ScanRequest, fps: f64, video: bool, warnings: Vec<Line>, n
         now,
     };
     let engine = Engine::new(bundle.clone(), pack, cfg, perception).map_err(report::refused_line)?;
-    Ok(Job { engine: Some(engine), bundle, accelerate: req.accelerate, stop, declared_frames: None, damaged: None })
+    Ok(Job { engine: Some(engine), bundle, accelerate, stop, declared_frames: None, damaged: None })
 }
 
 fn mtime_of(req: &ScanRequest) -> Option<SystemTime> {
@@ -400,7 +418,8 @@ pub fn estimate_for(req: &ScanRequest) -> Result<Estimate, ScanReport> {
     };
     let bundle = require_bundle(&req.bundles, &req.bundle)?;
     let pack = load_pack(&req.posters, now).ok();
-    let (det_long, compare_px, timing, provider) = timing_for(&bundle, pack.as_ref(), req.accelerate, long);
+    let accelerate = on_fast_path(pack.as_ref(), req.accelerate);
+    let (det_long, compare_px, timing, provider) = timing_for(&bundle, pack.as_ref(), accelerate, long);
     let (mut frames, mut fps, mut cover) = (frames, fps, cover);
     if req.coverage == Coverage::Measured {
         if let Some(keep) = on_screen_frames(fps, frames, delays) {
@@ -446,10 +465,12 @@ fn timing_for(bundle: &Bundle, pack: Option<&PosterPack>, accelerate: bool, long
         }
         return unloaded();
     }
-    let mut perception = match crate::onnx_exec::load(bundle, accelerate, false) {
+    let mut perception = match crate::onnx_exec::load_path(bundle, accelerate) {
         Ok(models) => models,
         Err(_) => return unloaded(),
     };
+    // The path that loaded decides the compare size, as it does in the scan.
+    let bundle = &bundle.on_path(perception.provider());
     let det_long = detection_long_side(&perception, long, bundle.compare_px());
     let compare_px = perception.compare_px(bundle.compare_px());
     let key = format!("{}:{accelerate}:{det_long}", bundle.id);

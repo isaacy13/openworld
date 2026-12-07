@@ -10,7 +10,7 @@
 mod common;
 
 use common::*;
-use openworld_core::posters::{write_fixture_pack, write_network_pack, Poster};
+use openworld_core::posters::{write_fixture_pack, write_network_pack, MadeBy, Poster};
 use std::time::SystemTime;
 
 #[test]
@@ -37,7 +37,9 @@ fn a_library_that_is_not_the_pinned_build_is_a_runtime_refusal() {
         .collect();
     let pack = lab.path("network");
     let now = SystemTime::now();
-    write_network_pack(&pack, "test", "Test", &openworld_core::posters::sha256_hex(&emb), posters, now, now + days(1)).unwrap();
+    let embedder = openworld_core::posters::sha256_hex(&emb);
+    let made_by = MadeBy { embedder_sha256: &embedder, provider: openworld_core::onnx_exec::CPU_PROVIDER };
+    write_network_pack(&pack, "test", "Test", made_by, posters, now, now + days(1)).unwrap();
 
     let mut req = lab.request(&input);
     req.bundles = catalog_dir;

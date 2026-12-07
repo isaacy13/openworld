@@ -88,6 +88,9 @@ pub struct PosterPack {
     /// SHA-256 of the embedder weight that made these vectors. A network pack
     /// is only compared by that embedder.
     pub embedder_sha256: Option<String>,
+    /// The provider of the path that made these vectors (decisions §22). A network pack is
+    /// compared only on that path.
+    pub provider: Option<String>,
     pub posters: Vec<Poster>,
     /// The pack folder, so poster photos can be shown from it.
     #[serde(skip)]
@@ -104,6 +107,8 @@ pub(crate) struct PosterFile {
     expires_at: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     embedder_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provider: Option<String>,
     posters: Vec<Poster>,
 }
 
@@ -192,6 +197,7 @@ pub fn load_pack(dir: &Path, now: SystemTime) -> Result<PosterPack, Line> {
         expires_at: file.expires_at,
         body_sha256: actual,
         embedder_sha256: file.embedder_sha256,
+        provider: file.provider,
         posters,
         dir: dir.to_path_buf(),
     })
@@ -272,6 +278,7 @@ pub fn write_fixture_pack(dir: &Path, now: SystemTime) -> Result<PosterPack, Lin
         created_at: format_rfc3339(now),
         expires_at: format_rfc3339(now + MAX_AGE),
         embedder_sha256: None,
+        provider: None,
         posters,
     };
     write_pack(dir, &file, &images)
@@ -279,11 +286,18 @@ pub fn write_fixture_pack(dir: &Path, now: SystemTime) -> Result<PosterPack, Lin
 
 /// A pack of network vectors, bound to the embedder weight that made them.
 /// Update posters writes one. `source` names where the photos came from.
+/// What made a network pack's vectors: the embedder weight, and the path it ran on.
+#[derive(Clone, Copy, Debug)]
+pub struct MadeBy<'a> {
+    pub embedder_sha256: &'a str,
+    pub provider: &'a str,
+}
+
 pub fn write_network_pack(
     dir: &Path,
     id: &str,
     source: &str,
-    embedder_sha256: &str,
+    made_by: MadeBy,
     posters: Vec<Poster>,
     created_at: SystemTime,
     expires_at: SystemTime,
@@ -295,7 +309,8 @@ pub fn write_network_pack(
         perception: PERCEPTION_ONNX.into(),
         created_at: format_rfc3339(created_at),
         expires_at: format_rfc3339(expires_at),
-        embedder_sha256: Some(embedder_sha256.into()),
+        embedder_sha256: Some(made_by.embedder_sha256.into()),
+        provider: Some(made_by.provider.into()),
         posters,
     };
     write_pack(dir, &file, &[])
@@ -371,6 +386,7 @@ mod tests {
             created_at: format_rfc3339(now()),
             expires_at: format_rfc3339(now() + Duration::from_secs(3600)),
             embedder_sha256: None,
+            provider: None,
             posters: vec![poster],
         };
         let other = tempfile::tempdir().unwrap();

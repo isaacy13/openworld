@@ -24,7 +24,7 @@ use openworld_core::geom::shrink_area;
 use openworld_core::hardware::{execution_from_provider, Execution};
 use openworld_core::onnx_exec::{self, FaceModels};
 use openworld_core::perception::{detection_long_side, face_vectors, FaceVector, Perception};
-use openworld_core::posters::{write_network_pack, Poster, PosterClass};
+use openworld_core::posters::{write_network_pack, MadeBy, Poster, PosterClass};
 use openworld_core::quality::FACE_COMPARE_PX;
 use serde_json::json;
 use std::io::{BufRead, Write};
@@ -256,7 +256,8 @@ fn pack(args: &[String]) -> Result<(), String> {
         });
     }
     let now = SystemTime::now();
-    let pack = write_network_pack(&out, "evaluation", source, &embedder, posters, now, now + Duration::from_secs(30 * 86400))
+    let made_by = MadeBy { embedder_sha256: &embedder, provider: models.provider() };
+    let pack = write_network_pack(&out, "evaluation", source, made_by, posters, now, now + Duration::from_secs(30 * 86400))
         .map_err(|line| line.text)?;
     println!("{}", json!({"posters": pack.posters.len(), "left_out": left_out, "out": out}));
     Ok(())

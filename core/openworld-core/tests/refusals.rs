@@ -7,7 +7,7 @@ mod common;
 
 use common::*;
 use openworld_core::copy::{self, Copy};
-use openworld_core::posters::{write_fixture_pack, write_network_pack, Poster};
+use openworld_core::posters::{write_fixture_pack, write_network_pack, MadeBy, Poster};
 use openworld_core::report::{ScanReport, TrackStatus};
 use openworld_core::scan::{estimate_for, ScanRequest};
 use openworld_core::timeutil::format_rfc3339;
@@ -204,8 +204,8 @@ fn the_bundle_must_be_in_a_readable_catalog() {
     assert_not_a_clearance(&report);
 }
 
-/// The demo posters as network vectors from `embedder`. `None` names no embedder.
-fn network_pack(dir: &Path, embedder: Option<&str>) -> std::path::PathBuf {
+/// The demo posters as network vectors from `embedder`, made on `provider`'s path. `None` names no embedder.
+fn network_pack(dir: &Path, embedder: Option<&str>, provider: &str) -> std::path::PathBuf {
     let fixture = write_fixture_pack(&dir.join("fixture"), SystemTime::now()).unwrap();
     let posters: Vec<Poster> = fixture
         .posters
@@ -218,7 +218,8 @@ fn network_pack(dir: &Path, embedder: Option<&str>) -> std::path::PathBuf {
         .collect();
     let pack = dir.join("network");
     let now = SystemTime::now();
-    let written = write_network_pack(&pack, "test", "Test", embedder.unwrap_or(""), posters, now, now + days(1)).unwrap();
+    let made_by = MadeBy { embedder_sha256: embedder.unwrap_or(""), provider };
+    let written = write_network_pack(&pack, "test", "Test", made_by, posters, now, now + days(1)).unwrap();
     assert_eq!(written.perception, "onnx");
     if embedder.is_none() {
         edit_pack(&pack, |v| {
@@ -251,7 +252,8 @@ fn a_network_pack_needs_installed_weights_and_its_own_embedder() {
     };
 
     // A network pack names the embedder that made its vectors.
-    let pack = network_pack(&lab.path("p1"), Some(&embedder));
+    let cpu = openworld_core::onnx_exec::CPU_PROVIDER;
+    let pack = network_pack(&lab.path("p1"), Some(&embedder), cpu);
     let loaded = openworld_core::load_pack(&pack, SystemTime::now()).unwrap();
     assert_eq!(loaded.embedder_sha256.as_deref(), Some(embedder.as_str()));
     assert!(!loaded.demo());
@@ -265,15 +267,23 @@ fn a_network_pack_needs_installed_weights_and_its_own_embedder() {
     let report = run(&request(
         &catalog_dir,
         "broken",
-        network_pack(&lab.path("p2"), Some(&openworld_core::posters::sha256_hex(b"not an onnx model"))),
+        network_pack(&lab.path("p2"), Some(&openworld_core::posters::sha256_hex(b"not an onnx model")), cpu),
     ));
     assert_eq!(report.refusal.as_deref(), Some("runtime"), "{}", describe(&report));
     assert_not_a_clearance(&report);
     // Vectors from another embedder, or from no named one, mean nothing to this one.
     for other in [Some("0".repeat(64)), None] {
-        let pack = network_pack(&lab.path(&format!("p-{}", other.is_some())), other.as_deref());
+        let pack = network_pack(&lab.path(&format!("p-{}", other.is_some())), other.as_deref(), cpu);
         assert_refused_early(&request(&catalog_dir, "stub", pack), copy::R_PACK_EMBEDDER);
     }
+    // Vectors this embedder made on another engine or unit, or on no named path (decisions §22).
+    let elsewhere = network_pack(&lab.path("p-elsewhere"), Some(&embedder), "OtherGpu");
+    assert_refused_early(&request(&catalog_dir, "stub", elsewhere), copy::R_PACK_EMBEDDER);
+    let unnamed = network_pack(&lab.path("p-unnamed"), Some(&embedder), cpu);
+    edit_pack(&unnamed, |v| {
+        v.as_object_mut().unwrap().remove("provider");
+    });
+    assert_refused_early(&request(&catalog_dir, "stub", unnamed), copy::R_PACK_EMBEDDER);
 
     // The stub networks run and find nothing. The scan says so without a clearance claim,
     // names the networks and the CPU they ran on, and says chance is not measured.

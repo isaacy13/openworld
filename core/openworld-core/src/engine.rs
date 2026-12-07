@@ -210,6 +210,9 @@ impl Engine {
     /// The pack's vectors are checked against this perception before any frame.
     pub fn new(bundle: Bundle, pack: PosterPack, cfg: EngineConfig, perception: Box<dyn Perception + Send>) -> Result<Self, Line> {
         pack.check_vectors(perception.dim())?;
+        // A scan reads the curve of the path its networks run on (decisions §22). Demo markers
+        // are not a face path; they keep the bundle as it is.
+        let bundle = if perception.kind() == perception::PERCEPTION_FIDUCIAL { bundle } else { bundle.on_path(perception.provider()) };
         let cutoff = perception.cutoff(bundle.threshold);
         let compare_px = perception.compare_px(bundle.compare_px());
         let tracker = ByteTrack::new(perception.high_score());

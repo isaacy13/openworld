@@ -30,7 +30,7 @@ use crate::copy::{self, Copy, Line};
 use crate::decode::{still_from_bytes, MediaError};
 use crate::engine::Event;
 use crate::perception::{detection_long_side, valid_vector, Perception};
-use crate::posters::{hash_response_body, load_pack, sha256_hex, write_network_pack, Poster, PosterClass, PosterPack, MAX_AGE};
+use crate::posters::{hash_response_body, load_pack, sha256_hex, write_network_pack, MadeBy, Poster, PosterClass, PosterPack, MAX_AGE};
 use crate::quality::Reject;
 use crate::quality::FACE_COMPARE_PX;
 use crate::timeutil::format_rfc3339;
@@ -199,8 +199,12 @@ pub fn update_from_catalog(bundles: &Path, id: &str, dest: &Path, events: &mut d
         return Err(Line::of(copy::R_POSTERS_FOREIGN));
     }
     let embedder = bundle.weight("embedder").map(|w| w.sha256.clone()).unwrap_or_default();
-    // The embedder runs on the CPU, as it does in a scan; the cutoff was measured there.
-    let mut models = crate::onnx_exec::load(&bundle, false, false).map_err(|message| Line::with(copy::R_RUNTIME.0, message, &[]))?;
+    // The posters are embedded on the path a scan of them runs (decisions §22): the fast path
+    // when its check holds, else the CPU. That path's own curve must allow real photos.
+    let mut models = crate::onnx_exec::load_path(&bundle, true).map_err(|message| Line::with(copy::R_RUNTIME.0, message, &[]))?;
+    if !bundle.on_path(models.provider()).real_posters_allowed() {
+        return Err(Line::of(copy::R_REAL_POSTERS_OFF));
+    }
     update_posters(dest, &embedder, transport.as_mut(), &mut models, SystemTime::now(), events)
 }
 
@@ -278,8 +282,8 @@ pub fn update_posters(
     if saved.used > 0 {
         source.push_str(&format!("; {} photos from OpenWorld's saved copy of fbi.gov", saved.used));
     }
-    write_network_pack(&staged, &id, &source, embedder_sha256, posters, now, now + MAX_AGE)
-        .map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
+    let made_by = MadeBy { embedder_sha256, provider: perception.provider() };
+    write_network_pack(&staged, &id, &source, made_by, posters, now, now + MAX_AGE).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     commit(work.path(), dest)?;
     let pack = load_pack(dest, now).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256, from_saved_copy: saved.used })
