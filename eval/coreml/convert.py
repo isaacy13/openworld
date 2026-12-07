@@ -127,14 +127,31 @@ def spec_diff(a: Path, b: Path):
             print(line)
 
 
+def check(folder: Path, digests: Path) -> int:
+    """How many packages in `folder` are no longer the bytes `digests` (a digests.json) names."""
+    wanted = json.loads(digests.read_text())
+    changed = 0
+    for package in sorted(folder.glob("*.mlpackage")):
+        pin = wanted.get(package.name)
+        if pin and package_digest(package) != pin["sha256"]:
+            changed += 1
+            files = file_digests(package)
+            moved = sorted(set(files) ^ set(pin["files"]) | {f for f in files if pin["files"].get(f) not in (None, files[f])})
+            print(f"{package.name} changed: {', '.join(moved)}")
+    return changed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", type=Path, help="folder with the pinned ONNX files")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--spec-diff", nargs=2, type=Path, metavar=("A", "B"), help="print how two conversions' specs differ")
+    parser.add_argument("--check", nargs=2, type=Path, metavar=("FOLDER", "DIGESTS"), help="fail when a package is not the bytes digests.json names")
     args = parser.parse_args()
     if args.spec_diff:
         return spec_diff(*args.spec_diff)
+    if args.check:
+        raise SystemExit(1 if check(*args.check) else 0)
     if not (args.models and args.out):
         parser.error("--models and --out are needed")
     args.out.mkdir(parents=True, exist_ok=True)

@@ -58,6 +58,11 @@ jobs:
             echo "::warning::the conversion is not deterministic"
             python eval/coreml/convert.py --spec-diff "$RUNNER_TEMP/coreml" "$RUNNER_TEMP/coreml-again" | head -80
           fi
+          # The bundle's copies, made before anything opens a package: coremltools can rewrite a
+          # package it opens, and the core checks these against the manifest's pins.
+          rm -rf bundles/fast/coreml && mkdir -p bundles/fast/coreml
+          cp -R "$RUNNER_TEMP"/coreml/*-fp32.mlpackage bundles/fast/coreml/
+          python eval/coreml/convert.py --check bundles/fast/coreml "$RUNNER_TEMP/coreml/digests.json"
       - name: run OpenCV DNN (the reference) and Core ML on the CPU and on every unit
         run: |
           mkdir -p "$RUNNER_TEMP/results"
@@ -76,8 +81,7 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: the core on Core ML (openworld bench)
         run: |
-          rm -rf bundles/fast/coreml && mkdir -p bundles/fast/coreml
-          cp -R "$RUNNER_TEMP"/coreml/*-fp32.mlpackage bundles/fast/coreml/
+          python eval/coreml/convert.py --check bundles/fast/coreml "$RUNNER_TEMP/coreml/digests.json"
           cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
           core/target/release/openworld --bundles bundles --json bench --bundle fast | tee "$RUNNER_TEMP/results/bench.json"
       - name: where each package runs, and how fast, on each compute unit setting
@@ -89,6 +93,8 @@ jobs:
           cat "$RUNNER_TEMP"/coreml/digests.json "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json || true
           # The same bytes on two Macs means one curve and one load-time record serve both.
           (cd "$RUNNER_TEMP/results" && shasum -a 256 */*.f32) || true
+          # Whether opening the packages with coremltools changed them.
+          python eval/coreml/convert.py --check "$RUNNER_TEMP/coreml" "$RUNNER_TEMP/coreml/digests.json" || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
