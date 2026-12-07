@@ -151,6 +151,8 @@ CURVE_THRESHOLDS = [round(0.20 + 0.02 * i, 2) for i in range(36)]
 HISTOGRAM_BINS = 20000
 BOOTSTRAP_REPLICATES = 1000
 BOOTSTRAP_SEED = 20261019
+# Beside a device's vectors: the cache key, the unit, and the machine that made them.
+DEVICE_FILE = "device.json"
 ENLARGE = 2
 CHANCE_SOURCE = "LFW all pairs, faces enlarged 2x"
 # Small faces: each LFW photo is shrunk until its face is this many pixels
@@ -298,32 +300,59 @@ def fetch_held_out(data: Path, name, folds=None):
 
 
 class Vectors:
-    """Runs `openworld-eval vectors` in parallel shards and caches the rows."""
+    """Runs `openworld-eval vectors` in parallel shards and caches the rows.
 
-    def __init__(self, eval_bin, bundles, bundle, cache: Path, jobs):
-        self.eval_bin, self.bundles, self.bundle, self.cache, self.jobs = eval_bin, bundles, bundle, cache, jobs
+    A photo is named in the cache by its path under --data, so rows made on one machine are
+    found on another (decisions §22: the device makes the vectors, a Linux runner counts).
+    With `made_on`, the rows are that device's, read from its folder and never made here."""
+
+    def __init__(self, eval_bin, bundles, bundle, cache: Path, jobs, data: Path, unit="cpu", made_on: Path = None):
+        self.eval_bin, self.bundles, self.bundle, self.cache, self.jobs, self.unit = eval_bin, bundles, bundle, cache, jobs, unit
+        self.data = os.path.abspath(data) + os.sep
+        self.providers = set()
+        self.device = None
+        if made_on is not None:
+            self.device = json.loads((made_on / DEVICE_FILE).read_text())
+            self.key, self.unit, self.cache = self.device["key"], self.device["unit"], made_on
+            return
         manifest = (Path(bundles) / bundle / "manifest.toml").read_text()
-        # The vectors depend on the weights and the tool, not on the threshold.
+        # The vectors depend on the weights, the tool, and the unit, not on the threshold.
         weights = "".join(l for l in manifest.splitlines() if l.startswith("sha256"))
         tool = sha256_file(Path(eval_bin))
-        self.key = hashlib.sha256((weights + tool).encode()).hexdigest()[:16]
-        self.providers = set()
+        self.key = hashlib.sha256((weights + tool + ("" if unit == "cpu" else unit)).encode()).hexdigest()[:16]
         cache.mkdir(parents=True, exist_ok=True)
+
+    def portable(self, path):
+        """`data:` and the path under --data; any other path as it is."""
+        full = os.path.abspath(path)
+        return "data:" + Path(full[len(self.data):]).as_posix() if full.startswith(self.data) else str(path)
 
     def rows(self, paths, enlarge=1, factors=None, canvas=None):
         """`factors` gives a photo its own resize factor; `canvas` lays each photo in a gray frame."""
-        entries = [f"{p}\t{factors[str(p)]:.6f}" if factors else str(p) for p in paths]
+        own = (lambda p: f"\t{factors[str(p)]:.6f}") if factors else (lambda p: "")
+        entries = [self.portable(p) + own(p) for p in paths]
         shape = f"|{enlarge}|" + (f"{canvas[0]}x{canvas[1]}|" if canvas else "")
         tag = hashlib.sha256(("\n".join(entries) + shape + self.key).encode()).hexdigest()[:16]
         cached = self.cache / f"vectors-{tag}.jsonl"
         if cached.is_file():
             lines = cached.read_text().splitlines()
+        elif self.device is not None:
+            raise SystemExit(f"The device's vectors have no rows for this list (vectors-{tag}.jsonl). Refusing.")
         else:
-            shards = [entries[i :: self.jobs] for i in range(self.jobs)]
+            made = [str(p) + own(p) for p in paths]
+            shards = [made[i :: self.jobs] for i in range(self.jobs)]
             with ThreadPoolExecutor(self.jobs) as pool:
                 lines = [line for part in pool.map(lambda s: self.run(s, enlarge, canvas), shards) for line in part]
+            rows = [json.loads(line) for line in lines]
+            for row in rows:
+                row["path"] = self.portable(row["path"])
+            lines = [json.dumps(row) for row in rows]
             cached.write_text("\n".join(lines) + "\n")
-        rows = {row["path"]: row for row in map(json.loads, lines)}
+        local = {self.portable(p): str(p) for p in paths}
+        rows = {}
+        for row in map(json.loads, lines):
+            row["path"] = local.get(row["path"], row["path"])
+            rows[row["path"]] = row
         self.providers.update(row["provider"] for row in rows.values() if "provider" in row)
         missing = [p for p in map(str, paths) if p not in rows]
         if missing:
@@ -338,7 +367,7 @@ class Vectors:
         try:
             done = subprocess.run(
                 [self.eval_bin, "vectors", "--bundles", self.bundles, "--bundle", self.bundle,
-                 "--list", handle.name, "--enlarge", str(enlarge),
+                 "--list", handle.name, "--enlarge", str(enlarge), "--unit", self.unit,
                  *(["--canvas", f"{canvas[0]}x{canvas[1]}"] if canvas else [])],
                 capture_output=True, text=True,
             )
@@ -347,6 +376,15 @@ class Vectors:
         if done.returncode != 0:
             raise SystemExit(f"openworld-eval vectors failed: {done.stderr.strip()}")
         return done.stdout.splitlines()
+
+    def describe(self):
+        """The device file: what a Linux run needs to read these rows, and where they were made."""
+        chip = platform.processor()
+        if sys.platform == "darwin":
+            chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip() or chip
+        return {"key": self.key, "unit": self.unit, "providers": sorted(self.providers), "chip": chip,
+                "platform": platform.platform(), "machine": platform.machine(),
+                "eval_bin_sha256": sha256_file(Path(self.eval_bin))}
 
 
 def center_face(row):
@@ -1425,7 +1463,14 @@ def measure_wider(args, vectors, data):
 # This machine.
 
 
-def hardware(args, vector_providers, scan_providers):
+ENGINES = {"OpenCvCpu": "OpenCV DNN on the CPU", "CoreMlCpu": "Core ML on the CPU", "CoreMlGpu": "Core ML on the CPU and GPU"}
+
+
+def engines(providers):
+    return ", ".join(ENGINES.get(p, p) for p in sorted(providers)) or "none"
+
+
+def hardware(args, vector_providers, scan_providers, device=None):
     bench = subprocess.run([args.bin, "--json", "--bundles", args.bundles, "bench", "--bundle", args.bundle],
                            capture_output=True, text=True)
     try:
@@ -1434,8 +1479,9 @@ def hardware(args, vector_providers, scan_providers):
         bench = {"error": bench.stderr.strip()[-400:]}
     ort = os.environ.get("OPENWORLD_ORT_LIB")
     return {
-        "measured_on": "CPU. The library's vectors and every scan ran with "
-        + ("OpenCV DNN (its own engine)." if "OpenCvCpu" in vector_providers else "ONNX Runtime's CPU provider."),
+        "measured_on": f"The library's vectors: {engines(vector_providers)}. Every scan: {engines(scan_providers)}.",
+        # The machine that made the vectors when it is not this one (decisions §22).
+        "vectors_made_on": device,
         "vectors_provider": sorted(vector_providers),
         "scan_provider": sorted(scan_providers),
         "platform": platform.platform(),
@@ -1446,7 +1492,7 @@ def hardware(args, vector_providers, scan_providers):
         "numpy": np.__version__,
         "onnxruntime_library_sha256": sha256_file(Path(ort)) if ort and Path(ort).is_file() else None,
         "bench": bench,
-        "bench_note": "openworld bench: per-provider timings, and the lowest cosine between an accelerated provider and the CPU. A provider whose scores drift is not described by this curve.",
+        "bench_note": "openworld bench, on this machine: per-provider timings, and the lowest cosine between an accelerated provider and the CPU. A provider whose scores drift is not described by this curve.",
     }
 
 
@@ -1751,7 +1797,7 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--bin", required=True, help="the openworld command, built with --features eval")
+    parser.add_argument("--bin", help="the openworld command, built with --features eval; not needed with --vectors-only")
     parser.add_argument("--eval-bin", required=True, help="openworld-eval from eval/real")
     parser.add_argument("--bundles", default=str(ROOT / "bundles"))
     parser.add_argument("--bundle", default="fast")
@@ -1768,7 +1814,13 @@ def main():
     parser.add_argument("--no-posters", action="store_true", help="skip the FBI poster photos; real posters then stay off")
     parser.add_argument("--poster-snapshot", help=f"a checkout of the {SNAPSHOT_BRANCH} commit eval/poster_snapshot.txt names")
     parser.add_argument("--poster-review", help="also write the poster x poster false matches, with each poster's own text, to this file")
+    parser.add_argument("--unit", choices=["cpu", "fast"], default="cpu", help="the engine's unit the vectors are made on")
+    device = parser.add_mutually_exclusive_group()
+    device.add_argument("--vectors-only", metavar="DIR", help="on a device: make every vector the measurement reads into DIR, and count nothing")
+    device.add_argument("--vectors-from", metavar="DIR", help="count a device's vectors from DIR (--vectors-only) instead of making them here")
     args = parser.parse_args()
+    if not args.vectors_only and not args.bin:
+        raise SystemExit("--bin is needed unless --vectors-only. Refusing.")
     if not args.no_posters:
         if not args.poster_snapshot:
             raise SystemExit("--poster-snapshot is needed unless --no-posters. Refusing.")
@@ -1779,21 +1831,30 @@ def main():
     published = json.loads(Path(args.check).read_text()) if args.check else None
     # A sample is also measured at the published operating points, to compare like with like.
     extra = [op["threshold"] for op in published["lfw"]["operating_points"] if op.get("threshold") is not None] if published else []
-    vectors = Vectors(args.eval_bin, args.bundles, args.bundle, data / "cache", args.jobs)
+    cache = Path(args.vectors_only) if args.vectors_only else data / "cache"
+    made_on = Path(args.vectors_from) if args.vectors_from else None
+    vectors = Vectors(args.eval_bin, args.bundles, args.bundle, cache, args.jobs, data, args.unit, made_on)
     lfw, quality, cutoff, public, small = measure_lfw(args, vectors, data, threshold, extra, int(manifest.get("compare_face_px", FULL_COMPARE_PX)))
     print(f"LFW cutoff at FMR {CUTOFF_FMR:g}: {cutoff}; manifest {threshold}", file=sys.stderr)
     poster_domain = measure_posters(args, vectors, data, threshold, public)
     del public
-    with tempfile.TemporaryDirectory() as tmp:
-        scans, scan_providers = measure_scans(args, vectors, data, threshold, Path(tmp))
     wider, quality["wider_face_val"] = measure_wider(args, vectors, data)
     held_out, held_quality = measure_held_out(args, vectors, data, threshold)
+    if args.vectors_only:
+        (cache / DEVICE_FILE).write_text(json.dumps(vectors.describe(), indent=2) + "\n")
+        print(f"vectors made in {cache}", file=sys.stderr)
+        return
+    # The scans run here, with this machine's own vectors of their stills: a scan's scores
+    # must equal the library's cosines on the engine that ran it.
+    local = Vectors(args.eval_bin, args.bundles, args.bundle, data / "cache", args.jobs, data) if made_on else vectors
+    with tempfile.TemporaryDirectory() as tmp:
+        scans, scan_providers = measure_scans(args, local, data, threshold, Path(tmp))
     quality.update(held_quality)
     sample = {"people": args.people, "wider_images": args.wider_images, "scan_people": args.scan_people,
               "video_people": args.video_people, "variant_people": args.variant_people,
               "posters": args.posters} if args.people is not None else None
     curve = build_curve(args.bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality,
-                        hardware(args, vectors.providers, scan_providers), poster_domain, small)
+                        hardware(args, vectors.providers, scan_providers, vectors.device), poster_domain, small)
     gate = curve["poster_domain"]["gate"]
     print(f"real posters {'allowed' if gate['allowed'] else 'off'}: " + ("; ".join(gate["failures"]) or "the poster-photo check passed"),
           file=sys.stderr)

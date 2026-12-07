@@ -62,7 +62,9 @@ python3 eval/real_faces.py --bin core/target/release/openworld \
   --eval-bin eval/real/target/release/openworld-eval --poster-snapshot /tmp/poster-snapshot --out /tmp/fast-curve.json
 ```
 
-Workflow `measure` measures on OpenCV DNN, Linux's engine. Until it is on the default branch (where it can be started by hand), a push that changes it, `real_faces.py`, or `posters.py` runs it only when the commit message has `[measure]`. On Linux both programs always build with OpenCV DNN; on other systems they load ONNX Runtime (`python3 scripts/fetch_ort.py` first), whose curves are not measured yet. `--features eval` puts each track's poster scores in the result. Never ship that build. `eval/real` (`openworld-eval`) prints the library's vectors and builds the evaluation poster pack; it is not shipped, and the `openworld` command still has no way to turn a photo into a poster.
+Workflow `measure` measures on OpenCV DNN, Linux's engine. Until it is on the default branch (where it can be started by hand), a push that changes it, `real_faces.py`, or `posters.py` runs it only when the commit message has `[measure]`. On Linux both programs always build with OpenCV DNN, on Apple with Core ML; elsewhere they load ONNX Runtime (`python3 scripts/fetch_ort.py` first), whose curves are not measured yet. `--features eval` puts each track's poster scores in the result. Never ship that build. `eval/real` (`openworld-eval`) prints the library's vectors and builds the evaluation poster pack; it is not shipped, and the `openworld` command still has no way to turn a photo into a poster.
+
+Another path's curve (decisions §22) is made in two steps. The device makes the vectors, and counts nothing: `real_faces.py --eval-bin ... --poster-snapshot ... --unit fast --vectors-only DIR` (`--unit cpu` for its CPU path). Linux counts them, and runs the scans itself: `real_faces.py --bin ... --eval-bin ... --poster-snapshot ... --vectors-from DIR --out curve.json`. Workflow `apple-curves` does both for Core ML.
 
 Copy the full run's output to `bundles/fast/curve.json` and rebuild: the library pins an official bundle's curve by its SHA-256 at build time.
 

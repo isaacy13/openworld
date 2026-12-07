@@ -1,0 +1,155 @@
+name: apple-curves
+# Apple's two curves (decisions §22): the fast path (Core ML, CPU and GPU) and the CPU path.
+# The owner's Mac makes every vector the measurement reads, on one path; a Linux runner counts
+# them with the same script and rules as workflow measure, and runs the scans itself. Upload
+# only; a curve reaches the bundle by a commit. Run by hand.
+on:
+  workflow_dispatch:
+  # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
+  # its scripts runs it, and only when the pushed commit's message has [apple-curves]: a run takes hours.
+  push:
+    paths: [".github/workflows/apple-curves.yml", "eval/real_faces.py", "eval/real/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  vectors:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[apple-curves]')
+    # The owner's Macs (workflow coreml): APPLE_RUNNER names one when set.
+    runs-on: ${{ vars.APPLE_RUNNER != '' && fromJSON(format('["{0}"]', vars.APPLE_RUNNER)) || fromJSON('["self-hosted","macOS","ARM64"]') }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [fast, cpu]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Python 3.12 from this Mac, in a fresh environment
+        run: |
+          py=$(command -v python3.12 || ls /opt/homebrew/bin/python3.12 2>/dev/null || true)
+          if [ -z "$py" ]; then echo "::error::No Python 3.12 on this Mac. Run: brew install python@3.12"; exit 1; fi
+          "$py" -m venv --clear "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95 onnx==1.23.2 onnx2torch==1.5.15 torch==2.7.0 coremltools==9.0
+      - run: python scripts/fetch_weights.py fast
+      # The packages the manifest pins, copied before anything opens them (workflow coreml).
+      - name: Core ML packages
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml"
+          rm -rf bundles/fast/coreml && mkdir -p bundles/fast/coreml
+          cp -R "$RUNNER_TEMP"/coreml/*-fp32.mlpackage bundles/fast/coreml/
+          python eval/coreml/convert.py --check bundles/fast/coreml "$RUNNER_TEMP/coreml/digests.json"
+      - name: Rust (rustup's installer, when this Mac has none; rust-toolchain.toml picks 1.97.0)
+        run: |
+          if ! command -v rustup >/dev/null && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - run: cargo build --release --manifest-path eval/real/Cargo.toml
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/openworld-eval/lfw.tgz
+            ~/.cache/openworld-eval/pairs.txt
+            ~/.cache/openworld-eval/WIDER_val.zip
+            ~/.cache/openworld-eval/wider_face_split.zip
+            ~/.cache/openworld-eval/calfw
+            ~/.cache/openworld-eval/cplfw
+          key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
+          restore-keys: public-faces-
+      - id: snapshot
+        run: echo "commit=$(tr -d '[:space:]' < eval/poster_snapshot.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.snapshot.outputs.commit }}
+          path: poster-snapshot
+          persist-credentials: false
+      - name: the vectors, on the ${{ matrix.unit }} path
+        run: >
+          python eval/real_faces.py --eval-bin eval/real/target/release/openworld-eval
+          --poster-snapshot poster-snapshot --unit ${{ matrix.unit }}
+          --vectors-only "$RUNNER_TEMP/vectors"
+      - run: cat "$RUNNER_TEMP/vectors/device.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vectors-${{ matrix.unit }}
+          retention-days: 14
+          path: ${{ runner.temp }}/vectors
+
+  curve:
+    needs: vectors
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [fast, cpu]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.97.0
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          workspaces: |
+            core
+            eval/real
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/opencv/linux-x86_64
+          key: opencv-${{ hashFiles('scripts/build_opencv.py') }}
+      - run: python scripts/build_opencv.py
+      - run: python scripts/fetch_weights.py fast
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/openworld-eval/lfw.tgz
+            ~/.cache/openworld-eval/pairs.txt
+            ~/.cache/openworld-eval/WIDER_val.zip
+            ~/.cache/openworld-eval/wider_face_split.zip
+            ~/.cache/openworld-eval/calfw
+            ~/.cache/openworld-eval/cplfw
+          key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
+          restore-keys: public-faces-
+      # The scans run here, on OpenCV DNN; the vectors are the Mac's.
+      - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval --target-dir target-eval
+      - run: cargo build --release --manifest-path eval/real/Cargo.toml
+      - id: snapshot
+        run: echo "commit=$(tr -d '[:space:]' < eval/poster_snapshot.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.snapshot.outputs.commit }}
+          path: poster-snapshot
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: vectors-${{ matrix.unit }}
+          path: ${{ runner.temp }}/vectors
+      - name: count the ${{ matrix.unit }} path's vectors
+        run: >
+          python eval/real_faces.py --bin target-eval/release/openworld
+          --eval-bin eval/real/target/release/openworld-eval
+          --poster-snapshot poster-snapshot
+          --vectors-from "$RUNNER_TEMP/vectors"
+          --out "$RUNNER_TEMP/curve-coreml-${{ matrix.unit }}.json"
+      - name: print the curve
+        if: always()
+        run: cat "$RUNNER_TEMP/curve-coreml-${{ matrix.unit }}.json" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: curve-coreml-${{ matrix.unit }}
+          path: ${{ runner.temp }}/curve-coreml-${{ matrix.unit }}.json
+          if-no-files-found: ignore

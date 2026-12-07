@@ -5,7 +5,8 @@
 //! `vectors` prints, for each picture, every face the scan would see: its box,
 //! what the quality gates said, and the vector it would compare. It goes
 //! through the library's own decode, detection size, gates, alignment, and
-//! embedder (`perception::face_vectors`), on the CPU.
+//! embedder (`perception::face_vectors`), on the CPU, or with `--unit fast` on
+//! the engine's fast unit for both models (decisions §22: a curve per path).
 //!
 //! A line of the list may end with a tab and a factor of its own. With
 //! `--canvas WxH` the resized picture is laid in the middle of a gray frame of
@@ -20,6 +21,7 @@ use image::RgbImage;
 use openworld_core::bundle::{load_bundles, Bundle};
 use openworld_core::decode::for_each_frame;
 use openworld_core::geom::shrink_area;
+use openworld_core::hardware::{execution_from_provider, Execution};
 use openworld_core::onnx_exec::{self, FaceModels};
 use openworld_core::perception::{detection_long_side, face_vectors, FaceVector, Perception};
 use openworld_core::posters::{write_network_pack, Poster, PosterClass};
@@ -34,7 +36,10 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("vectors") => vectors(&args[1..]),
         Some("pack") => pack(&args[1..]),
-        _ => Err("usage: openworld-eval vectors|pack --bundles DIR --bundle ID --list FILE [--enlarge F] [--canvas WxH] ...".into()),
+        _ => Err(
+            "usage: openworld-eval vectors|pack --bundles DIR --bundle ID --list FILE [--enlarge F] [--canvas WxH] [--unit cpu|fast] ..."
+                .into(),
+        ),
     };
     if let Err(message) = result {
         eprintln!("{message}");
@@ -53,10 +58,19 @@ fn bundle(args: &[String]) -> Result<Bundle, String> {
     all.into_iter().find(|b| b.id == id).ok_or_else(|| format!("{id} is not in the catalog"))
 }
 
-/// The bundle's networks on the CPU. The curve is measured there; `openworld bench`
-/// reports how far an accelerated provider moves the scores.
-fn models(bundle: &Bundle) -> Result<FaceModels, String> {
-    onnx_exec::load(bundle, false, false)
+/// The bundle's networks on the CPU, or both on the engine's fast unit. A fast unit the
+/// engine does not offer is refused, so a CPU run is never measured as the fast path.
+fn models(bundle: &Bundle, args: &[String]) -> Result<FaceModels, String> {
+    let fast = match flag(args, "--unit").unwrap_or("cpu") {
+        "cpu" => false,
+        "fast" => true,
+        _ => return Err("--unit is cpu or fast".into()),
+    };
+    let models = onnx_exec::load(bundle, fast, fast)?;
+    if fast && execution_from_provider(models.provider()) == Execution::Cpu {
+        return Err(format!("The fast unit did not load: {} runs on the CPU.", models.provider()));
+    }
+    Ok(models)
 }
 
 fn enlarge_factor(args: &[String]) -> Result<f32, String> {
@@ -132,7 +146,7 @@ fn vectors(args: &[String]) -> Result<(), String> {
     // this is the tool that measures whether it holds.
     let compare_px = bundle.compare_face_px;
     let list = flag(args, "--list").ok_or("--list is required")?;
-    let mut models = models(&bundle)?;
+    let mut models = models(&bundle, args)?;
     let reader = std::io::BufReader::new(std::fs::File::open(list).map_err(|e| e.to_string())?);
     let stdout = std::io::stdout();
     let mut out = stdout.lock();
@@ -196,7 +210,7 @@ fn pack(args: &[String]) -> Result<(), String> {
         .find(|w| w.role == "embedder" && w.present)
         .map(|w| w.sha256.clone())
         .ok_or("the embedder weight is not installed")?;
-    let mut models = models(&bundle)?;
+    let mut models = models(&bundle, args)?;
     let mut posters = Vec::new();
     let mut left_out = Vec::new();
     let text = std::fs::read_to_string(list).map_err(|e| e.to_string())?;
