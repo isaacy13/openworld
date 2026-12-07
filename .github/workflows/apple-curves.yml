@@ -71,11 +71,14 @@ jobs:
           ref: ${{ steps.snapshot.outputs.commit }}
           path: poster-snapshot
           persist-credentials: false
+      # A job a performance core, so the runner keeps time to report; caffeinate keeps the Mac
+      # from sleeping while it runs (a runner that stops reporting fails the job).
       - name: the vectors, on the ${{ matrix.unit }} path
         run: >
-          python eval/real_faces.py --eval-bin eval/real/target/release/openworld-eval
+          caffeinate -i python eval/real_faces.py --eval-bin eval/real/target/release/openworld-eval
           --bin core/target/release/openworld
           --poster-snapshot poster-snapshot --unit ${{ matrix.unit }}
+          --jobs "$(sysctl -n hw.perflevel0.physicalcpu)"
           --vectors-only "$RUNNER_TEMP/vectors"
       - run: cat "$RUNNER_TEMP/vectors/device.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -86,6 +89,8 @@ jobs:
 
   curve:
     needs: vectors
+    # Each path is counted when its own vectors were made, whatever the other Mac did.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
