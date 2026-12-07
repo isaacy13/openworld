@@ -377,14 +377,14 @@ class Vectors:
             raise SystemExit(f"openworld-eval vectors failed: {done.stderr.strip()}")
         return done.stdout.splitlines()
 
-    def describe(self):
+    def describe(self, bench=None):
         """The device file: what a Linux run needs to read these rows, and where they were made."""
         chip = platform.processor()
         if sys.platform == "darwin":
             chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip() or chip
         return {"key": self.key, "unit": self.unit, "providers": sorted(self.providers), "chip": chip,
                 "platform": platform.platform(), "machine": platform.machine(),
-                "eval_bin_sha256": sha256_file(Path(self.eval_bin))}
+                "eval_bin_sha256": sha256_file(Path(self.eval_bin)), "bench": bench}
 
 
 def center_face(row):
@@ -1470,13 +1470,17 @@ def engines(providers):
     return ", ".join(ENGINES.get(p, p) for p in sorted(providers)) or "none"
 
 
-def hardware(args, vector_providers, scan_providers, device=None):
-    bench = subprocess.run([args.bin, "--json", "--bundles", args.bundles, "bench", "--bundle", args.bundle],
-                           capture_output=True, text=True)
+def bench(args):
+    """`openworld bench` on this machine, or why it gave nothing."""
+    done = subprocess.run([args.bin, "--json", "--bundles", args.bundles, "bench", "--bundle", args.bundle],
+                          capture_output=True, text=True)
     try:
-        bench = json.loads(bench.stdout.strip().splitlines()[-1])
+        return json.loads(done.stdout.strip().splitlines()[-1])
     except (IndexError, json.JSONDecodeError):
-        bench = {"error": bench.stderr.strip()[-400:]}
+        return {"error": done.stderr.strip()[-400:]}
+
+
+def hardware(args, vector_providers, scan_providers, device=None):
     ort = os.environ.get("OPENWORLD_ORT_LIB")
     return {
         "measured_on": f"The library's vectors: {engines(vector_providers)}. Every scan: {engines(scan_providers)}.",
@@ -1491,7 +1495,7 @@ def hardware(args, vector_providers, scan_providers, device=None):
         "python": platform.python_version(),
         "numpy": np.__version__,
         "onnxruntime_library_sha256": sha256_file(Path(ort)) if ort and Path(ort).is_file() else None,
-        "bench": bench,
+        "bench": bench(args),
         "bench_note": "openworld bench, on this machine: per-provider timings, and the lowest cosine between an accelerated provider and the CPU. A provider whose scores drift is not described by this curve.",
     }
 
@@ -1797,7 +1801,7 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--bin", help="the openworld command, built with --features eval; not needed with --vectors-only")
+    parser.add_argument("--bin", help="the openworld command, built with --features eval; with --vectors-only, only its bench runs")
     parser.add_argument("--eval-bin", required=True, help="openworld-eval from eval/real")
     parser.add_argument("--bundles", default=str(ROOT / "bundles"))
     parser.add_argument("--bundle", default="fast")
@@ -1841,7 +1845,7 @@ def main():
     wider, quality["wider_face_val"] = measure_wider(args, vectors, data)
     held_out, held_quality = measure_held_out(args, vectors, data, threshold)
     if args.vectors_only:
-        (cache / DEVICE_FILE).write_text(json.dumps(vectors.describe(), indent=2) + "\n")
+        (cache / DEVICE_FILE).write_text(json.dumps(vectors.describe(bench(args) if args.bin else None), indent=2) + "\n")
         print(f"vectors made in {cache}", file=sys.stderr)
         return
     # The scans run here, with this machine's own vectors of their stills: a scan's scores

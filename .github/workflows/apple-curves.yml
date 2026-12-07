@@ -51,6 +51,8 @@ jobs:
           fi
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - run: cargo build --release --manifest-path eval/real/Cargo.toml
+      # Its bench goes in device.json: the curve's own bench is the Linux machine's.
+      - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -72,6 +74,7 @@ jobs:
       - name: the vectors, on the ${{ matrix.unit }} path
         run: >
           python eval/real_faces.py --eval-bin eval/real/target/release/openworld-eval
+          --bin core/target/release/openworld
           --poster-snapshot poster-snapshot --unit ${{ matrix.unit }}
           --vectors-only "$RUNNER_TEMP/vectors"
       - run: cat "$RUNNER_TEMP/vectors/device.json"
