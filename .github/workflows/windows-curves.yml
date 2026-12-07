@@ -1,0 +1,108 @@
+name: windows-curves
+# Windows's two curves (decisions §22): the fast path (DirectML, on the graphics card) and the
+# CPU path (ONNX Runtime's CPU). The owner's Windows runner makes every vector the measurement
+# reads, on one path; a Linux runner counts them (workflow count-curve). A curve covers the
+# runner's chip family: Windows on x86-64, and on DirectML the card's maker. Upload only; a
+# curve reaches the bundle by a commit. Run by hand.
+on:
+  workflow_dispatch:
+  # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
+  # its scripts runs it, and only when the pushed commit's message has [windows-curves]: a run takes hours.
+  push:
+    paths: [".github/workflows/windows-curves.yml", ".github/workflows/count-curve.yml", "eval/real_faces.py", "eval/real/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  vectors:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[windows-curves]')
+    # Every self-hosted Windows runner has these labels (workflow directml). Never for pull requests.
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [fast, cpu]
+    # Windows PowerShell is on every Windows; this runner has no pwsh, and its bash is WSL's.
+    defaults:
+      run:
+        shell: powershell
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: this machine
+        run: |
+          Get-CimInstance Win32_VideoController | Format-Table Name, DriverVersion -AutoSize
+          Get-CimInstance Win32_Processor | Format-Table Name, NumberOfCores -AutoSize
+      - name: Python 3.12 from this machine, in a fresh environment
+        run: |
+          py -3.12 -m venv --clear "$env:RUNNER_TEMP\venv"
+          if ($LASTEXITCODE) { Write-Output "::error::No Python 3.12 on this machine. Install it from python.org with the py launcher."; exit 1 }
+          "$env:RUNNER_TEMP\venv\Scripts" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95
+      # rustup's own installer (dtolnay/rust-toolchain needs a bash this runner lacks).
+      - name: Rust 1.97.0
+        run: |
+          if (-not (Get-Command rustup -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe -OutFile "$env:RUNNER_TEMP\rustup-init.exe"
+            & "$env:RUNNER_TEMP\rustup-init.exe" -y --profile minimal --default-toolchain none
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          "$env:USERPROFILE\.cargo\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & "$env:USERPROFILE\.cargo\bin\rustup.exe" toolchain install 1.97.0 --profile minimal
+      - run: python scripts/fetch_ort.py windows-x86_64-directml
+      - run: python scripts/fetch_weights.py fast
+      - run: cargo build --release --manifest-path eval/real/Cargo.toml --features openworld-core/directml
+      # Its bench goes in device.json: the curve's own bench is the Linux machine's.
+      - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features openworld-core/directml
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cache/openworld-eval/lfw.tgz
+            ~/.cache/openworld-eval/pairs.txt
+            ~/.cache/openworld-eval/WIDER_val.zip
+            ~/.cache/openworld-eval/wider_face_split.zip
+            ~/.cache/openworld-eval/calfw
+            ~/.cache/openworld-eval/cplfw
+          key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
+          restore-keys: public-faces-
+          enableCrossOsArchive: true
+      - id: snapshot
+        run: '"commit=$((Get-Content eval/poster_snapshot.txt -Raw).Trim())" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT'
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.snapshot.outputs.commit }}
+          path: poster-snapshot
+          persist-credentials: false
+      # A job a physical core, as on the Mac.
+      - name: the vectors, on the ${{ matrix.unit }} path
+        run: |
+          $cores = (Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum
+          python eval/real_faces.py --eval-bin eval\real\target\release\openworld-eval.exe `
+            --bin core\target\release\openworld.exe `
+            --poster-snapshot poster-snapshot --unit ${{ matrix.unit }} `
+            --jobs $cores --vectors-only "$env:RUNNER_TEMP\vectors"
+          if ($LASTEXITCODE) { exit 1 }
+      - run: Get-Content "$env:RUNNER_TEMP\vectors\device.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vectors-${{ matrix.unit }}
+          retention-days: 14
+          path: ${{ runner.temp }}/vectors
+
+  curve:
+    needs: vectors
+    # Each path is counted when its own vectors were made; nothing when no vectors were made.
+    if: ${{ !cancelled() && needs.vectors.result != 'skipped' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        unit: [fast, cpu]
+    uses: ./.github/workflows/count-curve.yml
+    with:
+      vectors: vectors-${{ matrix.unit }}
+      curve: curve-directml-${{ matrix.unit }}
