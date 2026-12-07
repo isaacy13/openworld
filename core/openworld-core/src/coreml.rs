@@ -81,7 +81,8 @@ pub fn session(package: &Path, gpu: bool) -> Result<(Session, &'static str), Str
         .collect();
     let sizes = match unsafe { ow_cml_kind(ptr) } {
         1 => Sizes::Any,
-        2 => Sizes::Listed(listed),
+        // A list of one size is a fixed size.
+        2 if listed.len() > 1 => Sizes::Listed(listed),
         _ => listed.first().map(|&(h, w)| Sizes::Fixed(h, w)).unwrap_or(Sizes::Any),
     };
     let session = Session { model, names, sizes };

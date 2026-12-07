@@ -72,9 +72,11 @@ extern "C" OwCml *ow_cml_load(const char *package, int gpu) {
       for (NSArray<NSNumber *> *shape in shapes.enumeratedShapes) {
         if (shape.count == 4) m->sizes.emplace_back(shape[2].intValue, shape[3].intValue);
       }
-    } else if (shapes.type == MLMultiArrayShapeConstraintTypeRange) {
+    } else if (shapes.type == MLMultiArrayShapeConstraintTypeRange && shapes.sizeRangeForDimension.count == 4 &&
+               (shapes.sizeRangeForDimension[2].rangeValue.length > 1 || shapes.sizeRangeForDimension[3].rangeValue.length > 1)) {
       m->kind = 1;
     } else {
+      // One size, however Core ML describes it: no constraint, or a range that holds one size.
       m->sizes.emplace_back(input.shape[2].intValue, input.shape[3].intValue);
     }
     for (NSString *name in model.modelDescription.outputDescriptionsByName) m->names.emplace_back(name.UTF8String);
