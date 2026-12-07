@@ -418,16 +418,8 @@ jobs:
         with:
           workspaces: core
       - run: brew install xcodegen
-      # ONNX Runtime, kept between runs: the NuGet package (build-ort.sh re-checks its published
-      # SHA-512 before using it) and the macOS framework built from the pinned source commit,
-      # which takes an hour or more the first time.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            apple/build/cache/*.nupkg
-            apple/build/cache/ort-macos-*
-          key: ort-${{ hashFiles('apple/scripts/build-ort.sh') }}
-      - name: core and ONNX Runtime XCFrameworks
+      # The core, with Core ML as its engine (decisions §22).
+      - name: core XCFramework
         run: apple/scripts/build-core.sh
       - name: generate the Xcode project
         working-directory: apple

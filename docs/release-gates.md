@@ -18,9 +18,9 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 
 - [x] **A Fast curve that passes the poster-photo gate on every kept poster.** Passed on 2026-12-05, run 47499695508 ([decisions §20](decisions.md)); the Male group passed narrowly. Passed again on OpenCV DNN, the Linux engine, run 47570913392 ([decisions §22](decisions.md)), which is now the shipped curve.
 - [x] **The saved photo copy turned back on** ([decisions §20](decisions.md)). It runs on a schedule only from the default branch.
-- [ ] **The `apple` CI job green.** `download.onnxruntime.ai` served the wrong certificate and a file with the wrong SHA-256, so `apple/scripts/build-ort.sh` now takes iOS from Microsoft's NuGet package and builds macOS from Microsoft's source at a pinned commit. Its first run on CI has to pass.
+- [ ] **The `apple` CI job green.** It failed building ONNX Runtime for macOS. Apple builds now run Core ML instead ([decisions §22](decisions.md)), so there is no ONNX Runtime to build; its first run on Core ML has to pass.
 - [ ] **The work merged to the default branch.** Scheduled jobs, the photo copy's included, run only there.
-- [ ] **A curve for each other platform's paths, or Not measured yet there.** Windows, Android, and Apple still run ONNX Runtime; each moves to its own engine with its own curves ([decisions §22](decisions.md)).
+- [ ] **A curve for each other platform's paths, or Not measured yet there.** Windows and Android still run ONNX Runtime, and Apple runs Core ML without a curve yet; each moves to its own engine with its own curves ([decisions §22](decisions.md)).
 - [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).
 - [ ] **Phone thermals** measured on named phones (below).
 - [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)).

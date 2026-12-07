@@ -36,8 +36,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch_ort  # noqa: E402
 
 ROOT = fetch_ort.ROOT
-# Platforms whose programs have OpenCV DNN built in (decisions §22): no ONNX Runtime is packed.
-OPENCV_PLATFORMS = {"linux-x86_64", "linux-aarch64"}
+# Platforms whose programs have their engine built in (decisions §22): OpenCV DNN on Linux,
+# Core ML on the Mac. No ONNX Runtime is packed.
+BUILT_IN_ENGINE_PLATFORMS = {"linux-x86_64", "linux-aarch64", "macos-arm64"}
 
 
 def stage(name: str, platform: str, programs: list, ort_root: Path, staging: Path) -> Path:
@@ -53,7 +54,7 @@ def stage(name: str, platform: str, programs: list, ort_root: Path, staging: Pat
     pins = fetch_ort.read_pins()
     if platform not in pins:
         raise SystemExit(f"No pinned ONNX Runtime for {platform}. Refusing.")
-    ort_files = [] if platform in OPENCV_PLATFORMS else pins[platform]["files"]
+    ort_files = [] if platform in BUILT_IN_ENGINE_PLATFORMS else pins[platform]["files"]
     for kind, sha, leaf, _ in ort_files:
         source = ort_root / platform / leaf
         if not source.is_file() or fetch_ort.sha256_file(source) != sha:

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # XcodeGen spec for OpenWorld.xcodeproj (generated, not committed):
-#   scripts/build-core.sh   # build/OpenWorldCore.xcframework and build/onnxruntime.xcframework
+#   scripts/build-core.sh   # build/OpenWorldCore.xcframework
 #   xcodegen generate       # in apple/
 # Set DEVELOPMENT_TEAM (and register group.app.openworld) before signing for a device or the stores.
 name: OpenWorld
@@ -32,7 +32,7 @@ settings:
     EXCLUDED_ARCHS: x86_64
 
 targets:
-  # The model and the core bridge. Links the Rust core and ONNX Runtime statically.
+  # The model and the core bridge. Links the Rust core statically; its engine is Core ML.
   OpenWorldKit:
     type: framework
     platform: [iOS, macOS]
@@ -41,8 +41,6 @@ targets:
       - path: Sources/OpenWorldKit
     dependencies:
       - framework: build/OpenWorldCore.xcframework
-        embed: false
-      - framework: build/onnxruntime.xcframework
         embed: false
       - sdk: CoreML.framework
       - sdk: Accelerate.framework

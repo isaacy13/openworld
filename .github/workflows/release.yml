@@ -234,20 +234,9 @@ jobs:
           python-version: "3.12"
       - name: source date
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
-      # ONNX Runtime, kept between runs: the NuGet package (build-ort.sh re-checks its published
-      # SHA-512 before using it) and the macOS framework built from the pinned source commit,
-      # which takes an hour or more the first time.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            apple/build/cache/*.nupkg
-            apple/build/cache/ort-macos-*
-          key: ort-${{ hashFiles('apple/scripts/build-ort.sh') }}
-      # The core for iOS and the Mac app, with ONNX Runtime linked statically (build-ort.sh).
-      - name: core and ONNX Runtime XCFrameworks
+      # The core for iOS and the Mac app; its engine is Core ML (decisions §22).
+      - name: core XCFramework
         run: apple/scripts/build-core.sh
-      - name: pinned ONNX Runtime for the CLI
-        run: python scripts/fetch_ort.py macos-arm64
       - run: cargo build --release --locked --manifest-path core/Cargo.toml -p openworld-cli
       - name: signing keychain (when the owner's certificate is in the secrets)
         env:
@@ -278,8 +267,6 @@ jobs:
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
-          # libonnxruntime.dylib keeps Microsoft's bytes: the core checks its pin. No hardened
-          # runtime here: its library validation would refuse a dylib another team signed.
           # Notarizing the CLI is not set up.
           codesign --force --timestamp --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" core/target/release/openworld
           codesign --force --timestamp --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" apple/build/OpenWorldCore.xcframework
@@ -290,6 +277,9 @@ jobs:
         run: |
           python scripts/package_release.py --name "openworld-cli-$TAG-macos-arm64" --platform macos-arm64 --program core/target/release/openworld --out dist --keep
           python scripts/fetch_weights.py fast
+          python -m pip install numpy==2.1.3 onnx==1.23.2 onnx2torch==1.5.15 torch==2.7.0 coremltools==9.0
+          # The Core ML packages, made from the pinned weights; the core checks them against their pins.
+          PYTHONHASHSEED=0 python eval/coreml/convert.py --models bundles/fast/weights --out bundles/fast/coreml
           "dist/openworld-cli-$TAG-macos-arm64/openworld" --version
           "dist/openworld-cli-$TAG-macos-arm64/openworld" --bundles bundles --json bench
           rm -rf "dist/openworld-cli-$TAG-macos-arm64"

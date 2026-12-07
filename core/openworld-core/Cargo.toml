@@ -38,12 +38,14 @@ ort = ["dep:ort"]
 ort-dynamic = ["ort", "ort/load-dynamic"]
 # Update posters reaches the FBI. Without it the library has no network code.
 network = ["dep:ureq"]
-coreml = ["ort", "ort/coreml"]
 nnapi = ["ort", "ort/nnapi"]
 directml = ["ort", "ort/directml"]
 cuda = ["ort", "ort/cuda"]
 # OpenCV DNN instead of ONNX Runtime, Linux's engine (decisions §22). Needs scripts/build_opencv.py first.
 opencv = []
+# Core ML instead of ONNX Runtime, Apple's engine (decisions §22). Apple targets only; the bundle
+# needs its Core ML packages (eval/coreml/convert.py).
+coreml = []
 
 [dev-dependencies]
 

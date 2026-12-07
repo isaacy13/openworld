@@ -6,21 +6,13 @@
 #   apple/build/OpenWorldCore.xcframework  libopenworld_core.a for iOS, the iOS simulator, and
 #                                          macOS, with include/openworld.h and a module map
 #                                          (module OpenWorldCore) so Swift calls ow_call directly.
-#   apple/build/onnxruntime.xcframework    ONNX Runtime 1.24.2, static, for the same three
-#                                          (scripts/build-ort.sh: iOS from Microsoft's NuGet
-#                                          package, macOS built from Microsoft's source, both pinned).
 #
-# ONNX Runtime 1.24 serves C API version 24, which the core's `ort` crate asks for (feature
-# api-24). build-ort.sh says where each slice comes from and how it is checked.
-#
-# The core is built with `--no-default-features --features fixture,coreml,network`: no ort-dynamic, so
-# ONNX Runtime is linked statically, and Core ML is tried before the CPU. Only the staticlib is
-# built (cargo rustc --crate-type staticlib), so nothing is linked here. Xcode links
-# libopenworld_core.a, onnxruntime.xcframework, libc++ and CoreML into OpenWorldKit.
-#   iOS and the simulator: ORT_IOS_XCFWK_PATH points ort-sys at the xcframework.
-#   macOS: ort-sys has no xcframework path for macOS. ORT_LIB_LOCATION with
-#   ORT_PREFER_DYNAMIC_LINK=1 makes it record a plain -lonnxruntime instead of bundling a copy
-#   into the archive; the framework link in Xcode provides the symbols.
+# The core is built with `--no-default-features --features fixture,coreml,network`: its engine is
+# Core ML (decisions §22), through the shim in core/openworld-core/cpp/coreml.mm, so there is no
+# ONNX Runtime to build or link. Only the staticlib is built (cargo rustc --crate-type staticlib),
+# so nothing is linked here. Xcode links libopenworld_core.a, libc++, CoreML and Foundation into
+# OpenWorldKit. The Fast bundle's Core ML packages come from eval/coreml/convert.py and are
+# checked against their pins in bundles/fast/manifest.toml when the core loads them.
 #
 # Rust targets: aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin (added here).
 # OPENWORLD_X86=1 adds x86_64-apple-darwin and x86_64-apple-ios. Then remove EXCLUDED_ARCHS
@@ -33,24 +25,7 @@ build="$apple/build"
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
 export MACOSX_DEPLOYMENT_TARGET=14.0
 
-mkdir -p "$build/cache"
-
-# ONNX Runtime, pinned (scripts/build-ort.sh).
-"$apple/scripts/build-ort.sh"
-ort="$build/onnxruntime.xcframework"
-slice() {
-  find "$ort" -maxdepth 1 -type d -name "$1" | head -n 1
-}
-ios_slice="$(slice 'ios-arm64')"
-sim_slice="$(slice 'ios-arm64*-simulator')"
-mac_slice="$(slice 'macos-arm64*')"
-for s in "$ios_slice" "$sim_slice" "$mac_slice"; do
-  if [ -z "$s" ]; then
-    echo "onnxruntime.xcframework lacks an iOS, simulator, or macOS slice:" >&2
-    ls "$ort" >&2
-    exit 1
-  fi
-done
+mkdir -p "$build"
 
 # The Rust core, one static library per target.
 targets=(aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin)
@@ -63,27 +38,15 @@ fi
 
 build_core() {
   local target="$1"
-  shift
   echo "== openworld-core for $target"
-  (cd "$repo" && env "$@" cargo rustc \
+  (cd "$repo" && cargo rustc \
     --manifest-path core/Cargo.toml -p openworld-core --lib --release \
     --target "$target" --no-default-features --features fixture,coreml,network \
     --crate-type staticlib -- --print native-static-libs) 2> >(tee "$build/cargo-$target.log" >&2)
 }
 
 for target in "${targets[@]}"; do
-  case "$target" in
-    *-apple-ios | *-apple-ios-sim)
-      if [ "$target" = "x86_64-apple-ios" ]; then
-        build_core "$target" ORT_LIB_LOCATION="$sim_slice" ORT_PREFER_DYNAMIC_LINK=1
-      else
-        build_core "$target" ORT_IOS_XCFWK_PATH="$ort"
-      fi
-      ;;
-    *-apple-darwin)
-      build_core "$target" ORT_LIB_LOCATION="$mac_slice" ORT_PREFER_DYNAMIC_LINK=1
-      ;;
-  esac
+  build_core "$target"
 done
 
 lib() {
@@ -113,5 +76,5 @@ xcodebuild -create-xcframework \
   -library "$mac_lib" -headers "$headers" \
   -output "$build/OpenWorldCore.xcframework"
 
-echo "Built $build/OpenWorldCore.xcframework and $build/onnxruntime.xcframework"
+echo "Built $build/OpenWorldCore.xcframework"
 grep -h "native-static-libs" "$build"/cargo-*.log | sort -u || true

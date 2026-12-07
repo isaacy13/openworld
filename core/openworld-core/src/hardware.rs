@@ -37,7 +37,12 @@ impl Execution {
 /// QNN and CoreML / ANE are the neural path and get no warning.
 pub fn execution_from_provider(provider: &str) -> Execution {
     let p = provider.to_ascii_lowercase();
-    if p.contains("coreml") || p.contains("ane") || p.contains("qnn") || p.contains("neural") {
+    // The engines' own CPU paths (OpenCV DNN, Core ML) name the CPU and the engine.
+    if p.contains("cpu") {
+        Execution::Cpu
+    } else if p.ends_with("gpu") {
+        Execution::Gpu
+    } else if p.contains("coreml") || p.contains("ane") || p.contains("qnn") || p.contains("neural") {
         Execution::Neural
     } else if p.contains("nnapi")
         || p.contains("cuda")
@@ -66,6 +71,9 @@ mod tests {
         assert_eq!(execution_from_provider("NnapiExecutionProvider"), Execution::Gpu);
         assert_eq!(execution_from_provider("CoreMLExecutionProvider"), Execution::Neural);
         assert_eq!(execution_from_provider("QNNExecutionProvider"), Execution::Neural);
+        assert_eq!(execution_from_provider("OpenCvCpu"), Execution::Cpu);
+        assert_eq!(execution_from_provider("CoreMlCpu"), Execution::Cpu);
+        assert_eq!(execution_from_provider("CoreMlGpu"), Execution::Gpu);
         assert!(Execution::Cpu.device_note().unwrap().1.contains("CPU"));
         assert!(Execution::Gpu.device_note().unwrap().1.contains("GPU"));
         assert!(Execution::Neural.device_note().is_none());

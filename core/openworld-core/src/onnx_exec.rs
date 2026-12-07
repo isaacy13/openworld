@@ -11,6 +11,9 @@
 //! letterboxed into it; a larger image is read twice, shrunk whole for large
 //! faces and in overlapping tiles for small ones. A detector with a dynamic
 //! input reads the detection image once, at its own size.
+// Core ML reads checked packages, not ONNX bytes: the ONNX-only checks and the
+// per-shape sessions are not used in that build.
+#![cfg_attr(feature = "coreml", allow(dead_code))]
 
 use crate::arcface::{self, CROP};
 use crate::bundle::Bundle;
@@ -21,22 +24,29 @@ use crate::yunet;
 use image::imageops::{self, FilterType};
 use image::RgbImage;
 use ndarray::Array4;
-// The engine the sessions come from: OpenCV DNN with the `opencv` feature (decisions §22), else ONNX Runtime.
+// The engine the sessions come from (decisions §22): OpenCV DNN with the `opencv` feature,
+// Core ML with `coreml`, else ONNX Runtime.
+#[cfg(feature = "coreml")]
+pub use crate::coreml::CPU_PROVIDER;
+#[cfg(feature = "coreml")]
+use crate::coreml::{session as new_session, Session};
 #[cfg(feature = "opencv")]
 pub use crate::dnn::CPU_PROVIDER;
 #[cfg(feature = "opencv")]
 use crate::dnn::{session as new_session, Session};
-#[cfg(not(feature = "opencv"))]
+#[cfg(not(any(feature = "opencv", feature = "coreml")))]
 use {crate::runtime::session as new_session, ort::session::Session, ort::value::TensorRef};
 /// The provider name of the CPU, the path the curve is measured on.
-#[cfg(not(feature = "opencv"))]
+#[cfg(not(any(feature = "opencv", feature = "coreml")))]
 pub const CPU_PROVIDER: &str = "CPUExecutionProvider";
 
 /// Provider names this build can run the models on, CPU last.
 pub fn available_providers() -> Vec<&'static str> {
     #[cfg(feature = "opencv")]
     let names = vec![CPU_PROVIDER];
-    #[cfg(not(feature = "opencv"))]
+    #[cfg(feature = "coreml")]
+    let names = vec![crate::coreml::GPU_PROVIDER, CPU_PROVIDER];
+    #[cfg(not(any(feature = "opencv", feature = "coreml")))]
     let names = crate::runtime::available_providers();
     names
 }
@@ -73,6 +83,7 @@ pub struct FaceModels {
     side: Option<u32>,
     /// The pinned detector read at each frame's own shape, when that was
     /// checked against the square reading at load. `None` reads squares.
+    /// Core ML reads it from its own package, made from the same weights.
     own_shape: Option<OwnShape>,
     embedder: Session,
     embedder_kind: EmbedderKind,
@@ -101,13 +112,8 @@ impl OwnShape {
     /// The detector with its input size set free, kept only when it reads the
     /// square picture exactly as the pinned model does, and reads a picture of
     /// another shape into planes of that shape.
-    fn checked(model: &[u8], accelerate: bool, provider: &'static str, pinned: &mut Session, side: u32) -> Option<Self> {
+    fn checked(model: Vec<u8>, mut free: Session, accelerate: bool, provider: &'static str, pinned: &mut Session, side: u32) -> Option<Self> {
         if !side.is_multiple_of(64) {
-            return None;
-        }
-        let free_model = crate::onnx_shape::with_input_size(model, None)?;
-        let (mut free, built_on) = new_session(&free_model, accelerate).ok()?;
-        if built_on != provider {
             return None;
         }
         let picture = check_picture(side, side);
@@ -123,8 +129,9 @@ impl OwnShape {
         if !same || !shaped {
             return None;
         }
-        let free = (provider == CPU_PROVIDER).then_some(free);
-        Some(Self { model: model.to_vec(), accelerate, provider, free, sized: Vec::new() })
+        // Core ML's free detector reads any size on the CPU, and a list of sizes on the GPU.
+        let free = (provider == CPU_PROVIDER || cfg!(feature = "coreml")).then_some(free);
+        Some(Self { model, accelerate, provider, free, sized: Vec::new() })
     }
 
     /// Whether one session reads every shape. When not, each new shape is a
@@ -138,6 +145,17 @@ impl OwnShape {
         if self.free.is_some() {
             return self.free.as_mut();
         }
+        self.sized_session(w, h)
+    }
+
+    /// Core ML keeps its free detector on every unit, so it never builds one a shape.
+    #[cfg(feature = "coreml")]
+    fn sized_session(&mut self, _w: u32, _h: u32) -> Option<&mut Session> {
+        None
+    }
+
+    #[cfg(not(feature = "coreml"))]
+    fn sized_session(&mut self, w: u32, h: u32) -> Option<&mut Session> {
         if let Some(at) = self.sized.iter().position(|(size, _)| *size == (w, h)) {
             let last = self.sized.remove(at);
             self.sized.push(last);
@@ -175,20 +193,58 @@ fn check_picture(w: u32, h: u32) -> Array4<f32> {
 /// near it, while five embeddings a face cost little on the CPU. Only the bench sets it,
 /// to measure how far an accelerated provider's embeddings drift from the CPU's.
 pub fn load(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Result<FaceModels, String> {
-    let detector_bytes = bundle.verified_bytes("detector").map_err(|err| err.text)?;
-    let embedder_bytes = bundle.verified_bytes("embedder").map_err(|err| err.text)?;
-    inline_only(&detector_bytes, "detector")?;
-    inline_only(&embedder_bytes, "embedder")?;
-    let (mut detector, provider) =
-        new_session(&detector_bytes, accelerate).map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
-    let (mut embedder, _) =
-        new_session(&embedder_bytes, accelerate_embedder).map_err(|err| format!("The embedder did not load. Refusing. {err}"))?;
+    let EngineModels { mut detector, provider, mut embedder, free_detector, model } = engine_models(bundle, accelerate, accelerate_embedder)?;
     let side = square_side(&detector);
     let detector_kind = check_detector(&mut detector, side.unwrap_or(640))?;
     let embedder_kind = if bundle.embedder.to_ascii_lowercase().starts_with("sface") { EmbedderKind::SFace } else { EmbedderKind::ArcFace };
     let dim = check_embedder(&mut embedder)?;
-    let own_shape = side.and_then(|side| OwnShape::checked(&detector_bytes, accelerate, provider, &mut detector, side));
+    let own_shape =
+        side.zip(free_detector).and_then(|(side, free)| OwnShape::checked(model, free, accelerate, provider, &mut detector, side));
     Ok(FaceModels { detector, detector_kind, side, own_shape, embedder, embedder_kind, dim, provider })
+}
+
+/// The engine's sessions of the bundle's models, and the detector that reads other sizes.
+struct EngineModels {
+    detector: Session,
+    provider: &'static str,
+    embedder: Session,
+    /// The detector with its input size free, when the engine builds one.
+    free_detector: Option<Session>,
+    /// The detector's ONNX bytes, for engines that build a session a shape.
+    model: Vec<u8>,
+}
+
+#[cfg(not(feature = "coreml"))]
+fn engine_models(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Result<EngineModels, String> {
+    let detector_bytes = bundle.verified_bytes("detector").map_err(|err| err.text)?;
+    let embedder_bytes = bundle.verified_bytes("embedder").map_err(|err| err.text)?;
+    inline_only(&detector_bytes, "detector")?;
+    inline_only(&embedder_bytes, "embedder")?;
+    let (detector, provider) =
+        new_session(&detector_bytes, accelerate).map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
+    let (embedder, _) =
+        new_session(&embedder_bytes, accelerate_embedder).map_err(|err| format!("The embedder did not load. Refusing. {err}"))?;
+    let free_detector = crate::onnx_shape::with_input_size(&detector_bytes, None)
+        .and_then(|free| new_session(&free, accelerate).ok())
+        .filter(|(_, built_on)| *built_on == provider)
+        .map(|(session, _)| session);
+    Ok(EngineModels { detector, provider, embedder, free_detector, model: detector_bytes })
+}
+
+/// Core ML reads packages made from the pinned weights and pinned themselves (decisions §22).
+#[cfg(feature = "coreml")]
+fn engine_models(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Result<EngineModels, String> {
+    let package = |role: &str, sizes: &str| bundle.verified_package(role, sizes).map_err(|err| err.text);
+    let (detector, provider) = new_session(package("detector", "fixed")?.path(), accelerate)
+        .map_err(|err| format!("The detector did not load. Refusing. {err}"))?;
+    let (embedder, _) = new_session(package("embedder", "fixed")?.path(), accelerate_embedder)
+        .map_err(|err| format!("The embedder did not load. Refusing. {err}"))?;
+    // The GPU takes a list of sizes, not a range; the CPU takes any size.
+    let free_detector = package("detector", if accelerate { "enum" } else { "any" })
+        .ok()
+        .and_then(|free| new_session(free.path(), accelerate).ok())
+        .map(|(session, _)| session);
+    Ok(EngineModels { detector, provider, embedder, free_detector, model: Vec::new() })
 }
 
 /// A model whose tensors name external data makes ONNX Runtime read those
@@ -289,7 +345,7 @@ fn varint(bytes: &mut &[u8]) -> Option<u64> {
 }
 
 /// The square input a model was exported with, when its shape says so.
-#[cfg(not(feature = "opencv"))]
+#[cfg(not(any(feature = "opencv", feature = "coreml")))]
 fn square_side(session: &Session) -> Option<u32> {
     let shape = session.inputs().first()?.dtype().tensor_shape()?;
     if shape.len() == 4 && shape[2] > 0 && shape[2] == shape[3] && shape[2] <= 4096 {
@@ -299,7 +355,7 @@ fn square_side(session: &Session) -> Option<u32> {
     }
 }
 
-#[cfg(feature = "opencv")]
+#[cfg(any(feature = "opencv", feature = "coreml"))]
 fn square_side(session: &Session) -> Option<u32> {
     session.input_size().filter(|(h, w)| h == w && *h <= 4096).map(|(h, _)| h as u32)
 }
@@ -337,12 +393,24 @@ fn run_zeros(session: &mut Session, w: u32, h: u32) -> Result<Vec<(String, Vec<f
     run(session, &input)
 }
 
-#[cfg(feature = "opencv")]
+#[cfg(any(feature = "opencv", feature = "coreml"))]
 fn run(session: &mut Session, input: &Array4<f32>) -> Result<Vec<(String, Vec<f32>)>, String> {
     session.run(input)
 }
 
-#[cfg(not(feature = "opencv"))]
+/// The size a picture already padded to `w` x `h` is read at: Core ML's GPU detector reads
+/// a list of sizes, and a picture is padded to the smallest that holds it.
+#[cfg(feature = "coreml")]
+fn padded(session: &Session, w: u32, h: u32) -> Option<(u32, u32)> {
+    session.padded(w, h)
+}
+
+#[cfg(not(feature = "coreml"))]
+fn padded(_session: &Session, w: u32, h: u32) -> Option<(u32, u32)> {
+    Some((w, h))
+}
+
+#[cfg(not(any(feature = "opencv", feature = "coreml")))]
 fn run(session: &mut Session, input: &Array4<f32>) -> Result<Vec<(String, Vec<f32>)>, String> {
     let outputs =
         session.run(ort::inputs![TensorRef::from_array_view(input).map_err(|err| err.to_string())?]).map_err(|err| err.to_string())?;
@@ -572,13 +640,14 @@ impl FaceModels {
     /// input size set to this picture (`reshaped`).
     fn faces_at_own_shape(&mut self, image: &RgbImage, reshaped: bool) -> Result<Vec<FaceBox>, String> {
         let (w, h) = image.dimensions();
-        let (pw, ph) = (w.div_ceil(32) * 32, h.div_ceil(32) * 32);
-        let input = to_tensor_padded(image, pw, ph, self.layout());
+        let layout = self.layout();
+        let (mut pw, mut ph) = (w.div_ceil(32) * 32, h.div_ceil(32) * 32);
         let outputs = if reshaped {
             let session = self.own_shape.as_mut().and_then(|own| own.session(pw, ph)).ok_or("The detector could not read this size.")?;
-            run(session, &input)?
+            (pw, ph) = padded(session, pw, ph).ok_or("The detector could not read this size.")?;
+            run(session, &to_tensor_padded(image, pw, ph, layout))?
         } else {
-            run(&mut self.detector, &input)?
+            run(&mut self.detector, &to_tensor_padded(image, pw, ph, layout))?
         };
         let mut faces = self.decode(&outputs, pw, ph)?;
         faces.retain_mut(|face| {
@@ -924,9 +993,12 @@ mod tests {
 #[cfg(test)]
 mod session_tests {
     use super::*;
+    #[cfg_attr(feature = "coreml", allow(unused_imports))]
     use crate::bundle::{load_bundle, tests::dev_bundle};
     use std::path::PathBuf;
 
+    // Core ML reads packages, not these ONNX stubs.
+    #[cfg(not(feature = "coreml"))]
     #[test]
     fn pinned_stub_models_load_from_their_verified_bytes() {
         let models = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/models");
@@ -935,7 +1007,7 @@ mod session_tests {
         let emb = std::fs::read(models.join("embedder.onnx")).unwrap();
         let dir = dev_bundle(root.path(), "dev", 0.5, &[("detector", "det.onnx", &det), ("embedder", "emb.onnx", &emb)]);
         let bundle = load_bundle(&dir).unwrap();
-        #[cfg(not(feature = "opencv"))]
+        #[cfg(not(any(feature = "opencv", feature = "coreml")))]
         assert!(crate::runtime::linked(), "candidates: {:?}", crate::runtime::library_candidates());
         let result = load(&bundle, false, false);
         match result {
@@ -1013,6 +1085,8 @@ mod session_tests {
         assert_eq!(external(&[0x3a, 0x10, 0x00]), None, "a length past the end");
     }
 
+    // Core ML reads packages, not these ONNX stubs.
+    #[cfg(not(feature = "coreml"))]
     #[test]
     fn a_weight_with_external_data_is_refused_before_it_loads() {
         let models = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/models");

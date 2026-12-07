@@ -171,8 +171,6 @@ fn candidates(accelerate: bool) -> Vec<Candidate> {
     if !accelerate {
         return out;
     }
-    #[cfg(feature = "coreml")]
-    out.push(Candidate { name: "CoreMLExecutionProvider", dispatch: || ort::ep::CoreML::default().build().error_on_failure() });
     #[cfg(feature = "nnapi")]
     out.push(Candidate { name: "NnapiExecutionProvider", dispatch: || ort::ep::NNAPI::default().build().error_on_failure() });
     #[cfg(feature = "cuda")]

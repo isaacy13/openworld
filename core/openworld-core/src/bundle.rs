@@ -34,6 +34,31 @@ pub struct WeightPin {
     pub present: bool,
 }
 
+/// A Core ML package made from a weight (`eval/coreml/convert.py`), pinned like the weight.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PackagePin {
+    pub role: String,
+    /// The input sizes the package reads: `fixed`, `any`, or `enum` (a list).
+    pub sizes: String,
+    /// SHA-256 of the package's files' paths and SHA-256s, in path order (`package_digest`).
+    pub sha256: String,
+    pub path: String,
+}
+
+/// A checked copy of a Core ML package, in a private folder that lives as long as this.
+#[derive(Debug)]
+pub struct VerifiedPackage {
+    _dir: tempfile::TempDir,
+    path: PathBuf,
+}
+
+impl VerifiedPackage {
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
 /// What a bundle's measured curve says, when it has one.
 #[derive(Clone, Debug, Default)]
 pub struct Curve {
@@ -65,6 +90,8 @@ pub struct Bundle {
     pub embedder_version: String,
     pub weights: Vec<WeightPin>,
     pub weights_ready: bool,
+    /// The Core ML packages made from the weights, for Apple's engine.
+    pub packages: Vec<PackagePin>,
     pub curve: Option<Curve>,
     pub dir: PathBuf,
 }
@@ -111,6 +138,63 @@ impl Bundle {
         }
         Ok(bytes)
     }
+
+    /// The Core ML package for `role` that reads `sizes`: its files read once, checked against
+    /// its pin, and written as read into a private folder, so the files Core ML compiles are
+    /// the files that were hashed.
+    pub fn verified_package(&self, role: &str, sizes: &str) -> Result<VerifiedPackage, Line> {
+        let pin = self.packages.iter().find(|p| p.role == role && p.sizes == sizes).ok_or_else(|| Line::of(copy::R_NO_WEIGHTS))?;
+        let files = package_files(&self.dir.join(&pin.path)).ok_or_else(|| Line::of(copy::R_NO_WEIGHTS))?;
+        if package_digest(&files) != pin.sha256.trim() {
+            return Err(bundle_line("weight_hash", &self.id, "The bundle {id} weight hash does not match. Refusing."));
+        }
+        let leaf = Path::new(&pin.path).file_name().ok_or_else(|| Line::of(copy::R_NO_WEIGHTS))?;
+        let copy_failed = || Line::of(copy::R_NO_WEIGHTS);
+        let dir = tempfile::tempdir().map_err(|_| copy_failed())?;
+        let path = dir.path().join(leaf);
+        for (name, bytes) in &files {
+            let target = path.join(name);
+            fs::create_dir_all(target.parent().ok_or_else(copy_failed)?).map_err(|_| copy_failed())?;
+            fs::write(&target, bytes).map_err(|_| copy_failed())?;
+        }
+        Ok(VerifiedPackage { _dir: dir, path })
+    }
+}
+
+/// Every file of a package folder as (path inside it with `/`, bytes), in path order. `None` when
+/// the folder holds anything but folders and files, or a name that is not plain.
+fn package_files(root: &Path) -> Option<Vec<(String, Vec<u8>)>> {
+    fn walk(dir: &Path, prefix: &[String], out: &mut Vec<(Vec<String>, Vec<u8>)>) -> Option<()> {
+        for entry in fs::read_dir(dir).ok()? {
+            let entry = entry.ok()?;
+            let name = entry.file_name().into_string().ok()?;
+            let mut parts = prefix.to_vec();
+            parts.push(name);
+            let kind = entry.file_type().ok()?;
+            if kind.is_dir() {
+                walk(&entry.path(), &parts, out)?;
+            } else if kind.is_file() {
+                out.push((parts, fs::read(entry.path()).ok()?));
+            } else {
+                return None;
+            }
+        }
+        Some(())
+    }
+    let mut files = Vec::new();
+    walk(root, &[], &mut files)?;
+    if files.is_empty() || files.iter().any(|(parts, _)| !inside(&parts.join("/"))) {
+        return None;
+    }
+    // Part by part, as Python orders paths in `eval/coreml/convert.py`.
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    Some(files.into_iter().map(|(parts, bytes)| (parts.join("/"), bytes)).collect())
+}
+
+/// SHA-256 of `path sha256` lines, one a file in path order, joined by newlines (`convert.py`).
+fn package_digest(files: &[(String, Vec<u8>)]) -> String {
+    let lines: Vec<String> = files.iter().map(|(name, bytes)| format!("{name} {}", sha256_hex(bytes))).collect();
+    sha256_hex(lines.join("\n").as_bytes())
 }
 
 #[derive(Deserialize)]
@@ -136,6 +220,8 @@ struct Manifest {
     models: Models,
     #[serde(default)]
     files: Vec<WeightFile>,
+    #[serde(default)]
+    coreml: Vec<PackagePin>,
 }
 
 #[derive(Deserialize)]
@@ -253,6 +339,14 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
             present,
         });
     }
+    for package in &manifest.coreml {
+        if !inside(&package.path) {
+            return Err(bundle_line("weight_path", &id, "A bundle {id} weight is outside its folder. Refusing."));
+        }
+        if package.sha256.trim().len() != 64 {
+            return Err(bundle_line("unpinned_weight", &id, "Bundle {id} has a weight file with no pinned SHA-256. Refusing."));
+        }
+    }
     let has = |role: &str| weights.iter().any(|w| w.role == role && w.present);
     let weights_ready = has("detector") && has("embedder");
     Ok(Bundle {
@@ -271,6 +365,7 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
         embedder_version: manifest.models.embedder_version,
         weights,
         weights_ready,
+        packages: manifest.coreml,
         curve: curve_bytes.as_deref().and_then(read_curve),
         dir: dir.to_path_buf(),
     })
@@ -388,6 +483,37 @@ pub(crate) mod tests {
         let curve: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("fast/curve.json")).unwrap()).unwrap();
         assert_eq!(all[0].real_posters_allowed(), curve["real_posters_allowed"] == serde_json::Value::Bool(true));
         assert!(all.iter().filter(|b| b.id != FAST_ID).all(|b| !b.real_posters_allowed()));
+    }
+
+    /// A small package, as `eval/coreml/convert.py` would lay one out.
+    fn write_package(dir: &Path) {
+        let package = dir.join("coreml/m.mlpackage");
+        fs::create_dir_all(package.join("Data/com.apple.CoreML/weights")).unwrap();
+        fs::write(package.join("Manifest.json"), "{}").unwrap();
+        fs::write(package.join("Data/com.apple.CoreML/model.mlmodel"), "spec").unwrap();
+        fs::write(package.join("Data/com.apple.CoreML/weights/weight.bin"), "weights").unwrap();
+    }
+
+    #[test]
+    fn a_core_ml_package_is_checked_and_copied_as_read() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = dev_bundle(root.path(), "dev", 0.5, &[]);
+        write_package(&dir);
+        // convert.py's package_digest of the same three files.
+        let digest = "6e1c876b49d8a80cb47307eda64066381b5948405dd0a8068b35aed2eb373f02";
+        let pin = format!("\n[[coreml]]\nrole = \"detector\"\nsizes = \"fixed\"\nsha256 = \"{digest}\"\npath = \"coreml/m.mlpackage\"\n");
+        fs::write(dir.join("manifest.toml"), fs::read_to_string(dir.join("manifest.toml")).unwrap() + &pin).unwrap();
+        let bundle = load_bundle(&dir).unwrap();
+        let copy = bundle.verified_package("detector", "fixed").unwrap();
+        assert_eq!(copy.path().file_name().unwrap(), "m.mlpackage");
+        assert_eq!(fs::read(copy.path().join("Data/com.apple.CoreML/weights/weight.bin")).unwrap(), b"weights");
+        assert!(bundle.verified_package("detector", "any").is_err());
+        // One changed byte is a hash refusal.
+        fs::write(dir.join("coreml/m.mlpackage/Manifest.json"), "{ }").unwrap();
+        assert_eq!(bundle.verified_package("detector", "fixed").unwrap_err().code, "weight_hash");
+        // A package path outside the folder is refused at load.
+        edit(&dir, "path = \"coreml/m.mlpackage\"", "path = \"../m.mlpackage\"");
+        assert_eq!(load_bundle(&dir).unwrap_err().code, "weight_path");
     }
 
     #[test]

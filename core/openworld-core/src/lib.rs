@@ -11,14 +11,18 @@
 // A refusal is a whole report, so the shells read one shape either way.
 #![allow(clippy::result_large_err)]
 
-// The models run on OpenCV DNN (Linux) or ONNX Runtime (every other platform), decisions §22.
-#[cfg(not(any(feature = "opencv", feature = "ort")))]
-compile_error!("Build the core with an engine: the `opencv` feature on Linux, `ort-dynamic` (or `ort`) elsewhere.");
+// The models run on OpenCV DNN (Linux), Core ML (Apple), or ONNX Runtime (the rest), decisions §22.
+#[cfg(not(any(feature = "opencv", feature = "coreml", feature = "ort")))]
+compile_error!("Build the core with an engine: `opencv` on Linux, `coreml` on Apple, `ort-dynamic` (or `ort`) elsewhere.");
+#[cfg(all(feature = "opencv", feature = "coreml"))]
+compile_error!("Build the core with one engine: `opencv` or `coreml`, not both.");
 
 pub mod arcface;
 pub mod bench;
 pub mod bundle;
 pub mod copy;
+#[cfg(feature = "coreml")]
+pub mod coreml;
 pub mod decode;
 #[cfg(feature = "opencv")]
 pub mod dnn;

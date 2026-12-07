@@ -18,5 +18,6 @@ apple/.build/
 apple/.swiftpm/
 apple/Package.resolved
 bundles/*/weights/
+bundles/*/coreml/
 /third_party/
 .claude/

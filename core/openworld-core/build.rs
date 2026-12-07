@@ -2,8 +2,9 @@
 
 //! Pins the official bundle manifests into the library, builds in the one
 //! ONNX Runtime library digest this target may load (from `onnxruntime.pins`),
-//! names the copy `scripts/fetch_ort.py` placed for development, and with the
-//! `opencv` feature links the OpenCV `scripts/build_opencv.py` built.
+//! names the copy `scripts/fetch_ort.py` placed for development, with the
+//! `opencv` feature links the OpenCV `scripts/build_opencv.py` built, and with the
+//! `coreml` feature compiles the Core ML shim.
 
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -16,6 +17,19 @@ fn main() {
     pin_runtime(&manifest_dir.join("onnxruntime.pins"), &repo.join("third_party/onnxruntime"));
     if std::env::var_os("CARGO_FEATURE_OPENCV").is_some() {
         link_opencv(&manifest_dir, &repo.join("third_party/opencv"));
+    }
+    if std::env::var_os("CARGO_FEATURE_COREML").is_some() {
+        link_coreml(&manifest_dir);
+    }
+}
+
+/// Compile the Core ML shim (`cpp/coreml.mm`) and link Apple's frameworks it calls.
+fn link_coreml(manifest_dir: &Path) {
+    let shim = manifest_dir.join("cpp/coreml.mm");
+    println!("cargo:rerun-if-changed={}", shim.display());
+    cc::Build::new().cpp(true).std("c++17").flag("-fobjc-arc").file(shim).compile("openworld_coreml");
+    for framework in ["CoreML", "Foundation"] {
+        println!("cargo:rustc-link-lib=framework={framework}");
     }
 }
 

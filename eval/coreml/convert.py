@@ -33,8 +33,11 @@ MODELS = {
 # A detector input of any size the core reads (onnx_exec.rs OWN_SHAPE_SIDE).
 ANY_SIDE = (32, 2048)
 # Detector inputs (height, width) the core reads for common sources, from `openworld bench`:
-# 1080p and 4K frames either way up, a 12 MP photo either way up, and the fixed 640.
-ENUM_SHAPES = [(640, 640), (544, 960), (960, 544), (1088, 1920), (1920, 1088), (1536, 2016), (2016, 1536)]
+# 1080p and 4K frames either way up, a 12 MP photo either way up, and the fixed 640. Also the
+# half square the core reads at load to check that planes follow the input (onnx_exec.rs
+# OwnShape), and 2048 a side, which holds any part the core reads (OWN_SHAPE_SIDE): the core
+# pads a picture to the smallest listed size that holds it.
+ENUM_SHAPES = [(640, 640), (320, 640), (544, 960), (960, 544), (1088, 1920), (1920, 1088), (1536, 2016), (2016, 1536), (2048, 2048)]
 
 
 def steady_manifest(package: Path):

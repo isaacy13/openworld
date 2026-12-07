@@ -42,3 +42,25 @@ sha256 = "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
 license = "Apache-2.0. OpenCV Zoo face_recognition_sface."
 url = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
 path = "weights/face_recognition_sface_2021dec.onnx"
+
+# Apple's engine, Core ML (decisions §22), reads packages made from the weights above by
+# eval/coreml/convert.py, in fp32. Like the weights, they are not in the tree; each is kept only
+# when its SHA-256 matches: the SHA-256 of its files' paths and SHA-256s in path order. These
+# are the bytes two Macs made alike (workflow coreml, run 47689187300).
+[[coreml]]
+role = "detector"
+sizes = "fixed"
+sha256 = "6b151904b8ba6880a763537605ce9e0310bb561ea066f3aea7cf4a495ffa3384"
+path = "coreml/face_detection_yunet_2023mar-fp32.mlpackage"
+
+[[coreml]]
+role = "detector"
+sizes = "any"
+sha256 = "bd2997c236570bc53824d75e34440cfcc43c074415f77d347e61273343b37f5b"
+path = "coreml/face_detection_yunet_2023mar-any-fp32.mlpackage"
+
+[[coreml]]
+role = "embedder"
+sizes = "fixed"
+sha256 = "d30ceea87d351b04ebb91e938c5349db8a3d35654ad4dfb9bd4a263598964241"
+path = "coreml/face_recognition_sface_2021dec-fp32.mlpackage"

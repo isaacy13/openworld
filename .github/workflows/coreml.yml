@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   # A manual run needs this file on the default branch. Until then, a change to it or its scripts runs it.
   push:
-    paths: [".github/workflows/coreml.yml", "eval/coreml/**"]
+    paths: [".github/workflows/coreml.yml", "eval/coreml/**", "core/openworld-core/**", "core/openworld-cli/**", "bundles/fast/manifest.toml"]
 
 permissions:
   contents: read
@@ -66,6 +66,20 @@ jobs:
             python eval/engines/engines.py run --engine "$e" --models "$RUNNER_TEMP/coreml" --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/$e" --threads 0
             python eval/engines/engines.py compare --ref "$RUNNER_TEMP/results/opencv" --other "$RUNNER_TEMP/results/$e" > "$RUNNER_TEMP/results/compare-$e.json" || true
           done
+      # The core itself on Core ML: the packages checked against the manifest's pins, compiled,
+      # and run on the CPU path and the GPU path, with the GPU's drift from the CPU.
+      - name: Rust (rustup's installer, when this Mac has none; rust-toolchain.toml picks 1.97.0)
+        run: |
+          if ! command -v rustup >/dev/null && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: the core on Core ML (openworld bench)
+        run: |
+          rm -rf bundles/fast/coreml && mkdir -p bundles/fast/coreml
+          cp -R "$RUNNER_TEMP"/coreml/*-fp32.mlpackage bundles/fast/coreml/
+          cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
+          core/target/release/openworld --bundles bundles --json bench --bundle fast | tee "$RUNNER_TEMP/results/bench.json"
       - name: where each package runs, and how fast, on each compute unit setting
         run: python eval/coreml/plan.py --packages "$RUNNER_TEMP/coreml"
       - name: print the results
@@ -85,3 +99,4 @@ jobs:
             ${{ runner.temp }}/results/*/timing.json
             ${{ runner.temp }}/results/compare-*.json
             ${{ runner.temp }}/results/*/*.f32
+            ${{ runner.temp }}/results/bench.json
