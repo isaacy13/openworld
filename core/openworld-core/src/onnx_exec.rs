@@ -41,6 +41,27 @@ use {crate::runtime::session as new_session, ort::session::Session, ort::value::
 #[cfg(not(any(feature = "opencv", feature = "coreml")))]
 pub const CPU_PROVIDER: &str = "CPUExecutionProvider";
 
+/// The chip family `provider` runs on (decisions §22): this build's system and processor, and
+/// for a unit ONNX Runtime drives, the unit's maker. A curve covers only its family.
+pub fn family(provider: &str) -> String {
+    let system = format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH);
+    match unit_maker(provider) {
+        Some(maker) => format!("{system}-{maker}"),
+        None => system,
+    }
+}
+
+/// OpenCV runs on the CPU, and Core ML's GPU is Apple's on every Apple build.
+#[cfg(any(feature = "opencv", feature = "coreml"))]
+fn unit_maker(_provider: &str) -> Option<String> {
+    None
+}
+
+#[cfg(not(any(feature = "opencv", feature = "coreml")))]
+fn unit_maker(provider: &str) -> Option<String> {
+    (execution_from_provider(provider) != Execution::Cpu).then(|| crate::runtime::device_maker(provider))
+}
+
 /// Provider names this build can run the models on, CPU last.
 pub fn available_providers() -> Vec<&'static str> {
     #[cfg(feature = "opencv")]
@@ -1122,8 +1143,9 @@ mod session_tests {
         assert_eq!(load_path(&bundle, true).unwrap().provider(), crate::coreml::GPU_PROVIDER);
     }
 
-    /// Where detection time goes on each path (workflow directml): every stage of `detect_on`
-    /// for a 1080p frame, the median of five, and the devices ONNX Runtime offers.
+    /// Where detection time goes on each path (workflow directml): `detect_on` for the
+    /// detection pictures of 1080p, 4K and 12 MP frames, and its parts, the median of five;
+    /// then the devices ONNX Runtime offers and the chip family they make.
     #[cfg(feature = "directml")]
     #[test]
     #[ignore = "needs the Fast bundle's weights and a DirectML device"]
@@ -1141,28 +1163,33 @@ mod session_tests {
             ms.sort_by(f64::total_cmp);
             ms[2]
         };
-        let frame = RgbImage::from_pixel(1920, 1080, image::Rgb([96, 96, 96]));
         for accelerate in [true, false] {
             let mut models = load(&bundle, accelerate, accelerate).unwrap();
             let (side, layout) = (models.side.unwrap(), models.layout());
             println!("{} own_shape {}", models.provider(), models.own_shape.is_some());
-            println!("  detect_on {:.2} ms", median(&mut || drop(models.detect_on(&frame).unwrap())));
-            let tensor = to_tensor_padded(&frame, 1920, 1088, layout);
-            println!("  tensor 1920x1088 {:.2} ms", median(&mut || drop(to_tensor_padded(&frame, 1920, 1088, layout))));
-            if let Some(own) = models.own_shape.as_mut() {
-                let session = own.session(1920, 1088).unwrap();
-                let outputs = run(session, &tensor).unwrap();
-                println!("  run 1920x1088 {:.2} ms", median(&mut || drop(run(session, &tensor).unwrap())));
-                println!("  decode {:.2} ms", median(&mut || drop(models.decode(&outputs, 1920, 1088).unwrap())));
+            let square = Array4::<f32>::zeros((1, 3, side as usize, side as usize));
+            println!("  model {side}x{side} {:.2} ms", median(&mut || drop(run(&mut models.detector, &square).unwrap())));
+            for (w, h) in [(640, 360), (960, 540), (1008, 756)] {
+                let picture = RgbImage::from_pixel(w, h, image::Rgb([96, 96, 96]));
+                let (pw, ph) = (w.div_ceil(32) * 32, h.div_ceil(32) * 32);
+                println!("  {w}x{h} detect_on {:.2} ms", median(&mut || drop(models.detect_on(&picture).unwrap())));
+                let tensor = to_tensor_padded(&picture, pw, ph, layout);
+                println!("    tensor {pw}x{ph} {:.2} ms", median(&mut || drop(to_tensor_padded(&picture, pw, ph, layout))));
+                if let Some(session) = models.own_shape.as_mut().and_then(|own| own.session(pw, ph)) {
+                    let outputs = run(session, &tensor).unwrap();
+                    println!("    model {pw}x{ph} {:.2} ms", median(&mut || drop(run(session, &tensor).unwrap())));
+                    println!("    decode {:.2} ms", median(&mut || drop(models.decode(&outputs, pw, ph).unwrap())));
+                }
+                if w.max(h) > side {
+                    println!("    shrink to {side} {:.2} ms", median(&mut || drop(geom::resize_long_side_smooth(&picture, side))));
+                }
             }
-            let (small, _) = geom::resize_long_side_smooth(&frame, side);
-            println!("  shrink to {side} {:.2} ms", median(&mut || drop(geom::resize_long_side_smooth(&frame, side))));
-            println!("  read {}x{} {:.2} ms", small.width(), small.height(), median(&mut || drop(models.faces_at_own_shape(&small, true))));
         }
         for device in ort::environment::Environment::current().unwrap().devices() {
             let hardware = device.hardware_device();
             println!("device {:?} {:?} {:?} {}", device.ep(), hardware.ty(), hardware.vendor(), hardware.id());
         }
+        println!("family {}", family("DmlExecutionProvider"));
     }
 
     fn put_varint(out: &mut Vec<u8>, mut value: u64) {

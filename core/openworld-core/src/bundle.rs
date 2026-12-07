@@ -246,6 +246,9 @@ struct Manifest {
     /// The provider of the path `curve` was measured on; empty: any path.
     #[serde(default)]
     curve_provider: String,
+    /// The chip family `curve` was measured on (`onnx_exec::family`); empty: any family.
+    #[serde(default)]
+    curve_family: String,
     /// Each other path's curve (decisions §22).
     #[serde(default)]
     path_curve: Vec<PathCurve>,
@@ -260,6 +263,8 @@ struct Manifest {
 #[serde(deny_unknown_fields)]
 struct PathCurve {
     provider: String,
+    #[serde(default)]
+    family: String,
     curve: String,
 }
 
@@ -338,10 +343,11 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
     if !(SMALLEST_COMPARE_PX..=FACE_COMPARE_PX).contains(&manifest.compare_face_px) {
         return Err(bundle_line("bundle_compare_size", &id, "The bundle {id} compare size is not between 32 and 112 pixels. Refusing."));
     }
-    let named = std::iter::once((manifest.curve_provider.as_str(), manifest.curve.as_str()))
-        .chain(manifest.path_curve.iter().map(|c| (c.provider.as_str(), c.curve.as_str())))
-        .filter(|(_, file)| !file.is_empty());
-    let curve_files: Vec<(&str, &str, Option<Vec<u8>>)> = named.map(|(provider, file)| (provider, file, curve_bytes(dir, file))).collect();
+    let named = std::iter::once((manifest.curve_provider.as_str(), manifest.curve_family.as_str(), manifest.curve.as_str()))
+        .chain(manifest.path_curve.iter().map(|c| (c.provider.as_str(), c.family.as_str(), c.curve.as_str())))
+        .filter(|(_, _, file)| !file.is_empty());
+    let curve_files: Vec<NamedCurve> =
+        named.map(|(provider, family, file)| NamedCurve { provider, family, file, bytes: curve_bytes(dir, file) }).collect();
     if manifest.official && !pinned_official(&id, &bytes, &curve_files) {
         return Err(bundle_line(
             "not_official",
@@ -391,8 +397,13 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
     }
     let has = |role: &str| weights.iter().any(|w| w.role == role && w.present);
     let weights_ready = has("detector") && has("embedder");
-    let curves: Vec<(String, Curve)> =
-        curve_files.iter().filter_map(|(provider, _, bytes)| Some((provider.to_string(), read_curve(bytes.as_deref()?)?))).collect();
+    // A curve covers only the chip family it was measured on (decisions §22): on another, its
+    // path reads Not measured yet.
+    let curves: Vec<(String, Curve)> = curve_files
+        .iter()
+        .filter(|named| named.family.is_empty() || named.family == crate::onnx_exec::family(named.provider))
+        .filter_map(|named| Some((named.provider.to_string(), read_curve(named.bytes.as_deref()?)?)))
+        .collect();
     // The listing shows the curve of the first path this build can run that has one.
     let curve = crate::onnx_exec::available_providers()
         .into_iter()
@@ -428,13 +439,21 @@ fn inside(path: &str) -> bool {
 
 /// The manifest is the one this build pinned, and each curve it names is the pinned file, or
 /// is missing as it was at build time.
-fn pinned_official(id: &str, manifest: &[u8], curves: &[(&str, &str, Option<Vec<u8>>)]) -> bool {
+/// A curve the manifest names: the path and chip family it describes, and its bytes.
+struct NamedCurve<'a> {
+    provider: &'a str,
+    family: &'a str,
+    file: &'a str,
+    bytes: Option<Vec<u8>>,
+}
+
+fn pinned_official(id: &str, manifest: &[u8], curves: &[NamedCurve]) -> bool {
     OFFICIAL_BUNDLES.iter().any(|(pin_id, manifest_sha, curve_shas)| {
         *pin_id == id
             && *manifest_sha == sha256_hex(manifest)
-            && curves.iter().all(|(_, file, bytes)| {
-                let pinned = curve_shas.iter().find(|(name, _)| name == file).map(|(_, sha)| *sha);
-                bytes.as_deref().map(sha256_hex).as_deref() == pinned
+            && curves.iter().all(|named| {
+                let pinned = curve_shas.iter().find(|(name, _)| *name == named.file).map(|(_, sha)| *sha);
+                named.bytes.as_deref().map(sha256_hex).as_deref() == pinned
             })
     })
 }
@@ -532,6 +551,19 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn each_shipped_curve_is_named_with_the_family_it_records() {
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles/fast");
+        let manifest: Manifest = toml::from_str(&fs::read_to_string(dir.join("manifest.toml")).unwrap()).unwrap();
+        for path in &manifest.path_curve {
+            let curve: serde_json::Value = serde_json::from_slice(&fs::read(dir.join(&path.curve)).unwrap()).unwrap();
+            assert!(!path.family.is_empty(), "{}", path.curve);
+            if let Some(family) = curve.pointer("/hardware/vectors_made_on/family") {
+                assert_eq!(family.as_str(), Some(path.family.as_str()), "{}", path.curve);
+            }
+        }
+    }
+
+    #[test]
     fn the_published_catalog_loads_with_fast_first() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles");
         let all = load_bundles(&root).unwrap();
@@ -553,15 +585,20 @@ pub(crate) mod tests {
         let curve = |line: &str| format!(r#"{{"schema": "openworld.curve.v1", "picker_line": "{line}"}}"#);
         fs::write(dir.join("curve.json"), curve("Reference.")).unwrap();
         fs::write(dir.join("curve-fast.json"), curve("Fast unit.")).unwrap();
-        edit(
-            &dir,
-            "estimate_factor = 1.0",
-            "estimate_factor = 1.0\ncurve = \"curve.json\"\ncurve_provider = \"TestCpu\"\n[[path_curve]]\nprovider = \"TestGpu\"\ncurve = \"curve-fast.json\"",
+        // The fast unit's curve was measured on this machine's chip family; TestNpu's on another.
+        let paths = format!(
+            "curve = \"curve.json\"\ncurve_provider = \"TestCpu\"\n\
+             [[path_curve]]\nprovider = \"TestGpu\"\nfamily = \"{}\"\ncurve = \"curve-fast.json\"\n\
+             [[path_curve]]\nprovider = \"TestNpu\"\nfamily = \"elsewhere-arm\"\ncurve = \"curve-fast.json\"",
+            crate::onnx_exec::family("TestGpu")
         );
+        edit(&dir, "estimate_factor = 1.0", &format!("estimate_factor = 1.0\n{paths}"));
         let bundle = load_bundle(&dir).unwrap();
         assert_eq!(bundle.curve_for("TestCpu").unwrap().picker_line, "Reference.");
         assert_eq!(bundle.curve_for("TestGpu").unwrap().picker_line, "Fast unit.");
         assert!(bundle.curve_for("OtherGpu").is_none());
+        // A chip family not measured reads Not measured yet.
+        assert!(bundle.curve_for("TestNpu").is_none());
         assert!(bundle.on_path("OtherGpu").curve.is_none());
         assert_eq!(bundle.on_path("TestGpu").curve.unwrap().picker_line, "Fast unit.");
         // No path this build runs has a curve here: Not measured yet.

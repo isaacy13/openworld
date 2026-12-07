@@ -189,7 +189,8 @@ fn vectors(args: &[String]) -> Result<(), String> {
 fn check(args: &[String]) -> Result<(), String> {
     let mut models = models(&bundle(args)?, args)?;
     let check = models.path_check()?;
-    println!("{}", json!({"provider": models.provider(), "check": check}));
+    let family = openworld_core::onnx_exec::family(models.provider());
+    println!("{}", json!({"provider": models.provider(), "family": family, "check": check}));
     Ok(())
 }
 

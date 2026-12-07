@@ -211,6 +211,25 @@ pub fn available_providers() -> Vec<&'static str> {
     names
 }
 
+/// The maker of the device ONNX Runtime offers `provider` on, in lowercase: `unknown` when it
+/// offers none, devices of several makers, or the runtime does not load.
+pub fn device_maker(provider: &str) -> String {
+    let makers: std::collections::BTreeSet<String> = ensure()
+        .ok()
+        .and_then(|()| ort::environment::Environment::current().ok())
+        .map(|env| {
+            env.devices()
+                .filter(|device| device.ep().is_ok_and(|ep| ep == provider))
+                .filter_map(|device| device.hardware_device().vendor().ok().map(str::to_ascii_lowercase))
+                .collect()
+        })
+        .unwrap_or_default();
+    match makers.len() {
+        1 => makers.into_iter().next().unwrap_or_default(),
+        _ => "unknown".into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

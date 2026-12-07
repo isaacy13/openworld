@@ -21,7 +21,7 @@ args = sys.argv[1:]
 unit = args[args.index("--unit") + 1]
 provider = "StubGpu" if unit == "fast" else "StubCpu"
 if args[0] == "check":
-    print(json.dumps({"provider": provider, "check": {"detector": [0.5], "embedder": [[1.0, 0.0]]}}))
+    print(json.dumps({"provider": provider, "family": "stub-os", "check": {"detector": [0.5], "embedder": [[1.0, 0.0]]}}))
     sys.exit()
 for line in open(args[args.index("--list") + 1]).read().splitlines():
     path = line.split("\\t")[0]

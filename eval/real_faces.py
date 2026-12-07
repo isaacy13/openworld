@@ -390,7 +390,8 @@ class Vectors:
         chip = platform.processor()
         if sys.platform == "darwin":
             chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip() or chip
-        return {"key": self.key, "unit": self.unit, "providers": sorted(self.providers), "check": check["check"], "chip": chip,
+        return {"key": self.key, "unit": self.unit, "providers": sorted(self.providers), "family": check["family"],
+                "check": check["check"], "chip": chip,
                 "platform": platform.platform(), "machine": platform.machine(),
                 "eval_bin_sha256": sha256_file(Path(self.eval_bin)), "bench": bench}
 
