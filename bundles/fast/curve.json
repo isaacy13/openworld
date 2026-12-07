@@ -2015,8 +2015,9 @@
   },
   "poster_domain": {
     "measured": true,
-    "source": "https://api.fbi.gov/wanted/v1/list, read on 2026-12-05 (UTC). Photos downloaded from fbi.gov, not committed.",
-    "fetched_on": "2026-12-05",
+    "source": "https://api.fbi.gov/wanted/v1/list and its photos on fbi.gov, read 2026-12-06T01:44:40Z, as saved at commit dd3c6f2e163bf4187d7bc3b630d2a2fd23f3e590 of the poster-snapshots branch.",
+    "snapshot": "dd3c6f2e163bf4187d7bc3b630d2a2fd23f3e590",
+    "fetched_on": "2026-12-06",
     "sample": null,
     "list": {
       "total": 1287,
@@ -2073,34 +2074,32 @@
     "posters_without_a_compared_face": {
       "count": 89,
       "reasons": {
-        "download_failed": 28,
-        "no_face": 7,
-        "not_decoded": 18,
+        "download_failed": 46,
+        "no_face": 6,
         "why_blur": 25,
-        "why_confidence": 4,
+        "why_confidence": 5,
         "why_pose": 7
       }
     },
     "photos": {
       "measured": 1895,
-      "compared": 1507,
+      "compared": 1506,
       "outcomes": {
-        "compared": 1507,
-        "download_failed": 77,
-        "no_face": 81,
-        "not_decoded": 53,
+        "compared": 1506,
+        "download_failed": 130,
+        "no_face": 79,
         "why_blur": 82,
-        "why_confidence": 28,
+        "why_confidence": 30,
         "why_exposure": 6,
-        "why_pose": 58,
+        "why_pose": 59,
         "why_small": 3
       },
       "same_file_twice_on_a_poster": 0
     },
     "people": {
       "posters_compared": 773,
-      "people_after_merging": 708,
-      "posters_joined_by_the_same_photograph": 34,
+      "people_after_merging": 709,
+      "posters_joined_by_the_same_photograph": 33,
       "rule": "Posters with the same name, the same photo file, or the same photograph (one picture resized, recompressed, or cropped; eval/same_photo.py, which reads pixels, not faces) are one person. Their pairs are neither different-person nor same-person pairs."
     },
     "public": {
@@ -2112,15 +2111,15 @@
         "what": "Every pair of compared poster photos of different people.",
         "false_match": {
           "count": 5,
-          "trials": 1130395,
-          "rate": 4.423232586839114e-06,
+          "trials": 1129380,
+          "rate": 4.427207848554074e-06,
           "wilson95": [
-            1.8893420063500592e-06,
-            1.035541472290421e-05
+            1.8910400031200616e-06,
+            1.0364721335571633e-05
           ],
           "identity_bootstrap95": [
             0.0,
-            1.5790923222487116e-05
+            1.7360213217966154e-05
           ]
         },
         "false_match_spread": {
@@ -2150,30 +2149,30 @@
             },
             "Male": {
               "count": 0,
-              "trials": 456319,
+              "trials": 455430,
               "rate": 0.0,
               "wilson95": [
                 0.0,
-                8.41829176995249e-06
+                8.43472414871362e-06
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 957,
+              "photos": 956,
               "posters": 523
             },
             "unknown": {
               "count": 2,
-              "trials": 4596,
-              "rate": 0.0004351610095735422,
+              "trials": 4780,
+              "rate": 0.00041841004184100416,
               "wilson95": [
-                0.00011934495722829312,
-                0.0015853787579026444
+                0.00011475062510066421,
+                0.0015244046203633421
               ],
               "identity_bootstrap95": [
                 0.0,
-                0.001383336787456025
+                0.0013411343444535745
               ],
               "photos": 109,
               "posters": 41
@@ -2242,32 +2241,32 @@
             },
             "unknown": {
               "count": 2,
-              "trials": 45103,
-              "rate": 4.4342948362636634e-05,
+              "trials": 45287,
+              "rate": 4.416278402190474e-05,
               "wilson95": [
-                1.2160520079297627e-05,
-                0.000161681375453397
+                1.2111111835661113e-05,
+                0.0001610245281330449
               ],
               "identity_bootstrap95": [
                 0.0,
-                0.0001845528748479356
+                0.00018485973328514338
               ],
               "photos": 306,
               "posters": 140
             },
             "white": {
               "count": 0,
-              "trials": 192322,
+              "trials": 191756,
               "rate": 0.0,
               "wilson95": [
                 0.0,
-                1.9973700837890932e-05
+                2.0032655385351143e-05
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 622,
+              "photos": 621,
               "posters": 314
             }
           },
@@ -2408,17 +2407,17 @@
             },
             "White": {
               "count": 0,
-              "trials": 187388,
+              "trials": 186830,
               "rate": 0.0,
               "wilson95": [
-                0.0,
-                2.049960548329573e-05
+                1.6940658945086007e-21,
+                2.056082982986145e-05
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 614,
+              "photos": 613,
               "posters": 310
             },
             "White (Central Asian)": {
@@ -2519,15 +2518,15 @@
             },
             "unknown": {
               "count": 2,
-              "trials": 45103,
-              "rate": 4.4342948362636634e-05,
+              "trials": 45287,
+              "rate": 4.416278402190474e-05,
               "wilson95": [
-                1.2160520079297627e-05,
-                0.000161681375453397
+                1.2111111835661113e-05,
+                0.0001610245281330449
               ],
               "identity_bootstrap95": [
                 0.0,
-                0.0001845528748479356
+                0.00018485973328514338
               ],
               "photos": 306,
               "posters": 140
@@ -2540,11 +2539,11 @@
         "what": "Every compared poster photo against every compared LFW face (enlarged 2x), the public.",
         "false_match": {
           "count": 0,
-          "trials": 19244390,
+          "trials": 19231620,
           "rate": 0.0,
           "wilson95": [
             0.0,
-            1.9961443588928977e-07
+            1.9974698196898232e-07
           ],
           "identity_bootstrap95": [
             0.0,
@@ -2578,17 +2577,17 @@
             },
             "Male": {
               "count": 0,
-              "trials": 12220890,
+              "trials": 12208120,
               "rate": 0.0,
               "wilson95": [
-                0.0,
-                3.143353399947026e-07
+                2.6469779601696886e-23,
+                3.146641425481384e-07
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 957,
+              "photos": 956,
               "posters": 523
             },
             "unknown": {
@@ -2685,17 +2684,17 @@
             },
             "white": {
               "count": 0,
-              "trials": 7942940,
+              "trials": 7930170,
               "rate": 0.0,
               "wilson95": [
-                5.293955920339377e-23,
-                4.836316229057707e-07
+                0.0,
+                4.844104174124205e-07
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 622,
+              "photos": 621,
               "posters": 314
             }
           },
@@ -2852,17 +2851,17 @@
             },
             "White": {
               "count": 0,
-              "trials": 7840780,
+              "trials": 7828010,
               "rate": 0.0,
               "wilson95": [
-                5.293955920339377e-23,
-                4.899330090420399e-07
+                0.0,
+                4.907322468374986e-07
               ],
               "identity_bootstrap95": [
                 0.0,
                 0.0
               ],
-              "photos": 614,
+              "photos": 613,
               "posters": 310
             },
             "White (Central Asian)": {
@@ -3007,34 +3006,34 @@
     },
     "genuine": {
       "what": "Pairs of different photos on one poster, which names one person. These include age-progressions and photos taken years apart, so a miss here is often an old or drawn face.",
-      "posters_with_two_or_more_compared_photos": 396,
+      "posters_with_two_or_more_compared_photos": 395,
       "posters_left_out_naming_more_than_one_person": 2,
       "pairs_left_out_as_the_same_picture": 0,
       "near_duplicate_score": 0.99,
       "false_non_match": {
-        "count": 753,
-        "trials": 1208,
-        "rate": 0.6233443708609272,
+        "count": 751,
+        "trials": 1207,
+        "rate": 0.6222038111019056,
         "wilson95": [
-          0.5956695029599006,
-          0.6502372514516868
+          0.5945047527250044,
+          0.6491274733199454
         ],
         "identity_bootstrap95": [
-          0.5682415061750581,
-          0.6766689276806523
+          0.5668820942081142,
+          0.675170669188432
         ]
       },
       "false_non_match_one_pair_per_poster": {
         "count": 217,
-        "trials": 396,
-        "rate": 0.547979797979798,
+        "trials": 395,
+        "rate": 0.549367088607595,
         "wilson95": [
-          0.49873400781135846,
-          0.596303660648732
+          0.5000588436844797,
+          0.5977243710177138
         ],
         "identity_bootstrap95": [
-          0.4920458553791887,
-          0.5995149253731343
+          0.4985903427813735,
+          0.6048826798394566
         ]
       },
       "false_non_match_with_an_age_progressed_photo": {
@@ -3046,28 +3045,28 @@
           0.8782671199046997
         ],
         "identity_bootstrap95": [
-          0.7567567567567568,
-          0.9064214379929473
+          0.757569418029669,
+          0.9085965045592705
         ]
       },
       "false_non_match_without_one": {
-        "count": 571,
-        "trials": 990,
-        "rate": 0.5767676767676768,
+        "count": 569,
+        "trials": 989,
+        "rate": 0.5753286147623863,
         "wilson95": [
-          0.5457524732227245,
-          0.6071894257602032
+          0.5442894917811442,
+          0.6057848213695008
         ],
         "identity_bootstrap95": [
-          0.5105469350130589,
-          0.6398553980038837
+          0.5088811135462036,
+          0.6352773909866137
         ]
       },
       "age_progressed_rule": "A photo whose caption says age-progressed or enhanced."
     },
     "chance": {
-      "fmr": 4.423232586839114e-06,
-      "fmr_upper95": 1.5790923222487116e-05,
+      "fmr": 4.427207848554074e-06,
+      "fmr_upper95": 1.7360213217966154e-05,
       "source": "The higher of the poster x poster and poster x LFW rates, and the higher upper bound.",
       "posters": 773,
       "what": "Expected false candidates in one scan against every poster with a compared face, one vector per poster: FMR x posters x compared faces.",
@@ -3076,68 +3075,68 @@
           "posters": 773,
           "faces_compared": 10,
           "comparisons": 7730,
-          "expected_false_candidates": 0.03419158789626635,
-          "expected_upper95": 0.12206383650982541,
-          "chance_of_at_least_one": 0.033613734102406735,
-          "chance_of_at_least_one_upper95": 0.11490898749255114
+          "expected_false_candidates": 0.034222316669322995,
+          "expected_upper95": 0.13419444817487838,
+          "chance_of_at_least_one": 0.03364342964180978,
+          "chance_of_at_least_one_upper95": 0.12558099986037263
         },
         {
           "posters": 773,
           "faces_compared": 100,
           "comparisons": 77300,
-          "expected_false_candidates": 0.3419158789626635,
-          "expected_upper95": 1.2206383650982542,
-          "chance_of_at_least_one": 0.28959257475202044,
-          "chance_of_at_least_one_upper95": 0.7049610810508843
+          "expected_false_candidates": 0.34222316669322994,
+          "expected_upper95": 1.3419444817487838,
+          "chance_of_at_least_one": 0.28981084166629173,
+          "chance_of_at_least_one_upper95": 0.738666034972256
         },
         {
           "posters": 773,
           "faces_compared": 1000,
           "comparisons": 773000,
-          "expected_false_candidates": 3.419158789626635,
-          "expected_upper95": 12.206383650982541,
-          "chance_of_at_least_one": 0.9672602830189562,
-          "chance_of_at_least_one_upper95": 0.9999950020364926
+          "expected_false_candidates": 3.422231666932299,
+          "expected_upper95": 13.419444817487838,
+          "chance_of_at_least_one": 0.9673607341806885,
+          "chance_of_at_least_one_upper95": 0.9999985142060781
         }
       ]
     },
-    "intervals": "wilson95 treats pairs as independent. identity_bootstrap95 resamples the 708 poster people and the 5576 LFW people 1000 times (seed 20261019), so a person's pairs move together.",
+    "intervals": "wilson95 treats pairs as independent. identity_bootstrap95 resamples the 709 poster people and the 5576 LFW people 1000 times (seed 20261019), so a person's pairs move together.",
     "quality": {
-      "photos": 1764,
-      "not_decoded": 53,
+      "photos": 1711,
+      "not_decoded": 0,
       "face_seen": {
-        "count": 1647,
-        "trials": 1764,
-        "rate": 0.9336734693877551,
+        "count": 1648,
+        "trials": 1711,
+        "rate": 0.9631794272355347,
         "wilson95": [
-          0.9210926418562458,
-          0.9443695817871823
+          0.9531684318386422,
+          0.9711152632208491
         ]
       },
       "center_face_compared": {
-        "count": 1471,
-        "trials": 1764,
-        "rate": 0.8339002267573696,
+        "count": 1469,
+        "trials": 1711,
+        "rate": 0.858562244301578,
         "wilson95": [
-          0.8158107652724967,
-          0.850538580774535
+          0.8412462825787704,
+          0.8742717576975677
         ]
       },
       "center_face": {
-        "compared": 1471,
-        "no_face": 64,
+        "compared": 1469,
+        "no_face": 63,
         "why_blur": 81,
-        "why_confidence": 28,
+        "why_confidence": 30,
         "why_exposure": 6,
-        "why_pose": 58,
+        "why_pose": 59,
         "why_small": 3
       },
       "every_face": {
-        "compared": 1532,
+        "compared": 1530,
         "why_blur": 83,
         "why_confidence": 47,
         "why_exposure": 6,
-        "why_pose": 60,
+        "why_pose": 61,
         "why_small": 17
       }
     },
@@ -3146,7 +3145,7 @@
       "The public here is LFW: celebrity press photos, enlarged 2x. A scan reads the user's own photos and video, which this does not measure.",
       "A poster's photos include age-progressions, drawings, and photos taken years apart. The miss rate between them is not the miss rate for a current photo.",
       "The same person can be on two posters. Posters with the same name, the same photo file, or the same photograph are merged; a person under two names with different photographs is still counted as two, which only raises the false match rate.",
-      "The FBI list changes every day. This is the list on the day it was read."
+      "The FBI list changes every day. This is the list in the saved snapshot, on the day it was read."
     ],
     "gate": {
       "allowed": true,
@@ -3157,13 +3156,13 @@
       "min_group_comparisons": 384146,
       "failures": [],
       "not_enough_data": [
-        "poster_x_poster: 1130395 comparisons",
+        "poster_x_poster: 1129380 comparisons",
         "poster_x_poster race=asian: 8301 comparisons",
         "poster_x_poster race=black: 12438 comparisons",
         "poster_x_poster race=hispanic: 31697 comparisons",
         "poster_x_poster race=native: 629 comparisons",
-        "poster_x_poster race=unknown: 45103 comparisons",
-        "poster_x_poster race=white: 192322 comparisons",
+        "poster_x_poster race=unknown: 45287 comparisons",
+        "poster_x_poster race=white: 191756 comparisons",
         "poster_x_poster race_raw=American Indian / Alaska Native: 0 comparisons",
         "poster_x_poster race_raw=Asian: 6593 comparisons",
         "poster_x_poster race_raw=Asian (Pacific Islander): 4 comparisons",
@@ -3174,7 +3173,7 @@
         "poster_x_poster race_raw=Black (Hispanic): 0 comparisons",
         "poster_x_poster race_raw=Hispanic: 1 comparisons",
         "poster_x_poster race_raw=Native American: 525 comparisons",
-        "poster_x_poster race_raw=White: 187388 comparisons",
+        "poster_x_poster race_raw=White: 186830 comparisons",
         "poster_x_poster race_raw=White (Central Asian): 0 comparisons",
         "poster_x_poster race_raw=White (Hispanic Descent): 0 comparisons",
         "poster_x_poster race_raw=White (Hispanic): 30448 comparisons",
@@ -3183,9 +3182,9 @@
         "poster_x_poster race_raw=White (Persian): 0 comparisons",
         "poster_x_poster race_raw=White/Asian: 0 comparisons",
         "poster_x_poster race_raw=White/Hispanic or Latino: 0 comparisons",
-        "poster_x_poster race_raw=unknown: 45103 comparisons",
+        "poster_x_poster race_raw=unknown: 45287 comparisons",
         "poster_x_poster sex=Female: 96630 comparisons",
-        "poster_x_poster sex=unknown: 4596 comparisons",
+        "poster_x_poster sex=unknown: 4780 comparisons",
         "poster_x_lfw race_raw=American Indian / Alaska Native: 12770 comparisons",
         "poster_x_lfw race_raw=Asian (Pacific Islander): 51080 comparisons",
         "poster_x_lfw race_raw=Asian (Vietnamese Descent): 25540 comparisons",
@@ -3367,14 +3366,15 @@
     }
   },
   "hardware": {
-    "measured_on": "CPU. The library's vectors and every scan ran with OpenCV DNN (its own engine).",
+    "measured_on": "The library's vectors: OpenCV DNN on the CPU. Every scan: OpenCV DNN on the CPU.",
+    "vectors_made_on": null,
     "vectors_provider": [
       "OpenCvCpu"
     ],
     "scan_provider": [
       "OpenCvCpu"
     ],
-    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
     "machine": "x86_64",
     "processor": "x86_64",
     "cpus": 4,
@@ -3387,29 +3387,30 @@
       "os": "linux",
       "runs": [
         {
-          "embed_ms": 8.264596000000001,
+          "detector_reads_frame_shape": true,
+          "embed_ms": 7.551997,
           "execution": "cpu",
           "min_cosine_vs_cpu": null,
           "provider": "OpenCvCpu",
           "sizes": [
             {
-              "detect_ms": 19.247866,
+              "detect_ms": 18.093505,
               "detection_long_side": 960,
-              "frames_per_second": 51.9538113991442,
+              "frames_per_second": 55.26845130338207,
               "height": 1080,
               "width": 1920
             },
             {
-              "detect_ms": 59.595491,
+              "detect_ms": 52.192002,
               "detection_long_side": 1920,
-              "frames_per_second": 16.77979295447033,
+              "frames_per_second": 19.16002379061834,
               "height": 2160,
               "width": 3840
             },
             {
-              "detect_ms": 64.300334,
+              "detect_ms": 59.33186,
               "detection_long_side": 2016,
-              "frames_per_second": 15.552018750011468,
+              "frames_per_second": 16.85435110242625,
               "height": 3024,
               "width": 4032
             }
@@ -3418,7 +3419,7 @@
       ],
       "schema": "openworld.bench.v1"
     },
-    "bench_note": "openworld bench: per-provider timings, and the lowest cosine between an accelerated provider and the CPU. A provider whose scores drift is not described by this curve."
+    "bench_note": "openworld bench, on this machine: per-provider timings, and the lowest cosine between an accelerated provider and the CPU. A provider whose scores drift is not described by this curve."
   },
   "sources": {
     "lfw": "Labeled Faces in the Wild, all 13,233 images, pairs.txt view 2. Downloaded, not committed.",

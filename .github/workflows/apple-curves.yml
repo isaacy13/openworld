@@ -89,8 +89,9 @@ jobs:
 
   curve:
     needs: vectors
-    # Each path is counted when its own vectors were made, whatever the other Mac did.
-    if: ${{ !cancelled() }}
+    # Each path is counted when its own vectors were made, whatever the other Mac did; nothing
+    # when no vectors were made (a push without [apple-curves]).
+    if: ${{ !cancelled() && needs.vectors.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:

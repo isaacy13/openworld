@@ -16,9 +16,21 @@ threshold = 0.60
 compare_face_px = 48
 estimate_factor = 1.0
 # A curve describes only the path it was measured on (decisions §22): curve.json is Linux's,
-# OpenCV DNN on the CPU. A build whose paths have no curve here reads Not measured yet.
+# OpenCV DNN on the CPU (workflow measure, run 47744347527). A build whose paths have no curve
+# here reads Not measured yet.
 curve = "curve.json"
 curve_provider = "OpenCvCpu"
+
+# Apple's two paths, Core ML on the fast unit and on the CPU: vectors made on the owner's Mac
+# mini (an M2 Pro), counted on Linux (workflow apple-curves, run 47744347554). Each records the
+# fast path's load-time check.
+[[path_curve]]
+provider = "CoreMlGpu"
+curve = "curve-coreml-gpu.json"
+
+[[path_curve]]
+provider = "CoreMlCpu"
+curve = "curve-coreml-cpu.json"
 
 [models]
 detector = "YuNet"

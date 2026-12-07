@@ -20,7 +20,7 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 - [x] **The saved photo copy turned back on** ([decisions §20](decisions.md)). It runs on a schedule only from the default branch.
 - [ ] **The `apple` CI job green.** It failed building ONNX Runtime for macOS. Apple builds now run Core ML instead ([decisions §22](decisions.md)), so there is no ONNX Runtime to build; its first run on Core ML has to pass.
 - [ ] **The work merged to the default branch.** Scheduled jobs, the photo copy's included, run only there.
-- [ ] **A curve for each other platform's paths, or Not measured yet there.** Windows and Android still run ONNX Runtime, and Apple runs Core ML without a curve yet; each moves to its own engine with its own curves ([decisions §22](decisions.md)).
+- [ ] **A curve for each other platform's paths, or Not measured yet there.** Apple's Macs have both curves on Core ML (2026-12-07; iPhones and iPads not measured yet). Windows and Android still run ONNX Runtime; each moves to its own engine with its own curves ([decisions §22](decisions.md)).
 - [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).
 - [ ] **Phone thermals** measured on named phones (below).
 - [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)).

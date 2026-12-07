@@ -1112,6 +1112,16 @@ mod session_tests {
         }
     }
 
+    /// The shipped Fast bundle keeps the GPU path on this Mac: its outputs match the check
+    /// recorded with that path's curve (workflow coreml, after the packages are in the bundle).
+    #[cfg(feature = "coreml")]
+    #[test]
+    #[ignore = "needs the Fast bundle's weights and Core ML packages"]
+    fn the_fast_paths_check_holds_on_this_mac() {
+        let bundle = load_bundle(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles/fast")).unwrap();
+        assert_eq!(load_path(&bundle, true).unwrap().provider(), crate::coreml::GPU_PROVIDER);
+    }
+
     fn put_varint(out: &mut Vec<u8>, mut value: u64) {
         while value >= 0x80 {
             out.push(value as u8 | 0x80);

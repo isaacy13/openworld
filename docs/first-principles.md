@@ -85,7 +85,7 @@ Measured on all 174.6 million different-person LFW pairs, **exploratory**. None 
 
 ## 5. Real posters are on
 
-A full run on 2026-12-05 (workflow `measure`, run 47499695508) read the whole FBI list and measured all 862 kept posters (773 with a compared face) at the 0.60 cutoff, with posters that carry one photograph joined as one person ([decisions §19](decisions.md)). The poster-photo gate of [decisions §10](decisions.md) passed with no failures, so real posters are on again ([decisions §20](decisions.md)). The Male group passed narrowly: 0 false matches in 456,319 pairs, upper bound 8.4e-06 against the limit of 1e-05. The same run on OpenCV DNN, the Linux engine (run 47570913392, [decisions §22](decisions.md)), gave the same cutoff (0.5584) and the same gate counts, and is now the shipped curve.
+A full run on 2026-12-05 (workflow `measure`, run 47499695508) read the whole FBI list and measured all 862 kept posters (773 with a compared face) at the 0.60 cutoff, with posters that carry one photograph joined as one person ([decisions §19](decisions.md)). The poster-photo gate of [decisions §10](decisions.md) passed with no failures, so real posters are on again ([decisions §20](decisions.md)). The Male group passed narrowly: 0 false matches in 456,319 pairs, upper bound 8.4e-06 against the limit of 1e-05. The same run on OpenCV DNN, the Linux engine (run 47570913392, [decisions §22](decisions.md)), gave the same cutoff (0.5584) and the same gate counts, and was the shipped curve until the run on the saved poster snapshot (run 47744347527, [decisions §22](decisions.md)), which reads the same.
 
 ## 6. Not verified here
 
