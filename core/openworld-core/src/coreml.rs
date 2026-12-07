@@ -26,6 +26,7 @@ struct Model {
 extern "C" {
     fn ow_cml_last_error() -> *const c_char;
     fn ow_cml_load(package: *const c_char, gpu: c_int) -> *mut Model;
+    fn ow_cml_copy(model: *const Model) -> *mut Model;
     fn ow_cml_free(model: *mut Model);
     fn ow_cml_kind(model: *const Model) -> c_int;
     fn ow_cml_size_count(model: *const Model) -> usize;
@@ -105,6 +106,22 @@ impl Session {
             Sizes::Listed(sizes) => padded_to(sizes, w, h),
             _ => Some((w, h)),
         }
+    }
+
+    /// The listed size a `w` x `h` picture is padded to, as `padded`; `None` for a model
+    /// that takes a fixed size or any size.
+    pub fn listed_size(&self, w: u32, h: u32) -> Option<(u32, u32)> {
+        match &self.sizes {
+            Sizes::Listed(sizes) => padded_to(sizes, w, h),
+            _ => None,
+        }
+    }
+
+    /// Another instance of this model, compiled once. On the GPU, Core ML readies a model for
+    /// the size it last read: one instance kept to one size does not pay for switching.
+    pub fn copy(&self) -> Result<Session, String> {
+        let model = NonNull::new(unsafe { ow_cml_copy(self.model.as_ptr()) }).ok_or_else(last_error)?;
+        Ok(Session { model, names: self.names.clone(), sizes: self.sizes.clone() })
     }
 
     /// Each output by name, in name order.

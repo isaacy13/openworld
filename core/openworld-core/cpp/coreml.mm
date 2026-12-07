@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,9 +26,18 @@ void fail(NSString *what, NSError *error) {
 
 }  // namespace
 
+// The compiled model, removed when the last instance made from it is freed.
+struct Compiled {
+  NSURL *url = nil;
+  ~Compiled() {
+    if (url) [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
+  }
+};
+
 struct OwCml {
   MLModel *model = nil;
-  NSURL *compiled = nil;
+  MLModelConfiguration *config = nil;
+  std::shared_ptr<Compiled> compiled;
   std::vector<std::string> names;
   std::vector<std::vector<float>> outputs;
   // 0: one fixed size; 1: any size in a range; 2: a list of sizes. Sizes are (height, width).
@@ -43,28 +53,28 @@ extern "C" OwCml *ow_cml_load(const char *package, int gpu) {
     NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:package]];
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-    NSURL *compiled = [MLModel compileModelAtURL:url error:&error];
+    auto compiled = std::make_shared<Compiled>();
+    compiled->url = [MLModel compileModelAtURL:url error:&error];
 #pragma clang diagnostic pop
-    if (!compiled) {
+    if (!compiled->url) {
       fail(@"The model did not compile.", error);
       return nullptr;
     }
     MLModelConfiguration *config = [[MLModelConfiguration alloc] init];
     config.computeUnits = gpu ? MLComputeUnitsCPUAndGPU : MLComputeUnitsCPUOnly;
-    MLModel *model = [MLModel modelWithContentsOfURL:compiled configuration:config error:&error];
+    MLModel *model = [MLModel modelWithContentsOfURL:compiled->url configuration:config error:&error];
     if (!model) {
-      [[NSFileManager defaultManager] removeItemAtURL:compiled error:nil];
       fail(@"The model did not load.", error);
       return nullptr;
     }
     MLMultiArrayConstraint *input = model.modelDescription.inputDescriptionsByName[@"input"].multiArrayConstraint;
     if (!input || input.shape.count != 4) {
-      [[NSFileManager defaultManager] removeItemAtURL:compiled error:nil];
       fail(@"The model has no picture input named input.", nil);
       return nullptr;
     }
     auto *m = new OwCml();
     m->model = model;
+    m->config = config;
     m->compiled = compiled;
     MLMultiArrayShapeConstraint *shapes = input.shapeConstraint;
     if (shapes.type == MLMultiArrayShapeConstraintTypeEnumerated) {
@@ -85,10 +95,25 @@ extern "C" OwCml *ow_cml_load(const char *package, int gpu) {
   }
 }
 
+// Another instance of the model, from the same compiled model and settings.
+extern "C" OwCml *ow_cml_copy(const OwCml *m) {
+  @autoreleasepool {
+    NSError *error = nil;
+    MLModel *model = [MLModel modelWithContentsOfURL:m->compiled->url configuration:m->config error:&error];
+    if (!model) {
+      fail(@"The model did not load.", error);
+      return nullptr;
+    }
+    auto *copy = new OwCml(*m);
+    copy->model = model;
+    copy->outputs.clear();
+    return copy;
+  }
+}
+
 extern "C" void ow_cml_free(OwCml *m) {
   if (!m) return;
   @autoreleasepool {
-    if (m->compiled) [[NSFileManager defaultManager] removeItemAtURL:m->compiled error:nil];
     delete m;
   }
 }

@@ -149,34 +149,48 @@ impl OwnShape {
 
     /// The session that reads a `w` x `h` picture. `None` when one cannot be built.
     fn session(&mut self, w: u32, h: u32) -> Option<&mut Session> {
-        if self.free.is_some() {
-            return self.free.as_mut();
+        match self.sized_key(w, h) {
+            None => self.free.as_mut(),
+            Some(size) => self.sized_session(size),
         }
-        self.sized_session(w, h)
     }
 
-    /// Core ML keeps its free detector on every unit, so it never builds one a shape.
+    /// The size a session of its own reads a `w` x `h` picture at, when it needs one: every
+    /// size when there is no free session.
+    #[cfg(not(feature = "coreml"))]
+    fn sized_key(&self, w: u32, h: u32) -> Option<(u32, u32)> {
+        self.free.is_none().then_some((w, h))
+    }
+
+    /// Core ML's GPU detector: an instance per listed size. The CPU's reads any size in one.
     #[cfg(feature = "coreml")]
-    fn sized_session(&mut self, _w: u32, _h: u32) -> Option<&mut Session> {
-        None
+    fn sized_key(&self, w: u32, h: u32) -> Option<(u32, u32)> {
+        self.free.as_ref()?.listed_size(w, h)
     }
 
     #[cfg(not(feature = "coreml"))]
-    fn sized_session(&mut self, w: u32, h: u32) -> Option<&mut Session> {
-        if let Some(at) = self.sized.iter().position(|(size, _)| *size == (w, h)) {
+    fn build(&self, (w, h): (u32, u32)) -> Option<Session> {
+        let sized = crate::onnx_shape::with_input_size(&self.model, Some((w, h)))?;
+        let (session, built_on) = new_session(&sized, self.accelerate).ok()?;
+        // The report names one provider. A shape it will not build is read as squares.
+        (built_on == self.provider).then_some(session)
+    }
+
+    #[cfg(feature = "coreml")]
+    fn build(&self, _size: (u32, u32)) -> Option<Session> {
+        self.free.as_ref()?.copy().ok()
+    }
+
+    fn sized_session(&mut self, size: (u32, u32)) -> Option<&mut Session> {
+        if let Some(at) = self.sized.iter().position(|(kept, _)| *kept == size) {
             let last = self.sized.remove(at);
             self.sized.push(last);
         } else {
-            let sized = crate::onnx_shape::with_input_size(&self.model, Some((w, h)))?;
-            let (session, built_on) = new_session(&sized, self.accelerate).ok()?;
-            // The report names one provider. A shape it will not build is read as squares.
-            if built_on != self.provider {
-                return None;
-            }
+            let session = self.build(size)?;
             if self.sized.len() >= SIZED_SESSIONS {
                 self.sized.remove(0);
             }
-            self.sized.push(((w, h), session));
+            self.sized.push((size, session));
         }
         self.sized.last_mut().map(|(_, session)| session)
     }
