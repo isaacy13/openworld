@@ -107,7 +107,8 @@ fn sha256_file(path: &Path) -> std::io::Result<String> {
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Load the runtime once. A missing or too-old library is a refusal, not a panic.
+/// Load the runtime once. A missing or too-old library is a refusal, not a panic. Telemetry is
+/// off: Microsoft's builds turn it on by default, and OpenWorld sends none (docs/legal-review.md).
 pub fn ensure() -> Result<(), String> {
     static READY: OnceLock<Result<(), String>> = OnceLock::new();
     READY.get_or_init(load).clone()
@@ -117,7 +118,7 @@ pub fn ensure() -> Result<(), String> {
 fn load() -> Result<(), String> {
     let path = library_path()?;
     // ort panics when the library is too old for the API it asks for.
-    let committed = std::panic::catch_unwind(|| ort::init_from(&path).map(|builder| builder.commit()));
+    let committed = std::panic::catch_unwind(|| ort::init_from(&path).map(|builder| builder.with_telemetry(false).commit()));
     match committed {
         Ok(Ok(true)) => probe_api(),
         _ => Err("ONNX Runtime did not load. Refusing.".into()),
@@ -139,7 +140,7 @@ fn library_path() -> Result<PathBuf, String> {
 #[cfg(not(feature = "ort-dynamic"))]
 fn load() -> Result<(), String> {
     // Linked statically (iOS). The library is part of this binary.
-    if ort::init().commit() {
+    if ort::init().with_telemetry(false).commit() {
         probe_api()
     } else {
         Err("ONNX Runtime did not load. Refusing.".into())
