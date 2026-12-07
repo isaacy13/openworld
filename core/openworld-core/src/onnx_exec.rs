@@ -546,24 +546,31 @@ impl Perception for FaceModels {
     }
 
     fn time(&mut self, det_long: u32) -> Option<Timing> {
+        self.timed(det_long).ok()
+    }
+}
+
+impl FaceModels {
+    /// `time`, with the reason a network did not run.
+    pub(crate) fn timed(&mut self, det_long: u32) -> Result<Timing, String> {
         let frame = RgbImage::from_pixel(det_long, (det_long * 9 / 16).max(1), image::Rgb([96, 96, 96]));
         let face = Aligned::Face(RgbImage::from_pixel(CROP, CROP, image::Rgb([128, 128, 128])));
         // The first pass warms the runtime. The median of three follows.
-        self.detect_on(&frame).ok()?;
-        self.embed(&face).ok()?;
+        self.detect_on(&frame)?;
+        self.embed(&face)?;
         let mut detect = Vec::new();
         let mut embed = Vec::new();
         for _ in 0..3 {
             let start = Instant::now();
-            self.detect_on(&frame).ok()?;
+            self.detect_on(&frame)?;
             detect.push(start.elapsed().as_secs_f64() * 1000.0);
             let start = Instant::now();
-            self.embed(&face).ok()?;
+            self.embed(&face)?;
             embed.push(start.elapsed().as_secs_f64() * 1000.0);
         }
         detect.sort_by(f64::total_cmp);
         embed.sort_by(f64::total_cmp);
-        Some(Timing { detect_ms: detect[1], embed_ms: embed[1] })
+        Ok(Timing { detect_ms: detect[1], embed_ms: embed[1] })
     }
 }
 

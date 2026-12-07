@@ -75,7 +75,7 @@ pub fn bench(bundle: &Bundle) -> Result<Bench, String> {
         let mut embed_ms = 0.0;
         for (width, height) in SIZES {
             let det_long = detection_long_side(&models, width.max(height), bundle.compare_px());
-            let timing = models.time(det_long).ok_or("The networks did not run. Refusing.")?;
+            let timing = models.timed(det_long).map_err(|err| format!("The networks did not run. Refusing. {err}"))?;
             embed_ms = timing.embed_ms;
             sizes.push(SizeRun {
                 width,
