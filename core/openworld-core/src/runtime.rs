@@ -9,9 +9,11 @@
 //!
 //! Whichever file is found first, its bytes are hashed before it is loaded, and
 //! it is refused unless its SHA-256 is the one `onnxruntime.pins` names for the
-//! platform this core was built for. The system loader is not used on a
-//! computer, because the bytes it would pick cannot be checked. Two platforms
-//! differ:
+//! platform this core was built for. So are the libraries ONNX Runtime loads
+//! itself from its own folder (`onnxruntime_providers_shared`, and on Windows
+//! `DirectML.dll`): each must be beside it with the bytes `onnxruntime.pins`
+//! names. The system loader is not used on a computer, because the bytes it
+//! would pick cannot be checked. Two platforms differ:
 //!
 //! - Android loads the library by name from the app's own signed APK, where it
 //!   is stored uncompressed and mapped in place, so there is no file to hash.
@@ -92,6 +94,14 @@ pub fn choose_library(candidates: &[PathBuf], pin: Option<&str>) -> Result<PathB
     Ok(found.clone())
 }
 
+/// Refuse unless each library ONNX Runtime loads itself is beside `library` with its pinned
+/// bytes. A missing one is refused too: on Windows ONNX Runtime would then look for
+/// `DirectML.dll` through the system loader.
+pub fn check_companions(library: &Path, pins: &[(&str, &str)]) -> Result<(), String> {
+    let dir = library.parent().unwrap_or(Path::new(""));
+    pins.iter().try_for_each(|(name, pin)| check_library(&dir.join(name), Some(pin)))
+}
+
 fn sha256_file(path: &Path) -> std::io::Result<String> {
     use std::io::Read;
     let mut file = std::fs::File::open(path)?;
@@ -125,10 +135,13 @@ fn load() -> Result<(), String> {
     }
 }
 
-/// A file whose bytes were checked against the pin just before it is loaded.
+/// A file whose bytes, and those of the libraries beside it that it loads, were checked
+/// against their pins just before it is loaded.
 #[cfg(all(feature = "ort-dynamic", not(target_os = "android")))]
 fn library_path() -> Result<PathBuf, String> {
-    choose_library(&library_candidates(), ORT_LIBRARY_SHA256)
+    let path = choose_library(&library_candidates(), ORT_LIBRARY_SHA256)?;
+    check_companions(&path, ORT_COMPANION_SHA256)?;
+    Ok(path)
 }
 
 /// The library inside this app's signed APK, by its bare name. See the module notes.
@@ -254,6 +267,14 @@ mod tests {
             .collect();
         assert_eq!(lines.len(), 1, "{platform}");
         assert_eq!(lines[0][2], pin);
+        // Every companion library line is built in; the license texts are not.
+        let companions: Vec<(&str, &str)> = text
+            .lines()
+            .map(|l| l.split('#').next().unwrap().split_whitespace().collect::<Vec<_>>())
+            .filter(|f| f.len() == 5 && f[0] == platform && f[1] == "companion" && !f[3].ends_with(".txt"))
+            .map(|f| (f[3], f[2]))
+            .collect();
+        assert_eq!(ORT_COMPANION_SHA256, companions.as_slice());
     }
 
     #[test]
@@ -293,10 +314,31 @@ mod tests {
     }
 
     #[test]
+    fn each_companion_beside_the_library_must_be_its_pinned_build() {
+        let dir = tempfile::tempdir().unwrap();
+        let lib = dir.path().join(LIB_NAME);
+        std::fs::write(&lib, b"pinned").unwrap();
+        std::fs::write(dir.path().join("DirectML.dll"), b"directml").unwrap();
+        let pin = sha(b"directml");
+        let pins = [("DirectML.dll", pin.as_str())];
+        assert!(check_companions(&lib, &pins).is_ok());
+        assert!(check_companions(&lib, &[]).is_ok());
+
+        // A planted companion beside a genuine library is refused.
+        std::fs::write(dir.path().join("DirectML.dll"), b"planted").unwrap();
+        let refused = check_companions(&lib, &pins).unwrap_err();
+        assert!(refused.contains("DirectML.dll") && refused.contains("not the pinned build"), "{refused}");
+        // A missing one is refused, not left to the system loader.
+        std::fs::remove_file(dir.path().join("DirectML.dll")).unwrap();
+        assert!(check_companions(&lib, &pins).unwrap_err().contains("could not be read"));
+    }
+
+    #[test]
     fn the_development_copy_is_the_pinned_build() {
         let (Some(dev), Some(pin)) = (option_env!("OPENWORLD_ORT_DEV"), ORT_LIBRARY_SHA256) else {
             return;
         };
         check_library(Path::new(dev), Some(pin)).unwrap();
+        check_companions(Path::new(dev), ORT_COMPANION_SHA256).unwrap();
     }
 }

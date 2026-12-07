@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Pins the official bundle manifests into the library, builds in the one
-//! ONNX Runtime library digest this target may load (from `onnxruntime.pins`),
+//! ONNX Runtime library digest this target may load and those of the libraries
+//! it loads itself (from `onnxruntime.pins`),
 //! names the copy `scripts/fetch_ort.py` placed for development, with the
 //! `opencv` feature links the OpenCV `scripts/build_opencv.py` built, and with the
 //! `coreml` feature compiles the Core ML shim.
@@ -151,12 +152,21 @@ fn pin_runtime(pins: &Path, root: &Path) {
     let text = fs::read_to_string(pins).unwrap_or_else(|err| panic!("{}: {err}", pins.display()));
     let library = platform
         .map(|platform| library_pin(&text, platform).unwrap_or_else(|| panic!("onnxruntime.pins has no library line for {platform}")));
+    // The libraries ONNX Runtime loads itself from its own folder; not the license texts.
+    let companions: Vec<String> = platform
+        .map(|platform| kind_pins(&text, platform, "companion"))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, leaf)| leaf.ends_with(".dll") || leaf.ends_with(".so"))
+        .map(|(sha, leaf)| format!("(\"{leaf}\", \"{sha}\")"))
+        .collect();
     let quote = |v: Option<&str>| v.map(|v| format!("Some(\"{v}\")")).unwrap_or_else(|| "None".into());
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("ort_pin.rs");
     let body = format!(
-        "/// The `onnxruntime.pins` platform this build loads ONNX Runtime for, if any.\npub const ORT_PLATFORM: Option<&str> = {};\n/// The only SHA-256 of the ONNX Runtime library this build loads.\npub const ORT_LIBRARY_SHA256: Option<&str> = {};\n",
+        "/// The `onnxruntime.pins` platform this build loads ONNX Runtime for, if any.\npub const ORT_PLATFORM: Option<&str> = {};\n/// The only SHA-256 of the ONNX Runtime library this build loads.\npub const ORT_LIBRARY_SHA256: Option<&str> = {};\n/// (file name, SHA-256) of each library ONNX Runtime loads itself from beside the library.\npub const ORT_COMPANION_SHA256: &[(&str, &str)] = &[{}];\n",
         quote(platform),
         quote(library.as_ref().map(|(sha, _)| sha.as_str())),
+        companions.join(", "),
     );
     fs::write(out, body).unwrap();
     if let (Some(platform), Some((_, leaf))) = (platform, library) {
@@ -170,18 +180,24 @@ fn pin_runtime(pins: &Path, root: &Path) {
 
 /// (sha256, installed file name) of the `library` line for `platform`.
 fn library_pin(text: &str, platform: &str) -> Option<(String, String)> {
-    let mut found = None;
+    let found = kind_pins(text, platform, "library");
+    assert!(found.len() <= 1, "onnxruntime.pins has two library lines for {platform}");
+    found.into_iter().next()
+}
+
+/// (sha256, installed file name) of each `kind` line for `platform`.
+fn kind_pins(text: &str, platform: &str, kind: &str) -> Vec<(String, String)> {
+    let mut found = Vec::new();
     for line in text.lines() {
         let line = line.split('#').next().unwrap_or("").trim();
         let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() == 5 && fields[0] == platform && fields[1] == "library" {
+        if fields.len() == 5 && fields[0] == platform && fields[1] == kind {
             let sha = fields[2];
             assert!(
                 sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
                 "onnxruntime.pins: {sha} is not a lowercase SHA-256"
             );
-            assert!(found.is_none(), "onnxruntime.pins has two library lines for {platform}");
-            found = Some((sha.to_string(), fields[3].to_string()));
+            found.push((sha.to_string(), fields[3].to_string()));
         }
     }
     found

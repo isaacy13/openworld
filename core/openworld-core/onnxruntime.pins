@@ -1,8 +1,9 @@
 # ONNX Runtime pins. The one place they live.
 #
 # Read by scripts/fetch_ort.py (which downloads and extracts) and by
-# core/openworld-core/build.rs (which builds the `library` digest for the
-# target into the core, so the core refuses any other library bytes at load).
+# core/openworld-core/build.rs (which builds the `library` digest, and the
+# `companion` .dll/.so digests, for the target into the core, so the core
+# refuses any other bytes for them at load).
 #
 # Columns, separated by spaces:
 #   platform  kind  sha256  name  member
@@ -13,8 +14,8 @@
 #              wheel, computed from the wheel downloaded from PyPI and checked
 #              against the wheel pin. name is the file name it is installed as;
 #              member is its path inside the wheel.
-#   companion  Another file extracted beside the library, checked by
-#              fetch_ort.py only: a library ONNX Runtime loads itself, or
+#   companion  Another file extracted beside the library: a library ONNX
+#              Runtime loads itself (checked by the core at load too), or
 #              ONNX Runtime's license and notices, which ship with it.
 #
 # To move to a new ONNX Runtime: take each wheel's sha256 from PyPI, download
