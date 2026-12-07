@@ -65,7 +65,7 @@ jobs:
         with:
           workspaces: desktop
       - name: pinned ONNX Runtime
-        run: python scripts/fetch_ort.py windows-x86_64
+        run: python scripts/fetch_ort.py windows-x86_64-directml
       - name: build the desktop app
         shell: msys2 {0}
         env:

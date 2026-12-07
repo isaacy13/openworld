@@ -13,10 +13,10 @@ pacman -S --needed git python \
   mingw-w64-ucrt-x86_64-gtk4 mingw-w64-ucrt-x86_64-libadwaita \
   mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-ntldd
 cargo build --release --manifest-path desktop/Cargo.toml
-python scripts/fetch_ort.py windows-x86_64
+python scripts/fetch_ort.py windows-x86_64-directml
 ```
 
-`fetch_ort.py` keeps the wheel only when its SHA-256 matches its pin in `core/openworld-core/onnxruntime.pins`, checks each file it takes out against its own pin, and writes `third_party/onnxruntime/windows-x86_64/onnxruntime.dll`. The core refuses any `onnxruntime.dll` whose SHA-256 is not that pin, so do not re-sign or replace it. Use `windows-x86_64-directml` for the DirectML build (the core must then be built with its `directml` feature, which makes it expect the DirectML pin instead).
+`fetch_ort.py` keeps the wheel only when its SHA-256 matches its pin in `core/openworld-core/onnxruntime.pins`, checks each file it takes out against its own pin, and writes `third_party/onnxruntime/windows-x86_64-directml/`: `onnxruntime.dll`, `DirectML.dll`, and their licenses. A Windows build of the CLI, the desktop app, or the evaluation always uses this DirectML build (picked by target, decisions §22). The core refuses any `onnxruntime.dll` whose SHA-256 is not that pin, so do not re-sign or replace it.
 
 The MSYS2 `rust` package builds for `x86_64-pc-windows-gnu`, which links against the UCRT64 GTK. A rustup toolchain works too with `rustup default stable-x86_64-pc-windows-gnu` and the UCRT64 `bin` folder first on `PATH`.
 
@@ -25,7 +25,7 @@ The MSYS2 `rust` package builds for `x86_64-pc-windows-gnu`, which links against
 `desktop/packaging/windows-bundle.sh dist` (run in the same shell) collects a folder that runs on a machine without MSYS2:
 
 - `openworld-desktop.exe` and every DLL it loads from `/ucrt64/bin` (found with `ntldd -R`)
-- `onnxruntime.dll` (and `onnxruntime_providers_shared.dll`) from `fetch_ort.py`
+- `onnxruntime.dll`, `onnxruntime_providers_shared.dll` and `DirectML.dll` from `fetch_ort.py`
 - `ffmpeg.exe`, `ffprobe.exe` and their DLLs
 - `bundles/` with each bundle's `manifest.toml` (and `curve.json` when there is one). Weights are fetched with `scripts/fetch_weights.py`, never committed.
 - `share/glib-2.0/schemas` (compiled), `share/icons/Adwaita` and `share/icons/hicolor`, and `lib/gdk-pixbuf-2.0` with its `loaders.cache`

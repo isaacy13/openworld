@@ -103,9 +103,9 @@ jobs:
           "Path=$env:Path;${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           & "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\ffmpeg.exe" -version
       - name: pinned ONNX Runtime
-        run: python scripts/fetch_ort.py windows-x86_64
+        run: python scripts/fetch_ort.py windows-x86_64-directml
       - name: library tests
-        run: cargo test --manifest-path core/Cargo.toml -p openworld-core --lib
+        run: cargo test --manifest-path core/Cargo.toml -p openworld-core --lib --features directml
       - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
       - name: self-test and demo
         shell: bash
@@ -184,7 +184,7 @@ jobs:
         with:
           workspaces: desktop
       - name: pinned ONNX Runtime
-        run: python scripts/fetch_ort.py windows-x86_64
+        run: python scripts/fetch_ort.py windows-x86_64-directml
       - name: the toolchain the build uses
         shell: msys2 {0}
         run: |

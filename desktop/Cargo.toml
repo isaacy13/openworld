@@ -27,15 +27,18 @@ serde_json = "1.0.157"
 shots = []
 
 # The engine (decisions §22): OpenCV DNN built in on Linux (scripts/build_opencv.py first),
-# Core ML on Apple (its packages from eval/coreml/convert.py), the pinned ONNX Runtime loaded at
-# run time everywhere else.
+# Core ML on Apple (its packages from eval/coreml/convert.py), the pinned DirectML build of ONNX
+# Runtime on Windows, the pinned ONNX Runtime everywhere else, each loaded at run time.
 [target.'cfg(target_os = "linux")'.dependencies]
 openworld-core = { path = "../core/openworld-core", default-features = false, features = ["opencv"] }
 
 [target.'cfg(target_vendor = "apple")'.dependencies]
 openworld-core = { path = "../core/openworld-core", default-features = false, features = ["coreml"] }
 
-[target.'cfg(not(any(target_os = "linux", target_vendor = "apple")))'.dependencies]
+[target.'cfg(target_os = "windows")'.dependencies]
+openworld-core = { path = "../core/openworld-core", default-features = false, features = ["ort-dynamic", "directml"] }
+
+[target.'cfg(not(any(target_os = "linux", target_vendor = "apple", target_os = "windows")))'.dependencies]
 openworld-core = { path = "../core/openworld-core", default-features = false, features = ["ort-dynamic"] }
 
 [dev-dependencies]

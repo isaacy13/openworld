@@ -38,6 +38,14 @@ MODELS = [
     ("SFace 2021dec face recognizer, OpenCV Zoo", "Apache-2.0", "https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface", "sface-LICENSE.txt"),
 ]
 ORT_FILES = ("onnxruntime-LICENSE.txt", "onnxruntime-ThirdPartyNotices.txt")
+# DirectML 1.15.4, which the Windows build of ONNX Runtime ships as DirectML.dll. Its wheel carries no
+# DirectML license, so these are from Microsoft.AI.DirectML 1.15.4 on NuGet (its SHA-512 is NuGet's
+# catalog's), whose x64 DirectML.dll is the same build: only the PE checksum and signature differ.
+DIRECTML = "https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4"
+DIRECTML_FILES = {
+    "directml-LICENSE.txt": "a05138e3a085ff60a44881eedfa58dccb03ecc1d7b1f6ae888418e8c2fec4b8d",
+    "directml-ThirdPartyNotices.txt": "2c95795c13ff48a58b6ed916f37901c23d964b5d9d601af422f17ad2172e7950",
+}
 OPENCV = ROOT / "third_party/opencv"
 OPENCV_TEXTS = TEXTS / "opencv"
 DESKTOP = [
@@ -61,24 +69,24 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def ort_pins() -> tuple[str, dict]:
-    """The pinned ONNX Runtime version and the SHA-256 of each license file it ships."""
-    version, shas = None, {}
+def ort_pins() -> tuple[dict, dict]:
+    """The pinned ONNX Runtime version of each platform and the SHA-256 of each license file it ships."""
+    versions, shas = {}, {}
     for line in PINS.read_text().splitlines():
         fields = line.split()
         if len(fields) != 5 or line.startswith("#"):
             continue
-        _, kind, sha, name, _ = fields
-        if kind == "wheel" and version is None:
-            version = name.split("-")[1]
+        platform, kind, sha, name, _ = fields
+        if kind == "wheel":
+            versions[platform] = name.split("-")[1]
         if name in ORT_FILES:
             shas.setdefault(name, set()).add(sha)
-    return version, shas
+    return versions, shas
 
 
-def ort_texts() -> tuple[str, list]:
+def ort_texts() -> tuple[dict, list]:
     """ONNX Runtime's license and notices, copied from a fetched pin when one is there."""
-    version, shas = ort_pins()
+    versions, shas = ort_pins()
     texts = []
     for name in ORT_FILES:
         kept = TEXTS / name
@@ -88,7 +96,18 @@ def ort_texts() -> tuple[str, list]:
         if not kept.is_file() or sha256(kept) not in shas[name]:
             raise SystemExit(f"{kept.relative_to(ROOT)} is not ONNX Runtime's pinned {name}. Run scripts/fetch_ort.py, then this.")
         texts.append(kept.read_text())
-    return version, texts
+    return versions, texts
+
+
+def directml_texts() -> list:
+    """DirectML's license and notices, checked against the SHA-256 of Microsoft's files."""
+    texts = []
+    for name, sha in DIRECTML_FILES.items():
+        kept = TEXTS / name
+        if not kept.is_file() or sha256(kept) != sha:
+            raise SystemExit(f"{kept.relative_to(ROOT)} is not the file of {DIRECTML}. Refusing.")
+        texts.append(kept.read_text(encoding="utf-8-sig").replace("\r\n", "\n"))
+    return texts
 
 
 def opencv_texts() -> list:
@@ -165,10 +184,17 @@ def render() -> str:
     for name, license, url, text in MODELS:
         out.extend([f"{name}", f"License: {license}", url, "", (TEXTS / text).read_text().rstrip(), ""])
 
-    version, texts = ort_texts()
-    section(f"ONNX Runtime {version} (Microsoft), which runs the models on Windows, Android, and Apple devices")
+    versions, texts = ort_texts()
+    android = tomllib.loads((ROOT / "android/gradle/libs.versions.toml").read_text())["versions"]["onnxruntime"]
+    section(f"ONNX Runtime (Microsoft), which runs the models on Windows ({versions['windows-x86_64-directml']}, "
+            f"the DirectML build) and Android ({android})")
     out.extend(["License: MIT", "https://github.com/microsoft/onnxruntime", ""])
     for text in texts:
+        out.extend([text.rstrip(), ""])
+
+    section("DirectML 1.15.4 (Microsoft), which ONNX Runtime uses on Windows to run the models on the graphics card")
+    out.extend(["License: Microsoft Software License Terms for DirectML, reproduced below, with its notices.", DIRECTML, ""])
+    for text in directml_texts():
         out.extend([text.rstrip(), ""])
 
     section("OpenCV 5.1.0, which runs the models on Linux")

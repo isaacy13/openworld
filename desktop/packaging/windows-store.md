@@ -58,7 +58,7 @@ part of the package.
 1. Builds the desktop app with MSYS2 UCRT64 GTK and rustup's pinned
    `1.97.0-x86_64-pc-windows-gnu`, the same toolchain as `ci.yml`'s `desktop-windows` job
    (plus `ntldd`, which the bundle script needs).
-2. Fetches the pinned ONNX Runtime (`scripts/fetch_ort.py windows-x86_64`).
+2. Fetches the pinned ONNX Runtime (`scripts/fetch_ort.py windows-x86_64-directml`, the DirectML build).
 3. Runs `desktop/packaging/windows-bundle.sh dist` to assemble the runnable folder.
 4. Writes placeholder logos if real ones are absent, then runs
    `windows-store/msix-layout.sh dist msix-root`.

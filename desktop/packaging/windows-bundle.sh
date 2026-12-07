@@ -8,7 +8,7 @@ set -x  # Packaging failures here are otherwise opaque; trace every command in C
 out=${1:?usage: windows-bundle.sh OUT_DIR}
 prefix=/ucrt64
 exe=desktop/target/release/openworld-desktop.exe
-ort=third_party/onnxruntime/windows-x86_64
+ort=third_party/onnxruntime/windows-x86_64-directml
 
 # Copy into $out every UCRT64-prefix DLL that $1 loads, directly or transitively.
 # ntldd prints resolved Windows paths (often backslashed), so normalise the slashes
@@ -22,7 +22,7 @@ copy_prefix_deps() {
 }
 
 test -f "$exe" || { echo "build first: cargo build --release --manifest-path desktop/Cargo.toml" >&2; exit 1; }
-test -f "$ort/onnxruntime.dll" || { echo "fetch first: python scripts/fetch_ort.py windows-x86_64" >&2; exit 1; }
+test -f "$ort/onnxruntime.dll" || { echo "fetch first: python scripts/fetch_ort.py windows-x86_64-directml" >&2; exit 1; }
 
 mkdir -p "$out"
 cp "$exe" "$prefix/bin/ffmpeg.exe" "$prefix/bin/ffprobe.exe" "$out/"

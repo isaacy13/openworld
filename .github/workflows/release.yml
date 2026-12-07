@@ -30,12 +30,15 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          # Linux has OpenCV DNN built in, Windows loads the pinned ONNX Runtime (decisions §22).
+          # Linux has OpenCV DNN built in, Windows loads the pinned DirectML build of ONNX Runtime
+          # (decisions §22). ort is its onnxruntime.pins platform; platform names the archive.
           - os: ubuntu-24.04
             platform: linux-x86_64
+            ort: linux-x86_64
             exe: openworld
           - os: windows-latest
             platform: windows-x86_64
+            ort: windows-x86_64-directml
             exe: openworld.exe
     defaults:
       run:
@@ -54,7 +57,7 @@ jobs:
         run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
       - name: pinned ONNX Runtime
         if: runner.os == 'Windows'
-        run: python scripts/fetch_ort.py "${{ matrix.platform }}"
+        run: python scripts/fetch_ort.py "${{ matrix.ort }}"
       - name: OpenCV DNN from pinned source
         if: runner.os == 'Linux'
         run: python scripts/build_opencv.py
@@ -77,7 +80,7 @@ jobs:
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_PFX_BASE64))
           $url = if ($env:WINDOWS_TIMESTAMP_URL) { $env:WINDOWS_TIMESTAMP_URL } else { "http://timestamp.digicert.com" }
           $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
-          # Only OpenWorld's own program. onnxruntime.dll keeps Microsoft's bytes: the core checks its pin.
+          # Only OpenWorld's own program. onnxruntime.dll and DirectML.dll keep Microsoft's bytes: the core checks its pin.
           & $signtool.FullName sign /fd SHA256 /tr $url /td SHA256 /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD core\target\release\openworld.exe
           $code = $LASTEXITCODE
           Remove-Item $pfx
@@ -86,8 +89,9 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
           PLATFORM: ${{ matrix.platform }}
+          ORT: ${{ matrix.ort }}
           EXE: ${{ matrix.exe }}
-        run: python scripts/package_release.py --name "openworld-cli-$TAG-$PLATFORM" --platform "$PLATFORM" --program "core/target/release/$EXE" --out dist --keep
+        run: python scripts/package_release.py --name "openworld-cli-$TAG-$PLATFORM" --platform "$ORT" --program "core/target/release/$EXE" --out dist --keep
       - name: Fast weights for the smoke test, kept only when the pinned SHA-256 matches
         run: python scripts/fetch_weights.py fast
       # bench loads the models: on Windows through the ONNX Runtime packed beside the program, which
@@ -295,7 +299,7 @@ jobs:
           if-no-files-found: error
 
   sbom:
-    name: SBOM (Rust workspaces and OpenCV)
+    name: SBOM (Rust workspaces, OpenCV, and ONNX Runtime)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -325,6 +329,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           python3 scripts/opencv_sbom.py --version "$TAG" --out "dist/openworld-opencv-$TAG.cdx.json"
+      # Nor the ONNX Runtime and DirectML DLLs packed beside the Windows programs.
+      - name: CycloneDX for ONNX Runtime and DirectML (Windows)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 scripts/ort_sbom.py --version "$TAG" --out "dist/openworld-onnxruntime-windows-$TAG.cdx.json"
           ls -l dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
