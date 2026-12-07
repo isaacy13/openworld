@@ -2,8 +2,8 @@
 
 The `windows-store` workflow packages the GTK desktop app as an **MSIX** for the Microsoft
 Store. The package is a full-trust (Win32 / desktop-bridge) MSIX: the same
-`openworld-desktop.exe`, its DLLs, `ffmpeg.exe`/`ffprobe.exe`, the pinned
-`onnxruntime.dll`, the bundle catalog, and GTK's run-time data that
+`openworld-desktop.exe`, its DLLs, the LGPL `ffmpeg.exe`/`ffprobe.exe`, the pinned
+`onnxruntime.dll` and `DirectML.dll`, the bundle catalog, and GTK's run-time data that
 `windows-bundle.sh` collects (see [windows.md](windows.md)), copied under `app\` with the
 layout intact. The app still finds its DLLs and its `share\`/`lib\` data next to the
 executable, so nothing is remapped through a VFS folder.
@@ -59,7 +59,10 @@ part of the package.
    `1.97.0-x86_64-pc-windows-gnu`, the same toolchain as `ci.yml`'s `desktop-windows` job
    (plus `ntldd`, which the bundle script needs).
 2. Fetches the pinned ONNX Runtime (`scripts/fetch_ort.py windows-x86_64-directml`, the DirectML build).
-3. Runs `desktop/packaging/windows-bundle.sh dist` to assemble the runnable folder.
+3. Builds the LGPL-only, decode-only FFmpeg (`desktop/packaging/windows-ffmpeg.sh`, cached),
+   runs `desktop/packaging/windows-bundle.sh dist` to assemble the runnable folder, and checks
+   that the folder's FFmpeg reports the LGPL, loads no MSYS2 library, and decodes a test movie
+   as the core does.
 4. Writes placeholder logos if real ones are absent, then runs
    `windows-store/msix-layout.sh dist msix-root`.
 5. Checks the manifest is well-formed and every file it references is present.
@@ -77,6 +80,7 @@ part of the package.
 
    ```sh
    # in an MSYS2 UCRT64 shell, from the repo root
+   desktop/packaging/windows-ffmpeg.sh
    desktop/packaging/windows-bundle.sh dist
    desktop/packaging/windows-store/msix-layout.sh dist msix-root
    # then, from a normal Windows shell with the Windows SDK:
