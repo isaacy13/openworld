@@ -46,7 +46,7 @@ path = "weights/face_recognition_sface_2021dec.onnx"
 # Apple's engine, Core ML (decisions §22), reads packages made from the weights above by
 # eval/coreml/convert.py, in fp32. Like the weights, they are not in the tree; each is kept only
 # when its SHA-256 matches: the SHA-256 of its files' paths and SHA-256s in path order. These
-# are the bytes two Macs made alike (workflow coreml, run 47689187300).
+# are the bytes two Macs made alike (workflow coreml, runs 47689187300 and 47730643751).
 [[coreml]]
 role = "detector"
 sizes = "fixed"
@@ -58,6 +58,13 @@ role = "detector"
 sizes = "any"
 sha256 = "bd2997c236570bc53824d75e34440cfcc43c074415f77d347e61273343b37f5b"
 path = "coreml/face_detection_yunet_2023mar-any-fp32.mlpackage"
+
+# The GPU path's detector: Core ML's GPU takes a list of sizes, not a range.
+[[coreml]]
+role = "detector"
+sizes = "enum"
+sha256 = "14f85d9f6887201973f40737f871cf9103f6db787a00523c597316c459dfa1b1"
+path = "coreml/face_detection_yunet_2023mar-enum-fp32.mlpackage"
 
 [[coreml]]
 role = "embedder"
