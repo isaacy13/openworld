@@ -58,7 +58,7 @@ import urllib.request
 import zipfile
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath
 
 import numpy as np
 
@@ -257,10 +257,19 @@ def held_out_pairs(root: Path, spec, folds=None):
     return out
 
 
+def linux_order(items):
+    """Paths in the order Linux sorts them, on any system: a path by its parts, case and all,
+    and a string as its text with forward slashes. A set's digest hashes its photos in this
+    order, and a device's vectors are found by their list in this order (Vectors.rows)."""
+    def key(item):
+        return PurePosixPath(item.as_posix()) if isinstance(item, PurePath) else str(item).replace(os.sep, "/")
+    return sorted(items, key=key)
+
+
 def held_out_digest(root: Path, spec):
     """The pinned digest: pairs.csv and every photo it names, in path order."""
     pairs = held_out_pairs(root, spec)
-    photos = sorted({p for _, _, a, b in pairs for p in (a, b)})
+    photos = linux_order({p for _, _, a, b in pairs for p in (a, b)})
     if not all(p.is_file() for p in photos):
         return None
     digest = hashlib.sha256()
@@ -278,7 +287,7 @@ def fetch_held_out(data: Path, name, folds=None):
     if not (root / "pairs.csv").is_file():
         download(f"{base}/pairs.csv", root / "pairs.csv")
     pairs = held_out_pairs(root, spec, folds)
-    photos = sorted({p for _, _, a, b in pairs for p in (a, b)})
+    photos = linux_order({p for _, _, a, b in pairs for p in (a, b)})
     missing = [p for p in photos if not p.is_file()]
     if missing:
         print(f"downloading {len(missing)} {name} photos", file=sys.stderr)
@@ -467,12 +476,12 @@ def lfw_touched(folder: str):
 
 
 def lfw_images(data: Path, limit_people=None):
-    people = sorted(p for p in (data / "lfw").iterdir() if p.is_dir())
+    people = linux_order(p for p in (data / "lfw").iterdir() if p.is_dir())
     if limit_people:
         people = people[:: max(1, len(people) // limit_people)][:limit_people]
     images = []
     for person in people:
-        for image in sorted(person.glob("*.jpg")):
+        for image in linux_order(person.glob("*.jpg")):
             images.append((person.name, image))
     return images
 
@@ -819,7 +828,7 @@ def measure_posters(args, vectors, data, threshold, public):
     chosen = posters.sample_posters(kept, args.posters)
     print(f"FBI list: {listing['items_read']} of {total} read, {len(kept)} kept, {len(chosen)} measured", file=sys.stderr)
     posters.download_photos(chosen, data / "fbi-posters", get, pause=0)
-    paths = sorted({image["path"] for p in chosen for image in p["images"] if image.get("path")})
+    paths = linux_order({image["path"] for p in chosen for image in p["images"] if image.get("path")})
     rows = vectors.rows(paths, enlarge=1) if paths else {}
     for poster in chosen:
         for image in poster["images"]:
@@ -913,7 +922,7 @@ def measure_held_out(args, vectors, data, threshold):
     section, quality = {}, {}
     for name, spec in HELD_OUT.items():
         pairs, verified = fetch_held_out(data, name, folds)
-        paths = sorted({str(p) for _, _, a, b in pairs for p in (a, b)})
+        paths = linux_order({str(p) for _, _, a, b in pairs for p in (a, b)})
         rows = vectors.rows(paths, enlarge=ENLARGE)
         chosen = {p: center_face(rows[p]) for p in paths}
         scored, fold_ids = [], []

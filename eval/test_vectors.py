@@ -9,7 +9,7 @@ import stat
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import real_faces as rf  # noqa: E402
@@ -74,6 +74,16 @@ class VectorsAcrossMachines(unittest.TestCase):
         self.assertNotEqual(cpu.key, fast.key)
         self.assertEqual(cpu.rows(self.photos(data))[self.photos(data)[0]]["provider"], "StubCpu")
         self.assertEqual(fast.rows(self.photos(data))[self.photos(data)[0]]["provider"], "StubGpu")
+
+
+class LinuxOrder(unittest.TestCase):
+    def test_paths_sort_as_on_linux_whatever_the_system(self):
+        # Windows sorts its paths without case; the order a list is hashed in must not move.
+        windows = [PureWindowsPath(p) for p in ("C:/d/aa.jpg", "C:/d/Ab.jpg", "C:/d/a-b/x.jpg", "C:/d/a/x.jpg")]
+        self.assertEqual([p.name for p in rf.linux_order(windows)], ["Ab.jpg", "x.jpg", "x.jpg", "aa.jpg"])
+        self.assertEqual([p.parent.name for p in rf.linux_order(windows)][1:3], ["a", "a-b"])
+        posix = [Path("/d/aa.jpg"), Path("/d/Ab.jpg"), Path("/d/a-b/x.jpg"), Path("/d/a/x.jpg")]
+        self.assertEqual(rf.linux_order(posix), sorted(posix))
 
 
 if __name__ == "__main__":
