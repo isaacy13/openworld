@@ -37,7 +37,7 @@ done
 for bundle in bundles/*/; do
   mkdir -p "$out/$bundle"
   cp "$bundle/manifest.toml" "$out/$bundle"
-  if [ -f "$bundle/curve.json" ]; then cp "$bundle/curve.json" "$out/$bundle"; fi
+  for curve in "$bundle"/curve*.json; do if [ -f "$curve" ]; then cp "$curve" "$out/$bundle"; fi; done
 done
 
 # GTK's run-time data: settings schemas, icons, and image loaders.

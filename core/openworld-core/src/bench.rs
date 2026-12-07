@@ -50,7 +50,7 @@ pub struct Bench {
 }
 
 /// Deterministic textured crops: the drift check needs the same input on each provider.
-fn crops() -> Vec<Aligned> {
+pub(crate) fn crops() -> Vec<Aligned> {
     (0..6u32)
         .map(|k| {
             Aligned::Face(RgbImage::from_fn(112, 112, |x, y| {

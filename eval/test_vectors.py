@@ -19,9 +19,13 @@ STUB = """#!/usr/bin/env python3
 import json, sys
 args = sys.argv[1:]
 unit = args[args.index("--unit") + 1]
+provider = "StubGpu" if unit == "fast" else "StubCpu"
+if args[0] == "check":
+    print(json.dumps({"provider": provider, "check": {"detector": [0.5], "embedder": [[1.0, 0.0]]}}))
+    sys.exit()
 for line in open(args[args.index("--list") + 1]).read().splitlines():
     path = line.split("\\t")[0]
-    print(json.dumps({"path": path, "provider": "StubGpu" if unit == "fast" else "StubCpu", "faces": []}))
+    print(json.dumps({"path": path, "provider": provider, "faces": []}))
 """
 
 
@@ -51,7 +55,9 @@ class VectorsAcrossMachines(unittest.TestCase):
         device.rows(self.photos(device_data), factors=factors, canvas=(1280, 720))
         cached = (made / next(made.glob("vectors-*.jsonl")).name).read_text()
         self.assertNotIn(str(device_data), cached)
-        (made / rf.DEVICE_FILE).write_text(json.dumps(device.describe()))
+        described = device.describe()
+        self.assertEqual(described["check"], {"detector": [0.5], "embedder": [[1.0, 0.0]]})
+        (made / rf.DEVICE_FILE).write_text(json.dumps(described))
 
         os.chmod(self.stub, 0)  # Linux never runs the tool for a device's rows.
         linux = rf.Vectors(str(self.stub), str(self.bundles), "fast", self.root / "cache", 2, linux_data, made_on=made)

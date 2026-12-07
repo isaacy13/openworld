@@ -15,7 +15,10 @@ threshold = 0.60
 # faces only as far down as the curve says the cutoff held.
 compare_face_px = 48
 estimate_factor = 1.0
+# A curve describes only the path it was measured on (decisions §22): curve.json is Linux's,
+# OpenCV DNN on the CPU. A build whose paths have no curve here reads Not measured yet.
 curve = "curve.json"
+curve_provider = "OpenCvCpu"
 
 [models]
 detector = "YuNet"

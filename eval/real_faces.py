@@ -378,11 +378,19 @@ class Vectors:
         return done.stdout.splitlines()
 
     def describe(self, bench=None):
-        """The device file: what a Linux run needs to read these rows, and where they were made."""
+        """The device file: what a Linux run needs to read these rows, where they were made, and
+        the path's outputs on fixed inputs, which a scan checks at load (decisions §22)."""
+        done = subprocess.run([self.eval_bin, "check", "--bundles", self.bundles, "--bundle", self.bundle, "--unit", self.unit],
+                              capture_output=True, text=True)
+        if done.returncode != 0:
+            raise SystemExit(f"openworld-eval check failed: {done.stderr.strip()}")
+        check = json.loads(done.stdout)
+        if check["provider"] not in self.providers:
+            raise SystemExit(f"openworld-eval check ran on {check['provider']}, not on the vectors' path. Refusing.")
         chip = platform.processor()
         if sys.platform == "darwin":
             chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip() or chip
-        return {"key": self.key, "unit": self.unit, "providers": sorted(self.providers), "chip": chip,
+        return {"key": self.key, "unit": self.unit, "providers": sorted(self.providers), "check": check["check"], "chip": chip,
                 "platform": platform.platform(), "machine": platform.machine(),
                 "eval_bin_sha256": sha256_file(Path(self.eval_bin)), "bench": bench}
 

@@ -4,7 +4,7 @@
 //! one-line best-for. Add or remove a model by adding or removing a folder.
 //!
 //! Trust does not come from the folder vouching for itself:
-//! - `official = true` holds only for a manifest whose bytes, and whose curve,
+//! - `official = true` holds only for a manifest whose bytes, and whose curves,
 //!   are the ones this library was built with. Anything else must say it is
 //!   unofficial.
 //! - Each folder is named after its id, and an id appears once.
@@ -15,7 +15,7 @@
 use crate::copy::{self, Line};
 use crate::posters::sha256_hex;
 use crate::quality::{FACE_COMPARE_PX, SMALLEST_COMPARE_PX};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -59,6 +59,17 @@ impl VerifiedPackage {
     }
 }
 
+/// A path's outputs on fixed inputs, recorded on the device with its curve (decisions §22:
+/// the load-time check). `onnx_exec::FaceModels::path_check` makes one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PathCheck {
+    /// Every `CHECK_STRIDE`-th detector output on a fixed picture of noise, outputs in order.
+    pub detector: Vec<f32>,
+    /// The embedder's vector of each fixed synthetic crop.
+    pub embedder: Vec<Vec<f32>>,
+}
+
 /// What a bundle's measured curve says, when it has one.
 #[derive(Clone, Debug, Default)]
 pub struct Curve {
@@ -70,6 +81,8 @@ pub struct Curve {
     /// The smallest face, in original-frame pixels, the cutoff was measured
     /// on and held for. Absent when the curve did not measure small faces.
     pub compare_face_px: Option<u32>,
+    /// The path's outputs on fixed inputs, when the curve recorded them.
+    pub check: Option<PathCheck>,
 }
 
 #[derive(Clone, Debug)]
@@ -92,7 +105,10 @@ pub struct Bundle {
     pub weights_ready: bool,
     /// The Core ML packages made from the weights, for Apple's engine.
     pub packages: Vec<PackagePin>,
+    /// The curve of the path this build runs first (`on_path` gives a scan's).
     pub curve: Option<Curve>,
+    /// Each curve with the provider of the path it was measured on; empty: any path.
+    pub curves: Vec<(String, Curve)>,
     pub dir: PathBuf,
 }
 
@@ -103,6 +119,16 @@ impl Bundle {
 
     pub fn curve_exists(&self) -> bool {
         self.curve.is_some()
+    }
+
+    /// The curve measured on `provider`'s path (decisions §22). A curve describes only its path.
+    pub fn curve_for(&self, provider: &str) -> Option<&Curve> {
+        self.curves.iter().find(|(on, _)| on == provider || on.is_empty()).map(|(_, curve)| curve)
+    }
+
+    /// This bundle as a scan on `provider`'s path sees it: that path's curve, or none.
+    pub fn on_path(&self, provider: &str) -> Bundle {
+        Bundle { curve: self.curve_for(provider).cloned(), ..self.clone() }
     }
 
     /// The smallest face, in original-frame pixels, a scan compares. Under
@@ -217,11 +243,24 @@ struct Manifest {
     estimate_factor: f64,
     #[serde(default)]
     curve: String,
+    /// The provider of the path `curve` was measured on; empty: any path.
+    #[serde(default)]
+    curve_provider: String,
+    /// Each other path's curve (decisions §22).
+    #[serde(default)]
+    path_curve: Vec<PathCurve>,
     models: Models,
     #[serde(default)]
     files: Vec<WeightFile>,
     #[serde(default)]
     coreml: Vec<PackagePin>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PathCurve {
+    provider: String,
+    curve: String,
 }
 
 #[derive(Deserialize)]
@@ -299,8 +338,11 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
     if !(SMALLEST_COMPARE_PX..=FACE_COMPARE_PX).contains(&manifest.compare_face_px) {
         return Err(bundle_line("bundle_compare_size", &id, "The bundle {id} compare size is not between 32 and 112 pixels. Refusing."));
     }
-    let curve_bytes = curve_bytes(dir, &manifest.curve);
-    if manifest.official && !pinned_official(&id, &bytes, curve_bytes.as_deref()) {
+    let named = std::iter::once((manifest.curve_provider.as_str(), manifest.curve.as_str()))
+        .chain(manifest.path_curve.iter().map(|c| (c.provider.as_str(), c.curve.as_str())))
+        .filter(|(_, file)| !file.is_empty());
+    let curve_files: Vec<(&str, &str, Option<Vec<u8>>)> = named.map(|(provider, file)| (provider, file, curve_bytes(dir, file))).collect();
+    if manifest.official && !pinned_official(&id, &bytes, &curve_files) {
         return Err(bundle_line(
             "not_official",
             &id,
@@ -349,6 +391,13 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
     }
     let has = |role: &str| weights.iter().any(|w| w.role == role && w.present);
     let weights_ready = has("detector") && has("embedder");
+    let curves: Vec<(String, Curve)> =
+        curve_files.iter().filter_map(|(provider, _, bytes)| Some((provider.to_string(), read_curve(bytes.as_deref()?)?))).collect();
+    // The listing shows the curve of the first path this build can run that has one.
+    let curve = crate::onnx_exec::available_providers()
+        .into_iter()
+        .find_map(|provider| curves.iter().find(|(on, _)| on == provider || on.is_empty()))
+        .map(|(_, curve)| curve.clone());
     Ok(Bundle {
         id,
         name: manifest.name,
@@ -366,7 +415,8 @@ pub fn load_bundle(dir: &Path) -> Result<Bundle, Line> {
         weights,
         weights_ready,
         packages: manifest.coreml,
-        curve: curve_bytes.as_deref().and_then(read_curve),
+        curve,
+        curves,
         dir: dir.to_path_buf(),
     })
 }
@@ -376,9 +426,16 @@ fn inside(path: &str) -> bool {
     !path.is_empty() && Path::new(path).components().all(|c| matches!(c, Component::Normal(_)))
 }
 
-fn pinned_official(id: &str, manifest: &[u8], curve: Option<&[u8]>) -> bool {
-    OFFICIAL_BUNDLES.iter().any(|(pin_id, manifest_sha, curve_sha)| {
-        *pin_id == id && *manifest_sha == sha256_hex(manifest) && curve.map(sha256_hex).as_deref() == *curve_sha
+/// The manifest is the one this build pinned, and each curve it names is the pinned file, or
+/// is missing as it was at build time.
+fn pinned_official(id: &str, manifest: &[u8], curves: &[(&str, &str, Option<Vec<u8>>)]) -> bool {
+    OFFICIAL_BUNDLES.iter().any(|(pin_id, manifest_sha, curve_shas)| {
+        *pin_id == id
+            && *manifest_sha == sha256_hex(manifest)
+            && curves.iter().all(|(_, file, bytes)| {
+                let pinned = curve_shas.iter().find(|(name, _)| name == file).map(|(_, sha)| *sha);
+                bytes.as_deref().map(sha256_hex).as_deref() == pinned
+            })
     })
 }
 
@@ -406,6 +463,7 @@ fn read_curve(bytes: &[u8]) -> Option<Curve> {
             .and_then(|s| s.get("compare_face_px"))
             .and_then(|v| v.as_u64())
             .and_then(|px| u32::try_from(px).ok()),
+        check: value.pointer("/hardware/vectors_made_on/check").and_then(|check| serde_json::from_value(check.clone()).ok()),
     })
 }
 
@@ -479,10 +537,35 @@ pub(crate) mod tests {
         let all = load_bundles(&root).unwrap();
         assert_eq!(all[0].id, FAST_ID);
         assert!(all.iter().all(|b| b.official));
-        // Fast follows its published curve's own answer; Accurate has no curve.
+        // Fast follows its published curve's own answer where this build runs that curve's path
+        // (decisions §22); Accurate has no curve.
         let curve: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("fast/curve.json")).unwrap()).unwrap();
-        assert_eq!(all[0].real_posters_allowed(), curve["real_posters_allowed"] == serde_json::Value::Bool(true));
+        let here = crate::onnx_exec::available_providers().contains(&"OpenCvCpu");
+        assert_eq!(all[0].curve_exists(), here);
+        assert_eq!(all[0].real_posters_allowed(), here && curve["real_posters_allowed"] == serde_json::Value::Bool(true));
         assert!(all.iter().filter(|b| b.id != FAST_ID).all(|b| !b.real_posters_allowed()));
+    }
+
+    #[test]
+    fn a_curve_describes_only_the_path_it_was_measured_on() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = dev_bundle(root.path(), "dev", 0.5, &[]);
+        let curve = |line: &str| format!(r#"{{"schema": "openworld.curve.v1", "picker_line": "{line}"}}"#);
+        fs::write(dir.join("curve.json"), curve("Reference.")).unwrap();
+        fs::write(dir.join("curve-fast.json"), curve("Fast unit.")).unwrap();
+        edit(
+            &dir,
+            "estimate_factor = 1.0",
+            "estimate_factor = 1.0\ncurve = \"curve.json\"\ncurve_provider = \"TestCpu\"\n[[path_curve]]\nprovider = \"TestGpu\"\ncurve = \"curve-fast.json\"",
+        );
+        let bundle = load_bundle(&dir).unwrap();
+        assert_eq!(bundle.curve_for("TestCpu").unwrap().picker_line, "Reference.");
+        assert_eq!(bundle.curve_for("TestGpu").unwrap().picker_line, "Fast unit.");
+        assert!(bundle.curve_for("OtherGpu").is_none());
+        assert!(bundle.on_path("OtherGpu").curve.is_none());
+        assert_eq!(bundle.on_path("TestGpu").curve.unwrap().picker_line, "Fast unit.");
+        // No path this build runs has a curve here: Not measured yet.
+        assert!(!bundle.curve_exists());
     }
 
     /// A small package, as `eval/coreml/convert.py` would lay one out.

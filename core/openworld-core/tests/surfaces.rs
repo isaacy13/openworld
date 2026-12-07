@@ -41,9 +41,11 @@ fn the_catalog_lists_fast_first_and_keeps_accurate_unmeasured() {
     assert!(!accurate.weights_ready);
     assert!(!accurate.curve_exists());
     assert!(accurate.curve_line().is(copy::NOT_MEASURED));
-    // Fast follows its published curve's own answer (decisions §10, §17). Accurate has none.
+    // Fast follows its published curve's own answer (decisions §10, §17) where this build runs
+    // that curve's path (§22). Accurate has none.
     let curve: serde_json::Value = serde_json::from_str(&fs::read_to_string(catalog().join("fast/curve.json")).unwrap()).unwrap();
-    let fast_allowed = curve["real_posters_allowed"] == json!(true);
+    let here = openworld_core::onnx_exec::available_providers().contains(&"OpenCvCpu");
+    let fast_allowed = here && curve["real_posters_allowed"] == json!(true);
     assert_eq!(fast.real_posters_allowed(), fast_allowed);
     assert!(!accurate.real_posters_allowed());
     assert_ne!(fast.threshold, accurate.threshold, "each bundle has its own locked cutoff");

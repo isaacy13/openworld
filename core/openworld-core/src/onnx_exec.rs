@@ -16,9 +16,10 @@
 #![cfg_attr(feature = "coreml", allow(dead_code))]
 
 use crate::arcface::{self, CROP};
-use crate::bundle::Bundle;
+use crate::bundle::{Bundle, PathCheck};
 use crate::geom::{self, FrameMap, Rect};
-use crate::perception::{Aligned, Detection, Perception, Timing, PERCEPTION_ONNX};
+use crate::hardware::{execution_from_provider, Execution};
+use crate::perception::{cosine, Aligned, Detection, Perception, Timing, PERCEPTION_ONNX};
 use crate::scrfd::{self, nms, FaceBox, Letterbox};
 use crate::yunet;
 use image::imageops::{self, FilterType};
@@ -223,6 +224,52 @@ pub fn load(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Res
     let own_shape =
         side.zip(free_detector).and_then(|(side, free)| OwnShape::checked(model, free, accelerate, provider, &mut detector, side));
     Ok(FaceModels { detector, detector_kind, side, own_shape, embedder, embedder_kind, dim, provider })
+}
+
+/// The models a scan or a poster update runs (decisions §22). With `accelerate`, the fast
+/// path: both models on the engine's fast unit, kept only when their outputs on fixed inputs
+/// match those recorded with that path's curve. Otherwise, or when they do not, the CPU path.
+/// The bench measures each provider as it is, with `load`.
+pub fn load_path(bundle: &Bundle, accelerate: bool) -> Result<FaceModels, String> {
+    if accelerate {
+        if let Ok(mut fast) = load(bundle, true, true) {
+            if execution_from_provider(fast.provider()) == Execution::Cpu {
+                return Ok(fast);
+            }
+            let recorded = bundle.curve_for(fast.provider()).and_then(|curve| curve.check.clone());
+            if recorded.zip(fast.path_check().ok()).is_some_and(|(recorded, now)| check_holds(&recorded, &now)) {
+                return Ok(fast);
+            }
+        }
+    }
+    load(bundle, false, false)
+}
+
+/// Every this many-th detector output is recorded for the load-time check.
+const CHECK_STRIDE: usize = 97;
+
+/// Whether `now` is `recorded` within the core's tolerances (decisions §22): each detector
+/// output within 1e-3 x (1 + |value|), each vector at a cosine of 0.99 or more.
+pub fn check_holds(recorded: &PathCheck, now: &PathCheck) -> bool {
+    let detector = recorded.detector.len() == now.detector.len()
+        && !recorded.detector.is_empty()
+        && recorded.detector.iter().zip(&now.detector).all(|(x, y)| (x - y).abs() <= 1e-3 * (1.0 + x.abs()));
+    let embedder = recorded.embedder.len() == now.embedder.len()
+        && !recorded.embedder.is_empty()
+        && recorded.embedder.iter().zip(&now.embedder).all(|(a, b)| cosine(a, b).is_some_and(|c| c >= 0.99));
+    detector && embedder
+}
+
+impl FaceModels {
+    /// This path's outputs on fixed inputs: the detector on a picture of noise at its input
+    /// size, and the embedder on the bench's synthetic crops.
+    pub fn path_check(&mut self) -> Result<PathCheck, String> {
+        let side = self.side.unwrap_or(640);
+        let planes = run(&mut self.detector, &check_picture(side, side))?;
+        let detector = planes.iter().flat_map(|(_, plane)| plane.iter().copied()).step_by(CHECK_STRIDE).collect();
+        let embedder = crate::bench::crops().iter().map(|crop| self.embed(crop)).collect::<Result<_, _>>()?;
+        Ok(PathCheck { detector, embedder })
+    }
 }
 
 /// The engine's sessions of the bundle's models, and the detector that reads other sizes.

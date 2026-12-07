@@ -90,7 +90,7 @@ val buildRustCore by tasks.registering(Exec::class) {
     inputs.files(fileTree(repoRoot.resolve("core/openworld-core")) { exclude("target/**") })
     inputs.file(repoRoot.resolve("core/Cargo.lock"))
     // build.rs pins the official bundle manifests into the library.
-    inputs.files(fileTree(repoRoot.resolve("bundles")) { include("*/manifest.toml", "*/curve.json") })
+    inputs.files(fileTree(repoRoot.resolve("bundles")) { include("*/manifest.toml", "*/curve*.json") })
     outputs.dir(jniLibs)
     commandLine(
         "cargo", "ndk",
@@ -148,7 +148,7 @@ abstract class CopyBundles : DefaultTask() {
     }
 }
 
-val bundlePatterns = listOf("*/manifest.toml", "*/curve.json", "fast/weights/*.onnx")
+val bundlePatterns = listOf("*/manifest.toml", "*/curve*.json", "fast/weights/*.onnx")
 
 val copyBundles = tasks.register<CopyBundles>("copyBundles") {
     root.set(repoRoot.resolve("bundles"))

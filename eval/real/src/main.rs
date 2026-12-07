@@ -36,8 +36,9 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("vectors") => vectors(&args[1..]),
         Some("pack") => pack(&args[1..]),
+        Some("check") => check(&args[1..]),
         _ => Err(
-            "usage: openworld-eval vectors|pack --bundles DIR --bundle ID --list FILE [--enlarge F] [--canvas WxH] [--unit cpu|fast] ..."
+            "usage: openworld-eval vectors|pack|check --bundles DIR --bundle ID --list FILE [--enlarge F] [--canvas WxH] [--unit cpu|fast] ..."
                 .into(),
         ),
     };
@@ -180,6 +181,15 @@ fn vectors(args: &[String]) -> Result<(), String> {
         };
         writeln!(out, "{row}").map_err(|e| e.to_string())?;
     }
+    Ok(())
+}
+
+/// The path's outputs on fixed inputs, recorded with its curve for the load-time check
+/// (decisions §22), and the provider they came from.
+fn check(args: &[String]) -> Result<(), String> {
+    let mut models = models(&bundle(args)?, args)?;
+    let check = models.path_check()?;
+    println!("{}", json!({"provider": models.provider(), "check": check}));
     Ok(())
 }
 

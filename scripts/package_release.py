@@ -10,7 +10,7 @@ The layout is the one the core and the apps look for:
     <name>/openworld[.exe]          the program(s)
     <name>/<ONNX Runtime library>   next to the program, checked against its pin at load (not Linux)
     <name>/onnxruntime-*.txt        ONNX Runtime's license and notices (not Linux)
-    <name>/bundles/*/manifest.toml  the catalog (and curve.json where one exists)
+    <name>/bundles/*/manifest.toml  the catalog (and each curve*.json where one exists)
     <name>/LICENSE, README.md
     <name>/THIRD-PARTY.txt          every third-party license (docs/legal/third-party.txt)
 
@@ -64,9 +64,9 @@ def stage(name: str, platform: str, programs: list, ort_root: Path, staging: Pat
         folder = top / "bundles" / manifest.parent.name
         folder.mkdir(parents=True)
         shutil.copy2(manifest, folder / "manifest.toml")
-        curve = manifest.parent / "curve.json"
-        if curve.is_file():
-            shutil.copy2(curve, folder / "curve.json")
+        # Every path's curve (decisions §22), pinned by the library at build time.
+        for curve in sorted(manifest.parent.glob("curve*.json")):
+            shutil.copy2(curve, folder / curve.name)
     for doc in ("LICENSE", "README.md"):
         shutil.copy2(ROOT / doc, top / doc)
     shutil.copy2(ROOT / "docs/legal/third-party.txt", top / "THIRD-PARTY.txt")

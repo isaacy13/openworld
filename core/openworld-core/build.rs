@@ -88,7 +88,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// A manifest that says `official = true` is official only when its bytes are
-/// the ones in this tree when the library was built. Its curve is pinned too.
+/// the ones in this tree when the library was built. Its curves are pinned too.
 fn pin_official_bundles(root: &Path) {
     println!("cargo:rerun-if-changed={}", root.display());
     let mut rows = Vec::new();
@@ -104,15 +104,28 @@ fn pin_official_bundles(root: &Path) {
                 continue;
             }
             let id = dir.file_name().unwrap().to_string_lossy().to_string();
-            let curve = dir.join("curve.json");
-            println!("cargo:rerun-if-changed={}", curve.display());
-            let curve_sha = fs::read(&curve).ok().map(|b| format!("Some(\"{}\")", sha256_hex(&b))).unwrap_or_else(|| "None".into());
-            rows.push(format!("    (\"{id}\", \"{}\", {curve_sha}),\n", sha256_hex(&bytes)));
+            // Every curve file beside the manifest: the reference path's and each other path's.
+            let mut curves: Vec<String> = fs::read_dir(&dir)
+                .unwrap()
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .filter(|name| name.starts_with("curve") && name.ends_with(".json"))
+                .collect();
+            curves.sort();
+            let pins: Vec<String> = curves
+                .iter()
+                .map(|name| {
+                    let curve = dir.join(name);
+                    println!("cargo:rerun-if-changed={}", curve.display());
+                    format!("(\"{name}\", \"{}\")", sha256_hex(&fs::read(&curve).unwrap()))
+                })
+                .collect();
+            rows.push(format!("    (\"{id}\", \"{}\", &[{}]),\n", sha256_hex(&bytes), pins.join(", ")));
         }
     }
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("official_bundles.rs");
     let body = format!(
-        "/// (folder id, manifest SHA-256, curve SHA-256) for each official bundle in this build.\npub const OFFICIAL_BUNDLES: &[(&str, &str, Option<&str>)] = &[\n{}];\n",
+        "/// Each curve file and its SHA-256.\npub type CurvePins = &'static [(&'static str, &'static str)];\n/// (folder id, manifest SHA-256, curve pins) for each official bundle in this build.\npub const OFFICIAL_BUNDLES: &[(&str, &str, CurvePins)] = &[\n{}];\n",
         rows.concat()
     );
     fs::write(out, body).unwrap();
