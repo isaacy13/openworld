@@ -846,6 +846,17 @@ mod tests {
     }
 
     #[test]
+    fn the_chance_line_says_what_lfw_is() {
+        let line = copy::chance_line(0.2, 100, 500, "LFW all pairs, faces enlarged 2x");
+        assert!(
+            line.text.contains("(measured on LFW all pairs, faces enlarged 2x: news photos of public figures, not posters)"),
+            "{}",
+            line.text
+        );
+        assert!(copy::chance_line(0.2, 100, 500, "Other set").text.contains("(measured on Other set)"));
+    }
+
+    #[test]
     fn the_commonest_reject_names_why() {
         assert_eq!(main_reject(&[0, 0, 0, 3, 1, 0]), Reject::Pose);
         assert_eq!(main_reject(&[2, 0, 0, 2, 0, 0]), Reject::Small);

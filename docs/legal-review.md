@@ -685,11 +685,11 @@ In priority order, with the kind of lawyer needed.
 
 - [ ] **Store territories set to the US only.** A notice on GitHub releases and in About: not offered in the EU/EEA, UK, Switzerland, Canada, or Australia.
 - [ ] **No "FBI" in the app name, subtitle, icon, keywords, or seller name. No seal or badge anywhere.** Listing written to [§8.4](#84-what-the-listing-must-and-must-not-say).
-- [ ] **Non-affiliation line** added to copy, shown on Start, disclosure, leaving sheet, About, and the listing.
-- [ ] **`NO_AGENCY` reworded,** plus a network disclosure line for Update posters and Open FBI page.
-- [ ] **`LEAVE_MISSING` aligned with record-classes.md** ("approach, follow, or try to hold … especially a child").
-- [ ] **LFW qualifiers** on the chance line and the bundle row.
-- [ ] **Demographic-unknown line** (until a demographic evaluation exists).
+- [x] **Non-affiliation line** added to copy, shown on Start, disclosure, leaving sheet, About, and the listing. Done: `not_affiliated` (`copy.rs`) is on the first-run screen, in the disclosure, on the leaving sheet, and in the store listing.
+- [x] **`NO_AGENCY` reworded,** plus a network disclosure line for Update posters and Open FBI page. Done: `no_agency` reads "OpenWorld does not report anything to an agency.", and `network_note` names fbi.gov, api.fbi.gov, and the GitHub copy.
+- [x] **`LEAVE_MISSING` aligned with record-classes.md** ("approach, follow, or try to hold … especially a child"). Done: `leave_missing` says "Do not approach, follow, or try to hold anyone, especially a child."
+- [x] **LFW qualifiers** on the chance line and the bundle row. Done (2026-12-07): the chance line says "(measured on LFW …: news photos of public figures, not posters)" and that the rate on a file can be higher and differ between groups. The bundle row is the curve's own line, "LFW and poster-photo curves measured.", since Fast is now measured on poster photos too.
+- [x] **Demographic-unknown line** (until a demographic evaluation exists). Done: `groups_unmeasured` in the disclosure.
 - [ ] **Terms of Use** (acceptable use, no business premises use, no sharing, no acting on candidates, disclaimers) and a first-run screen. Written: [legal/terms.md](legal/terms.md), with the first-run screen.
 - [ ] **Privacy policy** (in-app and store), saying nothing is collected and what fbi.gov sees on fetch or visit. Written: [legal/privacy.md](legal/privacy.md).
 - [ ] **Biometric data policy** (what is processed, on device, 7-day retention, deletion) and a **Washington consumer health data policy** linked from the website homepage. Written: [legal/biometric.md](legal/biometric.md), [legal/washington-health-data.md](legal/washington-health-data.md), shown in every app. Counsel's review and hosting remain ([legal/README.md](legal/README.md)).
@@ -703,10 +703,10 @@ In priority order, with the kind of lawyer needed.
 
 ### Should
 
-- [ ] Strengthen `LEAVE_WANTED` (follow or confront; the 911 line).
-- [ ] Add a "do not post or share this result" line.
+- [x] Strengthen `LEAVE_WANTED` (follow or confront; the 911 line). Done: `leave_wanted` says "Do not approach, follow, or confront anyone. If someone is in immediate danger, call 911."
+- [x] Add a "do not post or share this result" line. Done: `do_not_share`, on the first-run screen, in the disclosure, and on the leaving sheet.
 - [ ] Pair `BAND_WELL` with the look-alike reminder.
-- [ ] Add the lawful-use line before Analyze.
+- [x] Add the lawful-use line before Analyze. Done: `lawful_use` in the disclosure shown before Analyze.
 - [ ] Remove the README tagline.
 - [ ] *(Owner's call)* Move the chance line into the headline when f·N·M ≥ 0.5.
 - [ ] Shorten retention of evidence frames (for example to 24 hours); encrypt desktop result folders.

@@ -295,10 +295,12 @@ pub fn faces_line(seen: u64, compared: u64) -> Line {
 /// How many false candidates chance alone would produce in this scan.
 pub fn chance_line(expected: f64, faces: u64, posters: usize, source: &str) -> Line {
     let rounded = if expected < 0.01 { "under 0.01".to_string() } else { format!("about {expected:.2}") };
+    // LFW is news photos of public figures, not posters (legal-review §10, item 6).
+    let what = if source.starts_with("LFW") { ": news photos of public figures, not posters" } else { "" };
     Line::with(
         "chance",
         format!(
-            "With {faces} {} compared to {posters} {}, chance alone gives {rounded} false {} (measured on {source}). The rate on your file can be higher, and can differ between groups of people.",
+            "With {faces} {} compared to {posters} {}, chance alone gives {rounded} false {} (measured on {source}{what}). The rate on your file can be higher, and can differ between groups of people.",
             plural(faces, "face", "faces"),
             plural(posters as u64, "poster", "posters"),
             if expected > 0.0 && expected < 1.5 { "candidate" } else { "candidates" }
