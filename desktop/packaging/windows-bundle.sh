@@ -9,6 +9,8 @@ out=${1:?usage: windows-bundle.sh OUT_DIR}
 prefix=/ucrt64
 exe=desktop/target/release/openworld-desktop.exe
 ort=third_party/onnxruntime/windows-x86_64-directml
+# The LGPL-only, decode-only FFmpeg (windows-ffmpeg.sh), not MSYS2's, which is GPL.
+ffmpeg=third_party/ffmpeg/windows-x86_64
 
 # Copy into $out every UCRT64-prefix DLL that $1 loads, directly or transitively.
 # ntldd prints resolved Windows paths (often backslashed), so normalise the slashes
@@ -23,9 +25,10 @@ copy_prefix_deps() {
 
 test -f "$exe" || { echo "build first: cargo build --release --manifest-path desktop/Cargo.toml" >&2; exit 1; }
 test -f "$ort/onnxruntime.dll" || { echo "fetch first: python scripts/fetch_ort.py windows-x86_64-directml" >&2; exit 1; }
+test -f "$ffmpeg/bin/ffmpeg.exe" || { echo "build first: desktop/packaging/windows-ffmpeg.sh" >&2; exit 1; }
 
 mkdir -p "$out"
-cp "$exe" "$prefix/bin/ffmpeg.exe" "$prefix/bin/ffprobe.exe" "$out/"
+cp "$exe" "$ffmpeg/bin/ffmpeg.exe" "$ffmpeg/bin/ffprobe.exe" "$out/"
 cp "$ort"/*.dll "$out/"
 
 # Every DLL the program and FFmpeg load from the UCRT64 prefix.
@@ -53,8 +56,9 @@ GDK_PIXBUF_MODULEDIR="$out/lib/gdk-pixbuf-2.0/2.10.0/loaders" gdk-pixbuf-query-l
   | sed "s|$(cygpath -m "$out")/||g" > "$out/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
 
 # The license files of every MSYS2 package a copied file came from, and the package list.
+# FFmpeg's programs are not MSYS2's: their license is under share/licenses/ffmpeg.
 mkdir -p "$out/share/licenses"
-find "$out" -type f \( -name '*.dll' -o -name '*.exe' \) ! -name openworld-desktop.exe -printf '%f\n' | sort -u | while read -r leaf; do
+find "$out" -type f \( -name '*.dll' -o -name '*.exe' \) ! -name openworld-desktop.exe ! -name ffmpeg.exe ! -name ffprobe.exe -printf '%f\n' | sort -u | while read -r leaf; do
   if [ -f "$prefix/bin/$leaf" ]; then pacman -Qqo "$prefix/bin/$leaf" 2>/dev/null || true; fi
 done | sort -u > "$out/share/licenses/packages.txt"
 while read -r package; do
@@ -65,6 +69,7 @@ while read -r package; do
     fi
   done
 done < "$out/share/licenses/packages.txt"
+cp -r "$ffmpeg/share/licenses/ffmpeg" "$out/share/licenses/"
 cp docs/legal/third-party.txt "$out/share/licenses/openworld-third-party.txt"
 
 echo "bundled into $out"

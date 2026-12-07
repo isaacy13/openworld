@@ -12,13 +12,16 @@ on:
     paths:
       - desktop/packaging/windows-store/**
       - desktop/packaging/windows-bundle.sh
+      - desktop/packaging/windows-ffmpeg.sh
       - .github/workflows/windows-store.yml
       - .gitattributes
   push:
-    branches: [main]
+    # Work branches too, as ci: a change is checked before anyone opens a pull request.
+    branches: [main, "claude/**"]
     paths:
       - desktop/packaging/windows-store/**
       - desktop/packaging/windows-bundle.sh
+      - desktop/packaging/windows-ffmpeg.sh
       - .github/workflows/windows-store.yml
       - .gitattributes
 
@@ -54,7 +57,10 @@ jobs:
           update: true
           # Keep the Windows PATH, so cargo from rustup is found.
           path-type: inherit
+          # MSYS2's FFmpeg (GPL) only makes the test movie below; the folder ships the LGPL build.
           install: >-
+            make
+            mingw-w64-ucrt-x86_64-nasm
             mingw-w64-ucrt-x86_64-ffmpeg
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-pkgconf
@@ -72,9 +78,29 @@ jobs:
           # The UCRT64 compiler driver links against the UCRT64 GTK; first on the MSYS2 PATH.
           CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: gcc
         run: cargo build --release --manifest-path desktop/Cargo.toml
+      # The shipped FFmpeg: LGPL-only and decode-only, built from FFmpeg's signed release.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: third_party/ffmpeg/windows-x86_64
+          key: ffmpeg-windows-${{ hashFiles('desktop/packaging/windows-ffmpeg.sh') }}
+      - name: LGPL FFmpeg
+        shell: msys2 {0}
+        run: desktop/packaging/windows-ffmpeg.sh
       - name: assemble the runnable bundle folder
         shell: msys2 {0}
         run: desktop/packaging/windows-bundle.sh dist
+      # The folder's FFmpeg is the LGPL build, loads nothing from MSYS2, and decodes what the
+      # core asks of it: every frame of a short test movie, as raw RGB on a pipe.
+      - name: the shipped FFmpeg decodes, alone
+        shell: msys2 {0}
+        run: |
+          dist/ffmpeg.exe -hide_banner -L | tr -s "\n " "  " | grep -q "GNU Lesser General Public License"
+          if ntldd dist/ffmpeg.exe dist/ffprobe.exe | grep -i "ucrt64"; then echo "::error::the shipped FFmpeg loads MSYS2 libraries"; exit 1; fi
+          ffmpeg_full=/ucrt64/bin/ffmpeg.exe
+          "$ffmpeg_full" -v error -f lavfi -i testsrc=size=320x240:rate=10 -frames:v 10 -c:v mpeg4 "$RUNNER_TEMP/clip.mp4"
+          dist/ffprobe.exe -v error -protocol_whitelist file -show_entries stream=codec_type,width,height -of json "$RUNNER_TEMP/clip.mp4"
+          bytes=$(dist/ffmpeg.exe -v error -xerror -protocol_whitelist file -i "$RUNNER_TEMP/clip.mp4" -map 0:v:0 -vf scale=iw*sar:ih,setsar=1 -fps_mode passthrough -an -f rawvideo -pix_fmt rgb24 - | wc -c)
+          test "$bytes" -eq $((320 * 240 * 3 * 10))
       - name: placeholder Store logos (only when real icons are absent)
         shell: pwsh
         run: ./desktop/packaging/windows-store/make-placeholder-assets.ps1

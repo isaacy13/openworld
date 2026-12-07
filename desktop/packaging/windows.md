@@ -11,10 +11,14 @@ pacman -S --needed git python \
   mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-pkgconf \
   mingw-w64-ucrt-x86_64-rust \
   mingw-w64-ucrt-x86_64-gtk4 mingw-w64-ucrt-x86_64-libadwaita \
-  mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-ntldd
+  mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-ntldd \
+  make mingw-w64-ucrt-x86_64-nasm
 cargo build --release --manifest-path desktop/Cargo.toml
 python scripts/fetch_ort.py windows-x86_64-directml
+desktop/packaging/windows-ffmpeg.sh
 ```
+
+MSYS2's FFmpeg is GPL-3.0-or-later and is only for development and tests. The folder ships the FFmpeg `windows-ffmpeg.sh` builds: FFmpeg 7.1.1 from its release archive (kept only when its SHA-256 matches the one in the script, taken from the archive whose signature checked against FFmpeg's release key), LGPL-only, static, with no network, no devices, and no encoder or muxer but the raw video the core reads. It installs to `third_party/ffmpeg/windows-x86_64/`, with its license, source, and options under `share/licenses/ffmpeg/`. Like the Flatpak's FFmpeg (built with the same `--disable-autodetect`), it has no AV1 software decoder (that needs dav1d), so an AV1 video fails to decode and the scan stops with an error instead of a result; H.264, HEVC, VP9, MPEG-4, and ProRes decode.
 
 `fetch_ort.py` keeps the wheel only when its SHA-256 matches its pin in `core/openworld-core/onnxruntime.pins`, checks each file it takes out against its own pin, and writes `third_party/onnxruntime/windows-x86_64-directml/`: `onnxruntime.dll`, `DirectML.dll`, and their licenses. A Windows build of the CLI, the desktop app, or the evaluation always uses this DirectML build (picked by target, decisions §22). The core refuses any `onnxruntime.dll` whose SHA-256 is not that pin, so do not re-sign or replace it.
 
@@ -26,7 +30,7 @@ The MSYS2 `rust` package builds for `x86_64-pc-windows-gnu`, which links against
 
 - `openworld-desktop.exe` and every DLL it loads from `/ucrt64/bin` (found with `ntldd -R`)
 - `onnxruntime.dll`, `onnxruntime_providers_shared.dll` and `DirectML.dll` from `fetch_ort.py`
-- `ffmpeg.exe`, `ffprobe.exe` and their DLLs
+- `ffmpeg.exe` and `ffprobe.exe` from `windows-ffmpeg.sh` (static: no DLLs), with `share/licenses/ffmpeg/`
 - `bundles/` with each bundle's `manifest.toml` (and `curve.json` when there is one). Weights are fetched with `scripts/fetch_weights.py`, never committed.
 - `share/glib-2.0/schemas` (compiled), `share/icons/Adwaita` and `share/icons/hicolor`, and `lib/gdk-pixbuf-2.0` with its `loaders.cache`
 
