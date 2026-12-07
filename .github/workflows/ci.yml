@@ -344,7 +344,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "snapshot saved"
-      - name: instrumented tests (demo still, encoded video, rotation, stop, truncated file)
+      - name: instrumented tests (demo still, encoded video, rotation, stop, truncated file), with no packet off the device
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ env.API_LEVEL }}
@@ -355,8 +355,13 @@ jobs:
           disable-animations: true
           working-directory: android
           # After the tests, the first screen as a person sees it, kept for review. Never fails the job.
+          # The app is installed first so its user id is known; the tests then run as it, with
+          # every packet it sends off the device counted (no-app-traffic.sh).
           script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            ./no-app-traffic.sh start
             ./gradlew connectedDebugAndroidTest -PskipRustCore --stacktrace
+            ./no-app-traffic.sh check
             mkdir -p "$RUNNER_TEMP/android-shots"
             adb install -r app/build/outputs/apk/debug/*.apk || true
             adb shell am start -W -n app.openworld/.MainActivity || true
