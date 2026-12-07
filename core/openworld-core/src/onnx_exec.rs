@@ -1122,6 +1122,49 @@ mod session_tests {
         assert_eq!(load_path(&bundle, true).unwrap().provider(), crate::coreml::GPU_PROVIDER);
     }
 
+    /// Where detection time goes on each path (workflow directml): every stage of `detect_on`
+    /// for a 1080p frame, the median of five, and the devices ONNX Runtime offers.
+    #[cfg(feature = "directml")]
+    #[test]
+    #[ignore = "needs the Fast bundle's weights and a DirectML device"]
+    fn where_detection_time_goes() {
+        let bundle = load_bundle(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles/fast")).unwrap();
+        let median = |stage: &mut dyn FnMut()| {
+            stage();
+            let mut ms: Vec<f64> = (0..5)
+                .map(|_| {
+                    let start = Instant::now();
+                    stage();
+                    start.elapsed().as_secs_f64() * 1000.0
+                })
+                .collect();
+            ms.sort_by(f64::total_cmp);
+            ms[2]
+        };
+        let frame = RgbImage::from_pixel(1920, 1080, image::Rgb([96, 96, 96]));
+        for accelerate in [true, false] {
+            let mut models = load(&bundle, accelerate, accelerate).unwrap();
+            let (side, layout) = (models.side.unwrap(), models.layout());
+            println!("{} own_shape {}", models.provider(), models.own_shape.is_some());
+            println!("  detect_on {:.2} ms", median(&mut || drop(models.detect_on(&frame).unwrap())));
+            let tensor = to_tensor_padded(&frame, 1920, 1088, layout);
+            println!("  tensor 1920x1088 {:.2} ms", median(&mut || drop(to_tensor_padded(&frame, 1920, 1088, layout))));
+            if let Some(own) = models.own_shape.as_mut() {
+                let session = own.session(1920, 1088).unwrap();
+                let outputs = run(session, &tensor).unwrap();
+                println!("  run 1920x1088 {:.2} ms", median(&mut || drop(run(session, &tensor).unwrap())));
+                println!("  decode {:.2} ms", median(&mut || drop(models.decode(&outputs, 1920, 1088).unwrap())));
+            }
+            let (small, _) = geom::resize_long_side_smooth(&frame, side);
+            println!("  shrink to {side} {:.2} ms", median(&mut || drop(geom::resize_long_side_smooth(&frame, side))));
+            println!("  read {}x{} {:.2} ms", small.width(), small.height(), median(&mut || drop(models.faces_at_own_shape(&small, true))));
+        }
+        for device in ort::environment::Environment::current().unwrap().devices() {
+            let hardware = device.hardware_device();
+            println!("device {:?} {:?} {:?} {}", device.ep(), hardware.ty(), hardware.vendor(), hardware.id());
+        }
+    }
+
     fn put_varint(out: &mut Vec<u8>, mut value: u64) {
         while value >= 0x80 {
             out.push(value as u8 | 0x80);

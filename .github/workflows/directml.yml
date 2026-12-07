@@ -108,3 +108,5 @@ jobs:
       - run: python scripts/fetch_weights.py fast
       - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features openworld-core/directml
       - run: core\target\release\openworld.exe --bundles bundles --json bench --bundle fast
+      # Each stage of detection on DirectML and on the CPU, and the devices ONNX Runtime offers.
+      - run: cargo test --release --manifest-path core/Cargo.toml -p openworld-core --features directml -- --ignored where_detection_time_goes --nocapture
