@@ -13,8 +13,8 @@ core reads a frame at its own shape padded to a multiple of 32, up to 2048 a sid
 (onnx_exec.rs OWN_SHAPE_SIDE), and with a list of sizes (`-enum-`), because the Neural
 Engine takes a list of sizes and not a range. digests.json holds each package's SHA-256: the digest of its
 files' paths and SHA-256s in sorted order, so a pin names exactly these bytes. The
-manifest's item names and the spec's map order are made steady so the same conversion
-gives the same bytes; run it with PYTHONHASHSEED=0, as workflow coreml does.
+manifest's item names, the spec's map order, and the conversion date (dropped) are made
+steady so the same conversion gives the same bytes on any day; run it with PYTHONHASHSEED=0, as workflow coreml does.
 
     python eval/coreml/convert.py --models bundles/fast/weights --out /tmp/coreml
 """
@@ -40,6 +40,10 @@ ANY_SIDE = (32, 2048)
 ENUM_SHAPES = [(640, 640), (320, 640), (544, 960), (960, 544), (1088, 1920), (1920, 1088), (1536, 2016), (2016, 1536), (2048, 2048)]
 
 
+# The metadata key coremltools writes the day of the conversion under.
+CONVERSION_DATE = "com.github.apple.coremltools.conversion_date"
+
+
 def steady_manifest(package: Path):
     """coremltools names each item in Manifest.json with a random UUID; name it by its path
     instead, so the same conversion gives the same bytes."""
@@ -52,12 +56,16 @@ def steady_manifest(package: Path):
 
 
 def steady_spec(package: Path):
-    """protobuf writes map fields in no fixed order; write the spec again with its maps sorted."""
+    """protobuf writes map fields in no fixed order; write the spec again with its maps sorted,
+    and without the day coremltools stamps on it, which would change the bytes each day."""
     from coremltools.proto import Model_pb2
 
     path = package / "Data/com.apple.CoreML/model.mlmodel"
     spec = Model_pb2.Model()
     spec.ParseFromString(path.read_bytes())
+    metadata = spec.description.metadata.userDefined
+    if CONVERSION_DATE in metadata:
+        del metadata[CONVERSION_DATE]
     path.write_bytes(spec.SerializeToString(deterministic=True))
 
 
