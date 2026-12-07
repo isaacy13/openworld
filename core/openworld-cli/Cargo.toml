@@ -19,7 +19,7 @@ eval = ["openworld-core/eval"]
 [dependencies]
 clap = { version = "4.5.23", features = ["derive"] }
 openworld-core = { path = "../openworld-core", default-features = false }
-serde_json = "1.0.134"
+serde_json = "1.0.157"
 tempfile = "3.14.0"
 
 # The engine (decisions §22): OpenCV DNN built in on Linux (scripts/build_opencv.py first),

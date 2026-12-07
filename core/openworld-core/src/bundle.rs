@@ -550,6 +550,22 @@ pub(crate) mod tests {
         fs::write(path, text).unwrap();
     }
 
+    /// The paths and chip families Fast's shipped curves cover (decisions §22).
+    pub(crate) const FAST_MEASURED: &[(&str, &str)] = &[
+        ("OpenCvCpu", "linux-x86_64"),
+        ("CoreMlGpu", "macos-aarch64"),
+        ("CoreMlCpu", "macos-aarch64"),
+        ("DmlExecutionProvider", "windows-x86_64-nvidia"),
+        ("CPUExecutionProvider", "windows-x86_64"),
+    ];
+
+    /// Whether this build runs a path Fast has a curve for, on its chip family.
+    pub(crate) fn fast_measured_here() -> bool {
+        crate::onnx_exec::available_providers()
+            .into_iter()
+            .any(|provider| FAST_MEASURED.contains(&(provider, crate::onnx_exec::family(provider).as_str())))
+    }
+
     #[test]
     fn each_shipped_curve_is_named_with_the_family_it_records() {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles/fast");
@@ -569,10 +585,10 @@ pub(crate) mod tests {
         let all = load_bundles(&root).unwrap();
         assert_eq!(all[0].id, FAST_ID);
         assert!(all.iter().all(|b| b.official));
-        // Fast follows its published curve's own answer where this build runs that curve's path
-        // (decisions §22); Accurate has no curve.
+        // Fast follows its published curve's own answer where this build runs a path it has a
+        // curve for (decisions §22); Accurate has no curve.
         let curve: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("fast/curve.json")).unwrap()).unwrap();
-        let here = crate::onnx_exec::available_providers().contains(&"OpenCvCpu");
+        let here = fast_measured_here();
         assert_eq!(all[0].curve_exists(), here);
         assert_eq!(all[0].real_posters_allowed(), here && curve["real_posters_allowed"] == serde_json::Value::Bool(true));
         assert!(all.iter().filter(|b| b.id != FAST_ID).all(|b| !b.real_posters_allowed()));

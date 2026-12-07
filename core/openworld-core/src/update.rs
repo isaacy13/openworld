@@ -646,10 +646,10 @@ mod tests {
     #[test]
     fn real_posters_stay_off_without_an_official_curve() {
         let shipped = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles");
-        // Fast does what its published curve says where this build runs that curve's path
-        // (decisions §22): when the gate passed, only the weights can stop it.
+        // Fast does what its published curve says where this build runs a path it has a curve
+        // for (decisions §22): when the gate passed, only the weights can stop it.
         let curve: serde_json::Value = serde_json::from_str(&fs::read_to_string(shipped.join("fast/curve.json")).unwrap()).unwrap();
-        let here = crate::onnx_exec::available_providers().contains(&"OpenCvCpu");
+        let here = crate::bundle::tests::fast_measured_here();
         match (here && curve["real_posters_allowed"] == json!(true), update_bundle(&shipped, "fast")) {
             (true, Ok(bundle)) => assert!(bundle.real_posters_allowed() && bundle.weights_ready),
             (true, Err(line)) => assert_eq!(line, Line::of(copy::R_NO_WEIGHTS)),
