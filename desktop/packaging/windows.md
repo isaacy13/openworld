@@ -31,6 +31,7 @@ The MSYS2 `rust` package builds for `x86_64-pc-windows-gnu`, which links against
 - `openworld-desktop.exe` and every DLL it loads from `/ucrt64/bin` (found with `ntldd -R`)
 - `onnxruntime.dll`, `onnxruntime_providers_shared.dll` and `DirectML.dll` from `fetch_ort.py`
 - `ffmpeg.exe` and `ffprobe.exe` from `windows-ffmpeg.sh` (static: no DLLs), with `share/licenses/ffmpeg/`
+- `share/licenses/files.tsv` and `packages.tsv`: the MSYS2 package, version, and license of each copied file, from which `python scripts/windows_sbom.py dist --version V --out openworld-windows.cdx.json` writes the folder's CycloneDX SBOM
 - `bundles/` with each bundle's `manifest.toml` (and `curve.json` when there is one). Weights are fetched with `scripts/fetch_weights.py`, never committed.
 - `share/glib-2.0/schemas` (compiled), `share/icons/Adwaita` and `share/icons/hicolor`, and `lib/gdk-pixbuf-2.0` with its `loaders.cache`
 
