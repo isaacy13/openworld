@@ -1010,6 +1010,22 @@ impl FrameMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_load_time_check_holds_only_within_the_core_tolerances() {
+        let recorded = PathCheck { detector: vec![0.0, 2.0, -1.5], embedder: vec![vec![1.0, 0.0], vec![0.6, 0.8]] };
+        assert!(check_holds(&recorded, &recorded));
+        // Within 1e-3 x (1 + |value|) on each output, and a cosine of 0.99 on each vector.
+        let close = PathCheck { detector: vec![0.0009, 2.0029, -1.5024], embedder: vec![vec![0.99, 0.1], vec![0.6, 0.8]] };
+        assert!(check_holds(&recorded, &close));
+        let drifted = PathCheck { detector: vec![0.0, 2.0031, -1.5], ..recorded.clone() };
+        assert!(!check_holds(&recorded, &drifted));
+        let turned = PathCheck { embedder: vec![vec![0.9, 0.44], vec![0.6, 0.8]], ..recorded.clone() };
+        assert!(!check_holds(&recorded, &turned));
+        // Another shape, or nothing recorded, is never a match.
+        assert!(!check_holds(&recorded, &PathCheck { detector: vec![0.0, 2.0], ..recorded.clone() }));
+        assert!(!check_holds(&PathCheck::default(), &PathCheck::default()));
+    }
     use image::Rgb;
 
     #[test]
