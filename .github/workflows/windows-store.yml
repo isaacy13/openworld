@@ -94,7 +94,7 @@ jobs:
       - name: the shipped FFmpeg decodes, alone
         shell: msys2 {0}
         run: |
-          dist/ffmpeg.exe -hide_banner -L | tr -s "\n " "  " | grep -q "GNU Lesser General Public License"
+          dist/ffmpeg.exe -hide_banner -L | tr -s "\r\n " "   " | grep -q "GNU Lesser General Public License"
           if ntldd dist/ffmpeg.exe dist/ffprobe.exe | grep -i "ucrt64"; then echo "::error::the shipped FFmpeg loads MSYS2 libraries"; exit 1; fi
           ffmpeg_full=/ucrt64/bin/ffmpeg.exe
           "$ffmpeg_full" -v error -f lavfi -i testsrc=size=320x240:rate=10 -frames:v 10 -c:v mpeg4 "$RUNNER_TEMP/clip.mp4"

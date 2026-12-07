@@ -38,7 +38,7 @@ make -j"$(nproc)"
 make install
 
 # LGPL, never GPL or nonfree: FFmpeg reports the license it was configured under.
-"$out/bin/ffmpeg.exe" -hide_banner -L | tr -s "\n " "  " | grep -q "GNU Lesser General Public License" || { echo "FFmpeg is not LGPL. Refusing." >&2; exit 1; }
+"$out/bin/ffmpeg.exe" -hide_banner -L | tr -s "\r\n " "   " | grep -q "GNU Lesser General Public License" || { echo "FFmpeg is not LGPL. Refusing." >&2; exit 1; }
 licenses=$out/share/licenses/ffmpeg
 mkdir -p "$licenses"
 cp COPYING.LGPLv2.1 LICENSE.md "$licenses/"
