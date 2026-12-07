@@ -16,9 +16,13 @@ A policy that says something the app does not do is itself a deception risk (FTC
 
 ## Owner decisions in these texts (2026-10-19)
 
-- Effective date: October 19, 2026.
+- Effective date: October 19, 2026 (the Terms; the other three changed on December 7, 2026, below).
 - Publisher: OneX Engineering, 15503 Vance Jackson Rd #4116, San Antonio, TX 78249, United States; phone 210-948-3009. Governing law: Texas. Courts: state and federal courts in Texas.
 - Disputes: binding individual arbitration (AAA Consumer Rules, Federal Arbitration Act), class-action and jury waiver, 60-day informal resolution first, small-claims carve-out, 30-day opt-out by email, one-year claim limit. The disclaimers, the liability cap, the release, and the indemnity are in capitals because Texas requires conspicuous wording for some of them (the fair-notice rules).
+
+## Owner decisions in these texts (2026-12-07)
+
+- Windows ships Microsoft's DirectML, whose license lets it send Microsoft information about its use ([legal-review.md](../legal-review.md) §9). The Privacy Policy (section 4), the Biometric Data Policy (section 4), and the Consumer Health Data Privacy Policy say so; their Effective date and `VERSION` are now December 7, 2026, so every user is asked again. The Terms are unchanged. Counsel reviews this before release.
 
 ## Contact address: change it when the domain changes
 

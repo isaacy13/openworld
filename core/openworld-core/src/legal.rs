@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 
 /// The version a person accepts. Change it whenever the Terms, the Privacy Policy, or the
 /// Biometric Data Policy change in a way that needs acceptance again.
-pub const VERSION: &str = "2026-10-19";
+pub const VERSION: &str = "2026-12-07";
 
 /// Where questions, arbitration notices, and opt-outs go. When the address moves, change it
 /// here and in `docs/legal/*.md` together (docs/legal/README.md).

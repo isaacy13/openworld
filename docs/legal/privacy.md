@@ -1,16 +1,16 @@
 # OpenWorld Privacy Policy
 
-Effective: October 19, 2026
+Effective: December 7, 2026
 
 This policy covers the OpenWorld apps that OneX Engineering ("OneX", "we") publishes for iPhone, Android, Mac, Linux, and Windows.
 
 ## In short
 
-OneX collects nothing. OpenWorld has no account, no server, no analytics, no ads, and no crash reports. Your files, the faces in them, and your results stay on your device. OneX never receives them.
+OneX collects nothing. OpenWorld has no account, no server, no analytics, no ads, and no crash reports. Your files, the faces in them, and your results stay on your device. OneX never receives them. On Windows, a Microsoft component the app uses may send Microsoft information about its own use (section 4).
 
 ## 1. What OneX collects
 
-Nothing. OpenWorld does not send OneX, or anyone else, your files, the faces in them, face templates, results, device identifiers, location, contacts, or usage data. OpenWorld does not use the camera or the microphone, and it does not run in the background.
+Nothing. OpenWorld does not send OneX, or anyone else, your files, the faces in them, face templates, results, device identifiers, location, contacts, or usage data. OpenWorld does not use the camera or the microphone, and it does not run in the background. The one exception to "anyone else" is Microsoft's DirectML on Windows, described in section 4.
 
 OneX does not sell or share personal information, and it does not use personal information for advertising.
 
@@ -37,9 +37,13 @@ A scan never uses the internet. OpenWorld connects to the internet only when you
 
 The policies and licenses are built into the app, so reading them uses no network. The FBI's handling of a visit to its sites is described in the FBI's own privacy policy, not this one.
 
-## 4. App stores and your device
+## 4. App stores, your device, and Microsoft components
 
 Apple, Google, and other stores collect data when you download or update an app, under their own policies. OneX does not receive that data beyond the aggregate download reports the stores give every developer. Your device's operating system may also keep its own records. OneX does not control either.
+
+On Windows, OpenWorld runs its face models on your graphics card with DirectML, a Microsoft component that comes with the app under Microsoft's own license (listed under Licenses in the App). That license says DirectML "may collect information about you and your use of the software, and send that to Microsoft", that many but not all of these scenarios can be turned off, and points to Microsoft's privacy statement (https://aka.ms/privacy). Microsoft's statement, not this policy, governs that collection. OpenWorld cannot turn it off, and OneX does not receive it.
+
+ONNX Runtime, the Microsoft library that runs the face models on Windows and Android, has its own usage reporting, which Microsoft's builds turn on by default. OpenWorld turns it off.
 
 ## 5. Children
 

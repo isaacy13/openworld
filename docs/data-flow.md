@@ -19,7 +19,7 @@ Every piece of data OpenWorld touches, where it lives, and when it goes away. No
 
 ## What is never collected
 
-No account, no analytics, no crash reports with media, no location, no contacts, no camera, no microphone. Results are excluded from cloud backup on iOS and Android (`allowBackup=false`) and protected with the platform's file protection where it exists.
+No account, no analytics, no crash reports with media, no location, no contacts, no camera, no microphone. ONNX Runtime's telemetry is turned off in every build. On Windows, Microsoft's `DirectML.dll` runs the models on the graphics card; its license lets it send Microsoft information about its own use, which OpenWorld cannot turn off ([privacy policy §4](legal/privacy.md), [legal-review §9](legal-review.md#9-open-source-licensing-and-model-provenance)). OneX receives none of it. Results are excluded from cloud backup on iOS and Android (`allowBackup=false`) and protected with the platform's file protection where it exists.
 
 ## Network
 

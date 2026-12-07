@@ -38,7 +38,7 @@ You need Rust, Python 3, and FFmpeg.
 
 ```sh
 python3 scripts/build_opencv.py           # Linux: OpenCV DNN from pinned source (about 10 minutes)
-python3 scripts/fetch_ort.py              # Windows and macOS instead: pinned ONNX Runtime, checked by SHA-256
+python3 scripts/fetch_ort.py windows-x86_64-directml  # Windows instead: pinned ONNX Runtime with DirectML, checked by SHA-256
 cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
 core/target/release/openworld demo --out /tmp/openworld-demo
 ```

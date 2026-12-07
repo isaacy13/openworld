@@ -86,7 +86,9 @@ part of the package.
 2. Upload `openworld.msix` in the Partner Center submission (**Packages**). Do not sign it
    first; the Store signs it on acceptance.
 3. Complete the store listing (description, screenshots, age rating, privacy — the scan is
-   on-device and makes no network request; "Update posters" is the only networked action).
+   on-device and makes no network request; "Update posters" is the only networked action;
+   Microsoft's DirectML may report its own use to Microsoft, as the Privacy Policy's section 4
+   says).
 
 ## Not yet verified
 
