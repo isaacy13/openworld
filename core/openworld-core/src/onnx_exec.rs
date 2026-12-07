@@ -112,7 +112,14 @@ impl OwnShape {
     /// The detector with its input size set free, kept only when it reads the
     /// square picture exactly as the pinned model does, and reads a picture of
     /// another shape into planes of that shape.
-    fn checked(model: Vec<u8>, mut free: Session, accelerate: bool, provider: &'static str, pinned: &mut Session, side: u32) -> Option<Self> {
+    fn checked(
+        model: Vec<u8>,
+        mut free: Session,
+        accelerate: bool,
+        provider: &'static str,
+        pinned: &mut Session,
+        side: u32,
+    ) -> Option<Self> {
         if !side.is_multiple_of(64) {
             return None;
         }
@@ -193,7 +200,8 @@ fn check_picture(w: u32, h: u32) -> Array4<f32> {
 /// near it, while five embeddings a face cost little on the CPU. Only the bench sets it,
 /// to measure how far an accelerated provider's embeddings drift from the CPU's.
 pub fn load(bundle: &Bundle, accelerate: bool, accelerate_embedder: bool) -> Result<FaceModels, String> {
-    let EngineModels { mut detector, provider, mut embedder, free_detector, model } = engine_models(bundle, accelerate, accelerate_embedder)?;
+    let EngineModels { mut detector, provider, mut embedder, free_detector, model } =
+        engine_models(bundle, accelerate, accelerate_embedder)?;
     let side = square_side(&detector);
     let detector_kind = check_detector(&mut detector, side.unwrap_or(640))?;
     let embedder_kind = if bundle.embedder.to_ascii_lowercase().starts_with("sface") { EmbedderKind::SFace } else { EmbedderKind::ArcFace };
