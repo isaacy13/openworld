@@ -35,6 +35,19 @@ provider = "CoreMlCpu"
 family = "macos-aarch64"
 curve = "curve-coreml-cpu.json"
 
+# Windows's two paths, DirectML on the graphics card and ONNX Runtime's CPU: vectors made on the
+# owner's Windows runner (an RTX 3060 and a Core i5-11400F), counted on Linux (workflow
+# windows-curves, run 47774185252). DirectML's curve covers NVIDIA cards only.
+[[path_curve]]
+provider = "DmlExecutionProvider"
+family = "windows-x86_64-nvidia"
+curve = "curve-directml-gpu.json"
+
+[[path_curve]]
+provider = "CPUExecutionProvider"
+family = "windows-x86_64"
+curve = "curve-windows-cpu.json"
+
 [models]
 detector = "YuNet"
 detector_version = "2023mar"

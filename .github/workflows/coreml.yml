@@ -86,7 +86,7 @@ jobs:
           core/target/release/openworld --bundles bundles --json bench --bundle fast | tee "$RUNNER_TEMP/results/bench.json"
       # The load-time check (decisions §22): the fast path keeps itself only when it matches its curve's record.
       - name: the fast path's check holds on this Mac
-        run: cargo test --release --manifest-path core/Cargo.toml -p openworld-core --no-default-features --features coreml,fixture -- --ignored the_fast_paths_check_holds_on_this_mac
+        run: cargo test --release --manifest-path core/Cargo.toml -p openworld-core --no-default-features --features coreml,fixture -- --ignored the_fast_paths_check_holds_here
       - name: where each package runs, and how fast, on each compute unit setting
         run: python eval/coreml/plan.py --packages "$RUNNER_TEMP/coreml"
       - name: print the results

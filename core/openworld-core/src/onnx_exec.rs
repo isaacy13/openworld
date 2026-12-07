@@ -1133,14 +1133,17 @@ mod session_tests {
         }
     }
 
-    /// The shipped Fast bundle keeps the GPU path on this Mac: its outputs match the check
-    /// recorded with that path's curve (workflow coreml, after the packages are in the bundle).
-    #[cfg(feature = "coreml")]
+    /// The shipped Fast bundle keeps the fast path on this machine: its outputs match the check
+    /// recorded with that path's curve (workflow coreml on the Macs, directml on Windows).
+    #[cfg(any(feature = "coreml", feature = "directml"))]
     #[test]
-    #[ignore = "needs the Fast bundle's weights and Core ML packages"]
-    fn the_fast_paths_check_holds_on_this_mac() {
+    #[ignore = "needs the Fast bundle's weights (and on Apple its Core ML packages)"]
+    fn the_fast_paths_check_holds_here() {
         let bundle = load_bundle(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bundles/fast")).unwrap();
-        assert_eq!(load_path(&bundle, true).unwrap().provider(), crate::coreml::GPU_PROVIDER);
+        let models = load_path(&bundle, true).unwrap();
+        let provider = models.provider();
+        assert_ne!(execution_from_provider(provider), Execution::Cpu, "{provider}");
+        assert!(bundle.curve_for(provider).is_some(), "{provider}");
     }
 
     /// Where detection time goes on each path (workflow directml): `detect_on` for the

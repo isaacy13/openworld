@@ -108,6 +108,8 @@ jobs:
       - run: python scripts/fetch_weights.py fast
       - run: cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features openworld-core/directml
       - run: core\target\release\openworld.exe --bundles bundles --json bench --bundle fast
+      # The load-time check (decisions §22): DirectML keeps itself only when it matches its curve's record.
+      - run: cargo test --release --manifest-path core/Cargo.toml -p openworld-core --lib --features directml -- --ignored the_fast_paths_check_holds_here
       # Each stage of detection on DirectML and on the CPU, and the devices ONNX Runtime offers
       # (the library's tests only: the integration tests use Unix file modes).
       - run: cargo test --release --manifest-path core/Cargo.toml -p openworld-core --lib --features directml -- --ignored where_detection_time_goes --nocapture
