@@ -58,9 +58,20 @@ GDK_PIXBUF_MODULEDIR="$out/lib/gdk-pixbuf-2.0/2.10.0/loaders" gdk-pixbuf-query-l
 # The license files of every MSYS2 package a copied file came from, and the package list.
 # FFmpeg's programs are not MSYS2's: their license is under share/licenses/ffmpeg.
 mkdir -p "$out/share/licenses"
-find "$out" -type f \( -name '*.dll' -o -name '*.exe' \) ! -name openworld-desktop.exe ! -name ffmpeg.exe ! -name ffprobe.exe -printf '%f\n' | sort -u | while read -r leaf; do
-  if [ -f "$prefix/bin/$leaf" ]; then pacman -Qqo "$prefix/bin/$leaf" 2>/dev/null || true; fi
-done | sort -u > "$out/share/licenses/packages.txt"
+# files.tsv (file, package) and packages.tsv (package, version, licenses) feed the SBOM
+# (scripts/windows_sbom.py).
+find "$out" -type f \( -name '*.dll' -o -name '*.exe' \) ! -name openworld-desktop.exe ! -name ffmpeg.exe ! -name ffprobe.exe -printf '%P\n' | sort | while read -r rel; do
+  src="$prefix/bin/${rel##*/}"
+  if [ ! -f "$src" ]; then src="$prefix/$rel"; fi
+  if [ -f "$src" ]; then
+    package=$(pacman -Qqo "$src" 2>/dev/null || true)
+    if [ -n "$package" ]; then printf '%s\t%s\n' "$rel" "$package"; fi
+  fi
+done > "$out/share/licenses/files.tsv"
+cut -f2 "$out/share/licenses/files.tsv" | sort -u > "$out/share/licenses/packages.txt"
+while read -r package; do
+  pacman -Qi "$package" | awk -F' *: ' -v p="$package" '/^Version/ {v = $2} /^Licenses/ {l = $2} END {print p "\t" v "\t" l}'
+done < "$out/share/licenses/packages.txt" > "$out/share/licenses/packages.tsv"
 while read -r package; do
   pacman -Ql "$package" | awk '{print $2}' | { grep "^$prefix/share/licenses/." || true; } | while read -r file; do
     if [ -f "$file" ]; then

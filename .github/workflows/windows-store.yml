@@ -13,6 +13,7 @@ on:
       - desktop/packaging/windows-store/**
       - desktop/packaging/windows-bundle.sh
       - desktop/packaging/windows-ffmpeg.sh
+      - scripts/windows_sbom.py
       - .github/workflows/windows-store.yml
       - .gitattributes
   push:
@@ -22,6 +23,7 @@ on:
       - desktop/packaging/windows-store/**
       - desktop/packaging/windows-bundle.sh
       - desktop/packaging/windows-ffmpeg.sh
+      - scripts/windows_sbom.py
       - .github/workflows/windows-store.yml
       - .gitattributes
 
@@ -101,6 +103,9 @@ jobs:
           dist/ffprobe.exe -v error -protocol_whitelist file -show_entries stream=codec_type,width,height -of json "$RUNNER_TEMP/clip.mp4"
           bytes=$(dist/ffmpeg.exe -v error -xerror -protocol_whitelist file -i "$RUNNER_TEMP/clip.mp4" -map 0:v:0 -vf scale=iw*sar:ih,setsar=1 -fps_mode passthrough -an -f rawvideo -pix_fmt rgb24 - | wc -c)
           test "$bytes" -eq $((320 * 240 * 3 * 10))
+      # Every program and library in the folder, with its SHA-256 and the package it came from.
+      - name: SBOM of the folder
+        run: python scripts/windows_sbom.py dist --version "${{ github.sha }}" --out openworld-windows.cdx.json
       - name: placeholder Store logos (only when real icons are absent)
         shell: pwsh
         run: ./desktop/packaging/windows-store/make-placeholder-assets.ps1
@@ -156,5 +161,7 @@ jobs:
           # Unsigned, with placeholder identity and placeholder logos unless real icons were
           # committed. Not submittable as-is: see desktop/packaging/windows-store.md.
           name: openworld-msix-unsigned
-          path: openworld.msix
+          path: |
+            openworld.msix
+            openworld-windows.cdx.json
           if-no-files-found: error
