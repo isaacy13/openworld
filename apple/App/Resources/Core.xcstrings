@@ -800,13 +800,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How often this misidentifies people of different ages, sexes, and skin tones is not measured yet."
+            "value": "False matches between different people are more likely for children and for people of some races. How much more likely at this cutoff is not measured yet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se ha medido con qué frecuencia esto identifica erróneamente a personas de distintas edades, sexos y tonos de piel."
+            "value": "Las coincidencias falsas entre personas distintas son más probables en niños y en personas de algunas razas. Aún no se ha medido cuánto más probables son con este umbral."
           }
         }
       }
