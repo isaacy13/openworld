@@ -90,8 +90,10 @@ pub const NO_TRAINING: Copy = ("no_training", "OpenWorld does not train on this 
 pub const NO_AGENCY: Copy = ("no_agency", "OpenWorld does not report anything to an agency.");
 pub const NOT_AFFILIATED: Copy = ("not_affiliated", "OpenWorld is not part of, or endorsed by, the FBI or any government agency.");
 pub const LAWFUL_USE: Copy = ("lawful_use", "Only scan files you have the right to use. Some places limit scanning other people's faces.");
-pub const GROUPS_UNMEASURED: Copy =
-    ("groups_unmeasured", "How often this misidentifies people of different ages, sexes, and skin tones is not measured yet.");
+pub const GROUPS_UNMEASURED: Copy = (
+    "groups_unmeasured",
+    "False matches between different people are more likely for children and for people of some races. How much more likely at this cutoff is not measured yet.",
+);
 pub const NOT_IDENTIFICATION: Copy = ("not_identification", "A candidate is not an identification.");
 pub const NOT_REAL_PROOF: Copy = ("not_real_proof", "On-device does not mean the file is real.");
 pub const DISCLOSURE: &[Copy] = &[

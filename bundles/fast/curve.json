@@ -2013,6 +2013,883 @@
     "detections_off_every_labeled_face": 2379,
     "compared_detections_off_every_labeled_face": 34
   },
+  "demographics": {
+    "what": "Different-person pairs within one group of FairFace's labels, at the manifest threshold. FairFace has no identities: every pair counts as two people, so one person twice can only raise a rate. One photograph twice is counted apart. The labels are what annotators judged from each photo.",
+    "source": "huggingface.co/datasets/HuggingFaceM4/FairFace at 54d573cdb8b5af490ba8da9da2799628f6e5c496, 1.25/validation-00000-of-00001-09e3e67bb00ab4ec.parquet",
+    "threshold": 0.6,
+    "all_pairs": {
+      "photos": 10954,
+      "compared": {
+        "count": 7308,
+        "trials": 10954,
+        "rate": 0.6671535512141683,
+        "wilson95": [
+          0.6582716733630852,
+          0.6759182319902372
+        ]
+      },
+      "pairs": 26699778,
+      "one_photograph": 6,
+      "false_match": {
+        "count": 1381,
+        "trials": 26699772,
+        "rate": 5.172328812395851e-05,
+        "wilson95": [
+          4.906638517033055e-05,
+          5.452405226420239e-05
+        ]
+      },
+      "score_at_fmr": {
+        "0.01": 0.3261,
+        "0.001": 0.4332,
+        "0.0001": 0.5477,
+        "1e-05": 0.7632
+      }
+    },
+    "by": {
+      "race": {
+        "Black": {
+          "photos": 1556,
+          "compared": {
+            "count": 1026,
+            "trials": 1556,
+            "rate": 0.6593830334190232,
+            "wilson95": [
+              0.6354687274188635,
+              0.6825123066119905
+            ]
+          },
+          "pairs": 525825,
+          "one_photograph": 2,
+          "false_match": {
+            "count": 95,
+            "trials": 525823,
+            "rate": 0.00018066916053500893,
+            "wilson95": [
+              0.00014781056877039833,
+              0.00022083067115359007
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3938,
+            "0.001": 0.5011,
+            "0.0001": 0.6854,
+            "1e-05": 0.8791
+          }
+        },
+        "East Asian": {
+          "photos": 1550,
+          "compared": {
+            "count": 1063,
+            "trials": 1550,
+            "rate": 0.6858064516129032,
+            "wilson95": [
+              0.6622620802927194,
+              0.7084321090856242
+            ]
+          },
+          "pairs": 564453,
+          "one_photograph": 2,
+          "false_match": {
+            "count": 290,
+            "trials": 564451,
+            "rate": 0.0005137735605039233,
+            "wilson95": [
+              0.00045795884371315377,
+              0.0005763868929834598
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3767,
+            "0.001": 0.5451,
+            "0.0001": 0.7402,
+            "1e-05": 0.8666
+          }
+        },
+        "Indian": {
+          "photos": 1516,
+          "compared": {
+            "count": 1001,
+            "trials": 1516,
+            "rate": 0.6602902374670184,
+            "wilson95": [
+              0.636071047818281,
+              0.6836991474079414
+            ]
+          },
+          "pairs": 500500,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 72,
+            "trials": 500500,
+            "rate": 0.00014385614385614386,
+            "wilson95": [
+              0.00011424592606899315,
+              0.00018113933688878952
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3857,
+            "0.001": 0.4855,
+            "0.0001": 0.6508,
+            "1e-05": 0.8515
+          }
+        },
+        "Latino_Hispanic": {
+          "photos": 1623,
+          "compared": {
+            "count": 1098,
+            "trials": 1623,
+            "rate": 0.6765249537892791,
+            "wilson95": [
+              0.6533722975405374,
+              0.6988439537070616
+            ]
+          },
+          "pairs": 602253,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 198,
+            "trials": 602253,
+            "rate": 0.00032876548560156613,
+            "wilson95": [
+              0.00028605621323904244,
+              0.0003778490034325947
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3454,
+            "0.001": 0.4525,
+            "0.0001": 0.7472,
+            "1e-05": 0.8475
+          }
+        },
+        "Middle Eastern": {
+          "photos": 1209,
+          "compared": {
+            "count": 774,
+            "trials": 1209,
+            "rate": 0.6401985111662531,
+            "wilson95": [
+              0.6127401670903908,
+              0.6667687477265768
+            ]
+          },
+          "pairs": 299151,
+          "one_photograph": 1,
+          "false_match": {
+            "count": 174,
+            "trials": 299150,
+            "rate": 0.0005816480026742437,
+            "wilson95": [
+              0.000501425212871854,
+              0.0006746969358692176
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.337,
+            "0.001": 0.5034,
+            "0.0001": 0.7896,
+            "1e-05": 0.8902
+          }
+        },
+        "Southeast Asian": {
+          "photos": 1415,
+          "compared": {
+            "count": 1008,
+            "trials": 1415,
+            "rate": 0.7123674911660778,
+            "wilson95": [
+              0.6882321743519182,
+              0.7353528543090968
+            ]
+          },
+          "pairs": 507528,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 119,
+            "trials": 507528,
+            "rate": 0.0002344698223546287,
+            "wilson95": [
+              0.0001959609905630337,
+              0.00028054400688807944
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3757,
+            "0.001": 0.493,
+            "0.0001": 0.678,
+            "1e-05": 0.8595
+          }
+        },
+        "White": {
+          "photos": 2085,
+          "compared": {
+            "count": 1338,
+            "trials": 2085,
+            "rate": 0.641726618705036,
+            "wilson95": [
+              0.6209017441279805,
+              0.6620302120070072
+            ]
+          },
+          "pairs": 894453,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 144,
+            "trials": 894453,
+            "rate": 0.0001609922488940168,
+            "wilson95": [
+              0.00013675869526620296,
+              0.00018951915883876785
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3232,
+            "0.001": 0.438,
+            "0.0001": 0.6665,
+            "1e-05": 0.8168
+          }
+        }
+      },
+      "sex": {
+        "Female": {
+          "photos": 5162,
+          "compared": {
+            "count": 3615,
+            "trials": 5162,
+            "rate": 0.7003099573808601,
+            "wilson95": [
+              0.6876673401303689,
+              0.7126546628743656
+            ]
+          },
+          "pairs": 6532305,
+          "one_photograph": 2,
+          "false_match": {
+            "count": 408,
+            "trials": 6532303,
+            "rate": 6.245882960419932e-05,
+            "wilson95": [
+              5.668534492351313e-05,
+              6.882031161077238e-05
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3388,
+            "0.001": 0.4337,
+            "0.0001": 0.5542,
+            "1e-05": 0.7751
+          }
+        },
+        "Male": {
+          "photos": 5792,
+          "compared": {
+            "count": 3693,
+            "trials": 5792,
+            "rate": 0.637603591160221,
+            "wilson95": [
+              0.6251367113743201,
+              0.6498880648079356
+            ]
+          },
+          "pairs": 6817278,
+          "one_photograph": 4,
+          "false_match": {
+            "count": 861,
+            "trials": 6817274,
+            "rate": 0.00012629681600006103,
+            "wilson95": [
+              0.00011813827729602745,
+              0.0001350187010399741
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3325,
+            "0.001": 0.4539,
+            "0.0001": 0.6296,
+            "1e-05": 0.8244
+          }
+        }
+      },
+      "age": {
+        "20 to 39": {
+          "photos": 5630,
+          "compared": {
+            "count": 3702,
+            "trials": 5630,
+            "rate": 0.6575488454706927,
+            "wilson95": [
+              0.6450498759862537,
+              0.6698329642510261
+            ]
+          },
+          "pairs": 6850551,
+          "one_photograph": 1,
+          "false_match": {
+            "count": 452,
+            "trials": 6850550,
+            "rate": 6.598010378728716e-05,
+            "wilson95": [
+              6.0171551422720416e-05,
+              7.234933372477444e-05
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3022,
+            "0.001": 0.3802,
+            "0.0001": 0.4942,
+            "1e-05": 0.7982
+          }
+        },
+        "40 to 59": {
+          "photos": 2149,
+          "compared": {
+            "count": 1386,
+            "trials": 2149,
+            "rate": 0.6449511400651465,
+            "wilson95": [
+              0.6244769662577765,
+              0.6649080218691583
+            ]
+          },
+          "pairs": 959805,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 155,
+            "trials": 959805,
+            "rate": 0.0001614911362203781,
+            "wilson95": [
+              0.0001379919164206785,
+              0.00018899137990287284
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3114,
+            "0.001": 0.3938,
+            "0.0001": 0.7173,
+            "1e-05": 0.8531
+          }
+        },
+        "60 and over": {
+          "photos": 439,
+          "compared": {
+            "count": 299,
+            "trials": 439,
+            "rate": 0.6810933940774487,
+            "wilson95": [
+              0.6360871429290084,
+              0.7229578309165386
+            ]
+          },
+          "pairs": 44551,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 15,
+            "trials": 44551,
+            "rate": 0.00033669277906219836,
+            "wilson95": [
+              0.00020405928112675074,
+              0.0005554868806965769
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3481,
+            "0.001": 0.4413,
+            "0.0001": 0.7077,
+            "1e-05": 0.8843
+          }
+        },
+        "under 20": {
+          "photos": 2736,
+          "compared": {
+            "count": 1921,
+            "trials": 2736,
+            "rate": 0.7021198830409356,
+            "wilson95": [
+              0.6847098931969129,
+              0.7189630990630311
+            ]
+          },
+          "pairs": 1844160,
+          "one_photograph": 4,
+          "false_match": {
+            "count": 622,
+            "trials": 1844156,
+            "rate": 0.0003372816616381694,
+            "wilson95": [
+              0.0003118004590332476,
+              0.0003648444991573561
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.4433,
+            "0.001": 0.5457,
+            "0.0001": 0.6787,
+            "1e-05": 0.8192
+          }
+        }
+      },
+      "race_and_sex": {
+        "Black Female": {
+          "photos": 757,
+          "compared": {
+            "count": 512,
+            "trials": 757,
+            "rate": 0.6763540290620872,
+            "wilson95": [
+              0.642206946631952,
+              0.7087203022772368
+            ]
+          },
+          "pairs": 130816,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 20,
+            "trials": 130816,
+            "rate": 0.00015288649706457925,
+            "wilson95": [
+              9.897719244110977e-05,
+              0.00023615131965462217
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3951,
+            "0.001": 0.4869,
+            "0.0001": 0.6764,
+            "1e-05": 0.8745
+          }
+        },
+        "Black Male": {
+          "photos": 799,
+          "compared": {
+            "count": 514,
+            "trials": 799,
+            "rate": 0.6433041301627034,
+            "wilson95": [
+              0.609476088841579,
+              0.675760800065954
+            ]
+          },
+          "pairs": 131841,
+          "one_photograph": 2,
+          "false_match": {
+            "count": 64,
+            "trials": 131839,
+            "rate": 0.00048544057524708165,
+            "wilson95": [
+              0.0003802071505013256,
+              0.0006197823624816223
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.4127,
+            "0.001": 0.5388,
+            "0.0001": 0.8398,
+            "1e-05": 0.9176
+          }
+        },
+        "East Asian Female": {
+          "photos": 773,
+          "compared": {
+            "count": 559,
+            "trials": 773,
+            "rate": 0.723156532988357,
+            "wilson95": [
+              0.6905695942860074,
+              0.7535364663299345
+            ]
+          },
+          "pairs": 155961,
+          "one_photograph": 1,
+          "false_match": {
+            "count": 73,
+            "trials": 155960,
+            "rate": 0.0004680687355732239,
+            "wilson95": [
+              0.0003723227838514225,
+              0.0005884220748231245
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.362,
+            "0.001": 0.5186,
+            "0.0001": 0.7312,
+            "1e-05": 0.8832
+          }
+        },
+        "East Asian Male": {
+          "photos": 777,
+          "compared": {
+            "count": 504,
+            "trials": 777,
+            "rate": 0.6486486486486487,
+            "wilson95": [
+              0.6144249883265621,
+              0.6814097133155351
+            ]
+          },
+          "pairs": 126756,
+          "one_photograph": 1,
+          "false_match": {
+            "count": 196,
+            "trials": 126755,
+            "rate": 0.0015462900871760484,
+            "wilson95": [
+              0.001344563113629634,
+              0.001778228592772073
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.4346,
+            "0.001": 0.6434,
+            "0.0001": 0.8094,
+            "1e-05": 0.9215
+          }
+        },
+        "Indian Female": {
+          "photos": 763,
+          "compared": {
+            "count": 528,
+            "trials": 763,
+            "rate": 0.6920052424639581,
+            "wilson95": [
+              0.6583537914494826,
+              0.7237330097135599
+            ]
+          },
+          "pairs": 139128,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 36,
+            "trials": 139128,
+            "rate": 0.00025875452820424356,
+            "wilson95": [
+              0.00018692071185526455,
+              0.0003581842621426623
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.4082,
+            "0.001": 0.5093,
+            "0.0001": 0.7911,
+            "1e-05": 0.8743
+          }
+        },
+        "Indian Male": {
+          "photos": 753,
+          "compared": {
+            "count": 473,
+            "trials": 753,
+            "rate": 0.6281540504648074,
+            "wilson95": [
+              0.5930656014526838,
+              0.6619415704598215
+            ]
+          },
+          "pairs": 111628,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 26,
+            "trials": 111628,
+            "rate": 0.0002329164725696062,
+            "wilson95": [
+              0.0001589607271339024,
+              0.0003412680435371717
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3793,
+            "0.001": 0.4845,
+            "0.0001": 0.7323,
+            "1e-05": 0.8607
+          }
+        },
+        "Latino_Hispanic Female": {
+          "photos": 830,
+          "compared": {
+            "count": 583,
+            "trials": 830,
+            "rate": 0.7024096385542169,
+            "wilson95": [
+              0.6704310532003299,
+              0.7325232451805714
+            ]
+          },
+          "pairs": 169653,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 45,
+            "trials": 169653,
+            "rate": 0.00026524729889833954,
+            "wilson95": [
+              0.0001982534879902706,
+              0.0003548716203978367
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3626,
+            "0.001": 0.4596,
+            "0.0001": 0.7204,
+            "1e-05": 0.8725
+          }
+        },
+        "Latino_Hispanic Male": {
+          "photos": 793,
+          "compared": {
+            "count": 515,
+            "trials": 793,
+            "rate": 0.6494325346784363,
+            "wilson95": [
+              0.6155748046924922,
+              0.6818494788666919
+            ]
+          },
+          "pairs": 132355,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 153,
+            "trials": 132355,
+            "rate": 0.001155982018057497,
+            "wilson95": [
+              0.0009868273056217736,
+              0.001354092691907002
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3538,
+            "0.001": 0.635,
+            "0.0001": 0.817,
+            "1e-05": 0.8867
+          }
+        },
+        "Middle Eastern Female": {
+          "photos": 396,
+          "compared": {
+            "count": 265,
+            "trials": 396,
+            "rate": 0.6691919191919192,
+            "wilson95": [
+              0.621420083928989,
+              0.7137127469565929
+            ]
+          },
+          "pairs": 34980,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 14,
+            "trials": 34980,
+            "rate": 0.0004002287021154946,
+            "wilson95": [
+              0.00023843227454379212,
+              0.0006717438951651447
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3561,
+            "0.001": 0.4853,
+            "0.0001": 0.769,
+            "1e-05": 0.8984
+          }
+        },
+        "Middle Eastern Male": {
+          "photos": 813,
+          "compared": {
+            "count": 509,
+            "trials": 813,
+            "rate": 0.6260762607626076,
+            "wilson95": [
+              0.5922974414828727,
+              0.6586692519755696
+            ]
+          },
+          "pairs": 129286,
+          "one_photograph": 1,
+          "false_match": {
+            "count": 159,
+            "trials": 129285,
+            "rate": 0.0012298410488455738,
+            "wilson95": [
+              0.001053046447848529,
+              0.001436274789693867
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3514,
+            "0.001": 0.6258,
+            "0.0001": 0.8339,
+            "1e-05": 0.8902
+          }
+        },
+        "Southeast Asian Female": {
+          "photos": 680,
+          "compared": {
+            "count": 516,
+            "trials": 680,
+            "rate": 0.7588235294117647,
+            "wilson95": [
+              0.7252733465630504,
+              0.7894658454816011
+            ]
+          },
+          "pairs": 132870,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 86,
+            "trials": 132870,
+            "rate": 0.0006472491909385113,
+            "wilson95": [
+              0.000524177046021701,
+              0.0007991944836197422
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3907,
+            "0.001": 0.5389,
+            "0.0001": 0.7597,
+            "1e-05": 0.8759
+          }
+        },
+        "Southeast Asian Male": {
+          "photos": 735,
+          "compared": {
+            "count": 492,
+            "trials": 735,
+            "rate": 0.6693877551020408,
+            "wilson95": [
+              0.6345744572903849,
+              0.7024396572091489
+            ]
+          },
+          "pairs": 120786,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 27,
+            "trials": 120786,
+            "rate": 0.00022353584024638616,
+            "wilson95": [
+              0.00015363904996277053,
+              0.0003252212426092108
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3841,
+            "0.001": 0.5126,
+            "0.0001": 0.6644,
+            "1e-05": 0.8649
+          }
+        },
+        "White Female": {
+          "photos": 963,
+          "compared": {
+            "count": 652,
+            "trials": 963,
+            "rate": 0.6770508826583593,
+            "wilson95": [
+              0.6468644133494192,
+              0.7058304332451146
+            ]
+          },
+          "pairs": 212226,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 23,
+            "trials": 212226,
+            "rate": 0.00010837503416169555,
+            "wilson95": [
+              7.222046078942903e-05,
+              0.00016262614927301569
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3409,
+            "0.001": 0.4413,
+            "0.0001": 0.6083,
+            "1e-05": 0.7534
+          }
+        },
+        "White Male": {
+          "photos": 1122,
+          "compared": {
+            "count": 686,
+            "trials": 1122,
+            "rate": 0.6114081996434938,
+            "wilson95": [
+              0.5825532702175461,
+              0.6395028621457727
+            ]
+          },
+          "pairs": 234955,
+          "one_photograph": 0,
+          "false_match": {
+            "count": 108,
+            "trials": 234955,
+            "rate": 0.00045966248856163945,
+            "wilson95": [
+              0.0003807751434575107,
+              0.0005548842999400425
+            ]
+          },
+          "score_at_fmr": {
+            "0.01": 0.3265,
+            "0.001": 0.4732,
+            "0.0001": 0.769,
+            "1e-05": 0.8417
+          }
+        }
+      }
+    },
+    "highest": {
+      "race": {
+        "group": "Middle Eastern",
+        "false_match": {
+          "count": 174,
+          "trials": 299150,
+          "rate": 0.0005816480026742437,
+          "wilson95": [
+            0.000501425212871854,
+            0.0006746969358692176
+          ]
+        }
+      },
+      "sex": {
+        "group": "Male",
+        "false_match": {
+          "count": 861,
+          "trials": 6817274,
+          "rate": 0.00012629681600006103,
+          "wilson95": [
+            0.00011813827729602745,
+            0.0001350187010399741
+          ]
+        }
+      },
+      "age": {
+        "group": "60 and over",
+        "false_match": {
+          "count": 15,
+          "trials": 44551,
+          "rate": 0.00033669277906219836,
+          "wilson95": [
+            0.00020405928112675074,
+            0.0005554868806965769
+          ]
+        }
+      },
+      "race_and_sex": {
+        "group": "East Asian Male",
+        "false_match": {
+          "count": 196,
+          "trials": 126755,
+          "rate": 0.0015462900871760484,
+          "wilson95": [
+            0.001344563113629634,
+            0.001778228592772073
+          ]
+        }
+      }
+    }
+  },
   "poster_domain": {
     "measured": true,
     "source": "https://api.fbi.gov/wanted/v1/list and its photos on fbi.gov, read 2026-12-06T01:44:40Z, as saved at commit dd3c6f2e163bf4187d7bc3b630d2a2fd23f3e590 of the poster-snapshots branch.",
@@ -3363,6 +4240,47 @@
         "why_small": 163,
         "why_unaligned": 51
       }
+    },
+    "fairface": {
+      "photos": 10954,
+      "not_decoded": 0,
+      "face_seen": {
+        "count": 10947,
+        "trials": 10954,
+        "rate": 0.9993609640314041,
+        "wilson95": [
+          0.9986813971449061,
+          0.9996904118571003
+        ]
+      },
+      "center_face_compared": {
+        "count": 7308,
+        "trials": 10954,
+        "rate": 0.6671535512141683,
+        "wilson95": [
+          0.6582716733630852,
+          0.6759182319902372
+        ]
+      },
+      "center_face": {
+        "compared": 7308,
+        "no_face": 7,
+        "why_blur": 582,
+        "why_confidence": 13,
+        "why_exposure": 136,
+        "why_pose": 2869,
+        "why_small": 1,
+        "why_unaligned": 38
+      },
+      "every_face": {
+        "compared": 9548,
+        "why_blur": 722,
+        "why_confidence": 579,
+        "why_exposure": 197,
+        "why_pose": 3499,
+        "why_small": 963,
+        "why_unaligned": 50
+      }
     }
   },
   "hardware": {
@@ -3388,29 +4306,29 @@
       "runs": [
         {
           "detector_reads_frame_shape": true,
-          "embed_ms": 7.551997,
+          "embed_ms": 7.601885,
           "execution": "cpu",
           "min_cosine_vs_cpu": null,
           "provider": "OpenCvCpu",
           "sizes": [
             {
-              "detect_ms": 18.093505,
+              "detect_ms": 18.838944,
               "detection_long_side": 960,
-              "frames_per_second": 55.26845130338207,
+              "frames_per_second": 53.08153153382695,
               "height": 1080,
               "width": 1920
             },
             {
-              "detect_ms": 52.192002,
+              "detect_ms": 55.882084,
               "detection_long_side": 1920,
-              "frames_per_second": 19.16002379061834,
+              "frames_per_second": 17.894822963295358,
               "height": 2160,
               "width": 3840
             },
             {
-              "detect_ms": 59.33186,
+              "detect_ms": 61.898618,
               "detection_long_side": 2016,
-              "frames_per_second": 16.85435110242625,
+              "frames_per_second": 16.15544954493168,
               "height": 3024,
               "width": 4032
             }
@@ -3425,6 +4343,7 @@
     "lfw": "Labeled Faces in the Wild, all 13,233 images, pairs.txt view 2. Downloaded, not committed.",
     "wider_face": "WIDER FACE validation, 3,226 images. Downloaded, not committed.",
     "held_out": "CALFW and CPLFW pairs, read from a mirror at a pinned commit. Downloaded, not committed.",
+    "fairface": "FairFace validation, padding 1.25, CC BY 4.0, read from huggingface.co/datasets/HuggingFaceM4/FairFace at 54d573cdb8b5af490ba8da9da2799628f6e5c496, 1.25/validation-00000-of-00001-09e3e67bb00ab4ec.parquet. Downloaded, not committed.",
     "fbi_posters": "The public FBI wanted list, read on the day of the run; the posters the core keeps, photos from fbi.gov. Downloaded, not committed. Not pinned: the list changes daily.",
     "pins": {
       "lfw.tgz": "055f7d9c632d7370e6fb4afc7468d40f970c34a80d4c6f50ffec63f5a8d536c0",
@@ -3432,7 +4351,8 @@
       "WIDER_val.zip": "f9efbd09f28c5d2d884be8c0eaef3967158c866a593fc36ab0413e4b2a58a17a",
       "wider_face_split.zip": "c7561e4f5e7a118c249e0a5c5c902b0de90bbf120d7da9fa28d99041f68a8a5c",
       "calfw set": "659b22911774ca45f2e7a4f0ebc4a76e3deac603172ea7b9f6dfb7e6825db56d",
-      "cplfw set": "93681bda53ca934cca461ac2120835c40672dfea46c176d86c1894d61434fe57"
+      "cplfw set": "93681bda53ca934cca461ac2120835c40672dfea46c176d86c1894d61434fe57",
+      "fairface": "ce47863c011f355ef7ab63d70420d9d4b36fce03cf1621a26597955da21968bb"
     },
     "urls": {
       "lfw.tgz": [
@@ -3461,7 +4381,7 @@
   },
   "not": [
     "LFW, CALFW, and CPLFW are celebrity press photos. They are not mugshots, not FBI posters, not CCTV, and not the phone photos a scan reads. NIST FRTE numbers are not this curve.",
-    "LFW has no demographic labels, so there is no subgroup analysis here: false match and miss rates by age, sex, or skin tone are not measured. Face recognition error rates are known to differ across groups.",
+    "LFW has no demographic labels. False matches by race, sex, and age are measured on FairFace (demographics), whose labels are what annotators judged from each photo, not self-description, and whose photos are Flickr photos, not mugshots or footage. Misses by group are not measured: FairFace has no identities. Face recognition error rates are known to differ across groups.",
     "LFW faces are about 94 px and are enlarged 2x for the main measurement. The small-face measurement shrinks clean press photos: it has their sharpness and light, not the blur, noise, and compression of a small face in real footage, where misses are higher.",
     "Identities overlap across LFW, CALFW, and CPLFW, and the embedder may have been trained on similar celebrity photos. The held-out sets test other photos and conditions, not other people.",
     "The clips are built from stills: a face drifting and growing on a gray screen, H.264 at CRF 23. They are not real footage with motion blur, lighting changes, or crowds.",

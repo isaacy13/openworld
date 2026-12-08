@@ -1,6 +1,6 @@
 # OpenWorld Terms of Use
 
-Effective: October 19, 2026
+Effective: December 8, 2026
 
 These terms are an agreement between you and OneX Engineering ("OneX", "we", "us"). They cover the OpenWorld apps for iPhone, Android, Mac, Linux, and Windows that OneX publishes, and any update to them (the "App"). The OpenWorld source code is licensed separately under the Apache License 2.0; these terms do not limit your rights under that license.
 
@@ -26,7 +26,7 @@ You must be at least 18 years old and able to form a binding contract. OpenWorld
 
 OpenWorld finds faces in a file you choose and compares each one, on your device, with the photos on public FBI posters. When a face passes a locked cutoff, OpenWorld shows a possible candidate and a link to that poster's FBI page.
 
-- It is not an identification. Look-alikes, relatives, and old photos can pass the cutoff. The App shows how many false candidates chance alone gives your scan. How often it misidentifies people of different ages, sexes, and skin tones is not measured yet.
+- It is not an identification. Look-alikes, relatives, and old photos can pass the cutoff. The App shows how many false candidates chance alone gives your scan. False matches between different people are more likely for children and for people of some races; how much more likely at the cutoff is not measured yet.
 - It is not a clearance. It misses many real matches, especially when the poster photo is old or the face is turned. A face that is too small, blurred, or turned is not compared at all.
 - It does not report. OpenWorld does not contact the FBI or any agency for you. Opening a poster visits fbi.gov in your browser. Whether you contact an agency is your decision alone.
 - It is not authenticated. OpenWorld does not check that a file is genuine, unedited, or as old as it says.

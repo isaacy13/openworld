@@ -384,7 +384,7 @@ fn core_es(code: &str) -> Option<&'static str> {
         "fixture_off" => "Esta versión no lee carteles de demostración. Se rechaza.",
         "future_pack" => "El paquete de carteles tiene una fecha futura. Revisa el reloj de este dispositivo. Se rechaza.",
         "gpu_note" => "Este análisis se ejecuta en la GPU y puede calentar el dispositivo.",
-        "groups_unmeasured" => "Aún no se ha medido con qué frecuencia esto identifica erróneamente a personas de distintas edades, sexos y tonos de piel.",
+        "groups_unmeasured" => "Las coincidencias falsas entre personas distintas son más probables en niños y en personas de algunas razas. Aún no se ha medido cuánto más probables son con este umbral.",
         "heat_note" => "Este teléfono puede calentarse. Si el calor o el sistema detienen el análisis, el resultado queda Incompleto.",
         "incomplete" => "Incompleto.",
         "internal" => "La biblioteca de análisis falló. Se rechaza.",

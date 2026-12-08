@@ -74,7 +74,7 @@ Measured on all 174.6 million different-person LFW pairs, **exploratory**. None 
 
 - **Old poster photos.** On the cross-age set the Fast bundle misses most true matches (see `held_out_pairs.calfw` in the curve). No geometry trick fixes this; it needs a stronger embedder, and the strong public ones are trained on data whose licenses do not allow shipping. This is the largest real limit on what a scan can find.
 - **Tiny, noisy faces.** Under about 32 px the information is gone: misses pass 50% even with five frames.
-- **Subgroup error rates** are still unmeasured. LFW has no labels for them.
+- **Subgroup error rates.** LFW has no labels for them. FairFace (decisions §25) shows different people score closer together when they are children or Black, Indian, East Asian, or Southeast Asian; how much that raises false matches at the cutoff, and misses by group, are not measured.
 - **Poster photos from fbi.gov** depend on where the request comes from. On 2026-12-04 the evaluation, with its honest non-browser client, downloaded the photos of all 143 kept posters from a GitHub runner, twice. The same client from a datacenter address behind a proxy got the browser challenge (HTTP 403). The app will not impersonate a browser to get past a challenge. That is a trust line, not a technical one; a person whose network is challenged gets no real posters.
 
 ## 4. What stays out, though it could be built

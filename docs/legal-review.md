@@ -632,6 +632,9 @@ Quoted from `core/openworld-core/src/copy.rs` unless noted. Each change keeps th
 9. **Add a demographic-unknown line until measured (must, before real posters).** New code:
    > "How often this misidentifies people of different ages, sexes, and skin tones is not measured yet."
 
+   Changed 2026-12-08, after FairFace measured part of it ([decisions §25](decisions.md)):
+   > "False matches between different people are more likely for children and for people of some races. How much more likely at this cutoff is not measured yet."
+
    *Why:* FTC biometric policy statement (known risks); honesty about an open item in [decisions.md](decisions.md).
 
 10. **README tagline (should).** "OneX Engineering will successfully privatize open source world peace." It is not unlawful, and it would likely be read as puffery. But in a product touching law enforcement and missing children it reads as unserious, and opposing counsel could quote it. Consider removing it before public release.
@@ -689,7 +692,7 @@ In priority order, with the kind of lawyer needed.
 - [x] **`NO_AGENCY` reworded,** plus a network disclosure line for Update posters and Open FBI page. Done: `no_agency` reads "OpenWorld does not report anything to an agency.", and `network_note` names fbi.gov, api.fbi.gov, and the GitHub copy.
 - [x] **`LEAVE_MISSING` aligned with record-classes.md** ("approach, follow, or try to hold … especially a child"). Done: `leave_missing` says "Do not approach, follow, or try to hold anyone, especially a child."
 - [x] **LFW qualifiers** on the chance line and the bundle row. Done (2026-12-07): the chance line says "(measured on LFW …: news photos of public figures, not posters)" and that the rate on a file can be higher and differ between groups. The bundle row is the curve's own line, "LFW and poster-photo curves measured.", since Fast is now measured on poster photos too.
-- [x] **Demographic-unknown line** (until a demographic evaluation exists). Done: `groups_unmeasured` in the disclosure.
+- [x] **Demographic-unknown line** (until a demographic evaluation exists). Done: `groups_unmeasured` in the disclosure. Since 2026-12-08 it says what FairFace measured: false matches are more likely for children and some races, by an amount not yet measured at the cutoff ([decisions §25](decisions.md)).
 - [ ] **Terms of Use** (acceptable use, no business premises use, no sharing, no acting on candidates, disclaimers) and a first-run screen. Written: [legal/terms.md](legal/terms.md), with the first-run screen.
 - [ ] **Privacy policy** (in-app and store), saying nothing is collected and what fbi.gov sees on fetch or visit. Written: [legal/privacy.md](legal/privacy.md).
 - [ ] **Biometric data policy** (what is processed, on device, 7-day retention, deletion) and a **Washington consumer health data policy** linked from the website homepage. Written: [legal/biometric.md](legal/biometric.md), [legal/washington-health-data.md](legal/washington-health-data.md), shown in every app. Counsel's review and hosting remain ([legal/README.md](legal/README.md)).

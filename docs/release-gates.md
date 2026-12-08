@@ -23,7 +23,7 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 - [ ] **A curve for each other platform's paths, or Not measured yet there.** Apple's Macs have both curves on Core ML, and Windows both on the DirectML build of ONNX Runtime it ships, DirectML for NVIDIA cards and the CPU (2026-12-07; iPhones, iPads, and AMD and Intel cards not measured yet). Shipping DirectML.dll waits on counsel ([legal-review §9](legal-review.md#9-open-source-licensing-and-model-provenance)). Android still runs ONNX Runtime without a curve, so it reads Not measured yet; it moves to its own engine with its own curves when a phone is on a runner ([decisions §22](decisions.md)). The owner has no Android phone and plans none (2026-12-07).
 - [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).
 - [ ] **Phone thermals** measured on named phones (below).
-- [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)).
+- [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)). FairFace measured part of it (decisions §25): children and some races score closer together, so false matches are more likely for them; the rate at the cutoff and misses by group need a set with identities.
 - [ ] **Signed binaries**: the owner's signing keys set as repository secrets (below).
 - [ ] **Independent audit** (below).
 
