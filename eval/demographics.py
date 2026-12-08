@@ -42,9 +42,11 @@ LABELS = {
 AGE_BANDS = {"0-2": "under 20", "3-9": "under 20", "10-19": "under 20", "20-29": "20 to 39", "30-39": "20 to 39",
              "40-49": "40 to 59", "50-59": "40 to 59", "60-69": "60 and over", "more than 70": "60 and over"}
 GROUPINGS = {"race": ("race",), "sex": ("sex",), "age": ("age",), "race_and_sex": ("race", "sex")}
-FMR_POINTS = (1e-4, 1e-5)
+# 1e-2 and 1e-3 are tens of thousands of a group's pairs, which a few photos of one person
+# cannot move; a shift there is the group's own. 1e-4 and 1e-5 are the tail near the threshold.
+FMR_POINTS = (1e-2, 1e-3, 1e-4, 1e-5)
 # Scores under this are counted, not kept: the tails above it reach past FMR_POINTS.
-FLOOR = 0.25
+FLOOR = 0.15
 
 WHAT = ("Different-person pairs within one group of FairFace's labels, at the manifest threshold. FairFace has no "
         "identities: every pair counts as two people, so one person twice can only raise a rate. One photograph twice "
