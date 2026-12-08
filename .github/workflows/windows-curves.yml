@@ -9,7 +9,7 @@ on:
   # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
   # its scripts runs it, and only when the pushed commit's message has [windows-curves]: a run takes hours.
   push:
-    paths: [".github/workflows/windows-curves.yml", ".github/workflows/count-curve.yml", "eval/real_faces.py", "eval/real/**"]
+    paths: [".github/workflows/windows-curves.yml", ".github/workflows/count-curve.yml", "eval/real_faces.py", "eval/demographics.py", "eval/real/**"]
 
 permissions:
   contents: read
@@ -43,7 +43,7 @@ jobs:
           py -3.12 -m venv --clear "$env:RUNNER_TEMP\venv"
           if ($LASTEXITCODE) { Write-Output "::error::No Python 3.12 on this machine. Install it from python.org with the py launcher."; exit 1 }
           "$env:RUNNER_TEMP\venv\Scripts" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95 pyarrow==26.0.1
       # rustup's own installer (dtolnay/rust-toolchain needs a bash this runner lacks).
       - name: Rust 1.97.0
         run: |
@@ -68,6 +68,7 @@ jobs:
             ~/.cache/openworld-eval/wider_face_split.zip
             ~/.cache/openworld-eval/calfw
             ~/.cache/openworld-eval/cplfw
+            ~/.cache/openworld-eval/fairface/*.parquet
           key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
           restore-keys: public-faces-
           enableCrossOsArchive: true

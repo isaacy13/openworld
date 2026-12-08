@@ -20,7 +20,9 @@ LFW (Huang et al., 2007) sets the cutoff: every same-person and every
 different-person pair, so a false match rate near one in a million has trials
 behind it. CALFW and CPLFW are held out: the cutoff chosen on LFW is applied to
 their pairs unchanged. WIDER FACE validation (Yang et al., 2016) measures
-detection by face size on the original image.
+detection by face size on the original image. FairFace validation (Karkkainen and
+Joo, 2021) measures false matches within each race, sex, and age group
+(eval/demographics.py).
 
 LFW faces are about 94 px, under the 112 px compare rule. They are enlarged
 twice with a bicubic filter. The embedder still reads a 112 px aligned crop,
@@ -63,6 +65,7 @@ from pathlib import Path, PurePath, PurePosixPath
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import demographics  # noqa: E402
 import posters  # noqa: E402
 import stats  # noqa: E402
 from stats import rate  # noqa: E402
@@ -950,6 +953,18 @@ def measure_held_out(args, vectors, data, threshold):
     return section, quality
 
 
+def measure_demographics(args, vectors, data, threshold):
+    """False matches within each FairFace group, at the manifest threshold."""
+    items = demographics.photos(data, download, sha256_file)
+    if args.fairface_images:
+        items = items[:: max(1, len(items) // args.fairface_images)][: args.fairface_images]
+    paths = [str(p) for p, _, _, _ in items]
+    rows = vectors.rows(paths)
+    chosen = [center_face(rows[p]) for p in paths]
+    section = demographics.measure(items, [f if is_compared(f) else None for f in chosen], threshold)
+    return section, gate_summary(rows, paths)
+
+
 # Files to scan.
 
 
@@ -1523,7 +1538,7 @@ def hardware(args, vector_providers, scan_providers, device=None):
 
 NOT = [
     "LFW, CALFW, and CPLFW are celebrity press photos. They are not mugshots, not FBI posters, not CCTV, and not the phone photos a scan reads. NIST FRTE numbers are not this curve.",
-    "LFW has no demographic labels, so there is no subgroup analysis here: false match and miss rates by age, sex, or skin tone are not measured. Face recognition error rates are known to differ across groups.",
+    "LFW has no demographic labels. False matches by race, sex, and age are measured on FairFace (demographics), whose labels are what annotators judged from each photo, not self-description, and whose photos are Flickr photos, not mugshots or footage. Misses by group are not measured: FairFace has no identities. Face recognition error rates are known to differ across groups.",
     "LFW faces are about 94 px and are enlarged 2x for the main measurement. The small-face measurement shrinks clean press photos: it has their sharpness and light, not the blur, noise, and compression of a small face in real footage, where misses are higher.",
     "Identities overlap across LFW, CALFW, and CPLFW, and the embedder may have been trained on similar celebrity photos. The held-out sets test other photos and conditions, not other people.",
     "The clips are built from stills: a face drifting and growing on a gray screen, H.264 at CRF 23. They are not real footage with motion blur, lighting changes, or crowds.",
@@ -1766,7 +1781,8 @@ def check(curve, published, notes=None):
     return failures
 
 
-def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality, hardware_info, poster_domain=None, small_faces=None):
+def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality, hardware_info, poster_domain=None, small_faces=None,
+                demographic=None):
     """The curve file. `sample` names the sample sizes, or is None for a full run.
 
     `real_posters_allowed` and the picker line come from the poster-photo gate."""
@@ -1802,6 +1818,7 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
         "held_out_pairs": held_out,
         "scans": scans,
         "wider_face_val": wider,
+        **({"demographics": demographic} if demographic else {}),
         "poster_domain": poster_domain,
         "quality": quality,
         "hardware": hardware_info,
@@ -1809,8 +1826,9 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
             "lfw": "Labeled Faces in the Wild, all 13,233 images, pairs.txt view 2. Downloaded, not committed.",
             "wider_face": "WIDER FACE validation, 3,226 images. Downloaded, not committed.",
             "held_out": "CALFW and CPLFW pairs, read from a mirror at a pinned commit. Downloaded, not committed.",
+            "fairface": f"FairFace validation, padding 1.25, CC BY 4.0, read from {demographics.source()}. Downloaded, not committed.",
             "fbi_posters": "The public FBI wanted list, read on the day of the run; the posters the core keeps, photos from fbi.gov. Downloaded, not committed. Not pinned: the list changes daily.",
-            "pins": {**PINS, **{f"{k} set": v for k, v in HELD_OUT_PINS.items()}},
+            "pins": {**PINS, **{f"{k} set": v for k, v in HELD_OUT_PINS.items()}, "fairface": demographics.FAIRFACE["sha256"]},
             "urls": {**SOURCES, "fbi_list": (posters.FBI_LIST,)},
         },
         "not": [*NOT, NOT_ON if allowed else NOT_OFF],
@@ -1829,6 +1847,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     parser.add_argument("--people", type=int, help="LFW identities to sample; every identity and the ten folds when absent")
     parser.add_argument("--wider-images", type=int, help="WIDER validation images to sample; all when absent")
+    parser.add_argument("--fairface-images", type=int, help="FairFace validation photos to sample; all when absent")
     parser.add_argument("--scan-people", type=int, default=100)
     parser.add_argument("--video-people", type=int, default=20)
     parser.add_argument("--variant-people", type=int, help="found enrolled people to put in phone-made files; all when absent")
@@ -1862,6 +1881,7 @@ def main():
     del public
     wider, quality["wider_face_val"] = measure_wider(args, vectors, data)
     held_out, held_quality = measure_held_out(args, vectors, data, threshold)
+    demographic, held_quality["fairface"] = measure_demographics(args, vectors, data, threshold)
     if args.vectors_only:
         (cache / DEVICE_FILE).write_text(json.dumps(vectors.describe(bench(args) if args.bin else None), indent=2) + "\n")
         print(f"vectors made in {cache}", file=sys.stderr)
@@ -1874,9 +1894,9 @@ def main():
     quality.update(held_quality)
     sample = {"people": args.people, "wider_images": args.wider_images, "scan_people": args.scan_people,
               "video_people": args.video_people, "variant_people": args.variant_people,
-              "posters": args.posters} if args.people is not None else None
+              "posters": args.posters, "fairface_images": args.fairface_images} if args.people is not None else None
     curve = build_curve(args.bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality,
-                        hardware(args, vectors.providers, scan_providers, vectors.device), poster_domain, small)
+                        hardware(args, vectors.providers, scan_providers, vectors.device), poster_domain, small, demographic)
     gate = curve["poster_domain"]["gate"]
     print(f"real posters {'allowed' if gate['allowed'] else 'off'}: " + ("; ".join(gate["failures"]) or "the poster-photo check passed"),
           file=sys.stderr)

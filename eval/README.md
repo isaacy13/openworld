@@ -11,6 +11,7 @@ Real FBI posters stay off unless the poster-photo check below passes on a full r
 - **Miss rate.** The headline is one pair per person: each person's first two compared photos. That is what one poster against one photo sees. The all-pairs miss rate is weighted toward people with many photos.
 - **Quality gates.** The share of LFW photos whose center face is compared, and the count for each gate code (`why_small`, `why_pose`, `why_blur`, `why_exposure`, `why_confidence`, `why_unaligned`), at 2x and at native size. The face nearest the middle of the photo is the labeled person; when it fails a gate, another face is never used in its place.
 - **Held out.** CALFW (cross-age) and CPLFW (cross-pose), 6,000 pairs each, at the manifest threshold, unchanged. A same-person pair without a compared face is a miss. A different-person pair without one is reported as not compared, never as a true negative.
+- **Groups** (`demographics`, code in `demographics.py`). FairFace validation (Karkkainen and Joo, 2021; CC BY 4.0; 10,954 Flickr photos labeled with race, sex, and age by annotators, balanced by race), at padding 1.25, read from a Hugging Face mirror at a pinned commit and checked by SHA-256. Each photo's center face goes through the scan's own detection, gates, and embedder. False matches are counted within each race, sex, age band (under 20, 20 to 39, 40 to 59, 60 and over), and race and sex together, at the manifest threshold, with the score at FMR 1e-4 and 1e-5 where a group has the pairs to tell, and the share of each group's photos that were compared. FairFace has no identities, so every pair counts as two people: one person twice can only raise a rate. A pair at or over the threshold that is one photograph (below) is counted apart. Misses by group cannot be measured here.
 - **Scans.** Stills through `openworld scan`: enrolled people found, a wrong poster, strangers carded. The scores the scan reports must equal the library's cosines within 1e-4. Then H.264 clips: the enrolled face on screen for one second while it drifts and grows, under `complete` and `measured`; stranger clips (the false match rate of a multi-frame template); and a two-frame appearance, which must never be a candidate (`too_brief`).
 - **Phone files.** A JPEG stored sideways with its orientation tag, a 12-megapixel photo with a 560 px face and one with a 190 px face, and a portrait clip stored on its side with a display rotation. The detection size is automatic, so both 12-megapixel files should be found.
 - **Small faces** (`small_faces`). The manifest asks to compare faces under 112 px (`compare_face_px`). Each LFW photo is shrunk until its face is 48, 64, 80, or 96 px across, laid in a 1280x720 frame, and read by the scan's own detection, gates, and embedder. Every small face is compared with every full-detail LFW photo: a poster photo is large, the face in the file is not. A size holds when its own cutoff at FMR 1e-6 is not above the manifest threshold, it was measured on at least a million different-person pairs, and every larger size holds too. Each size's cutoff is a single number without an interval. The curve's `small_faces.compare_face_px` is the smallest size that holds; the library compares nothing smaller, and falls back to 112 px when the curve has no such entry. A full run fails when the manifest asks for a smaller size than holds.
@@ -53,7 +54,7 @@ The photos are downloaded into `--data` and refused unless their SHA-256 matches
 ## Run
 
 ```sh
-python3 -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95  # as CI
+python3 -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95 pyarrow==26.0.1  # as CI
 python3 scripts/build_opencv.py              # OpenCV DNN from pinned source (decisions §22)
 python3 scripts/fetch_weights.py fast        # pinned YuNet and SFace
 cargo build --release --manifest-path core/Cargo.toml -p openworld-cli --features eval
@@ -73,7 +74,7 @@ CI runs a fixed sample against the published curve:
 ```sh
 python3 eval/real_faces.py --bin core/target/release/openworld \
   --eval-bin eval/real/target/release/openworld-eval \
-  --people 300 --wider-images 500 --scan-people 30 --video-people 5 --posters 100 \
+  --people 300 --wider-images 500 --fairface-images 2000 --scan-people 30 --video-people 5 --posters 100 \
   --check bundles/fast/curve.json > /dev/null
 ```
 
@@ -92,7 +93,7 @@ The base rate matters more than the rate. A scan compares every face with every 
 They do not mean:
 
 - LFW, CALFW, and CPLFW are celebrity press photos. They are not mugshots, posters, CCTV, or NIST. NIST FRTE numbers are not this curve.
-- LFW has no demographic labels. The poster groups are the sex and race the FBI wrote on the poster, not self-description, and age is not measured.
+- LFW has no demographic labels. The poster groups are the sex and race the FBI wrote on the poster, not self-description. FairFace's groups are what annotators judged from Flickr photos, not self-description, mugshots, or footage, and give false matches only, not misses.
 - The poster x LFW rate uses press photos as the public, not the phone photos and video a scan reads.
 - LFW faces are enlarged from about 94 px for the main measurement. The small-face measurement shrinks clean press photos. A small face in real footage is also blurred, noisy, and compressed, and is missed more often.
 - The clips are stills moved on a gray screen, not real footage.

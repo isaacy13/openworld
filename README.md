@@ -61,7 +61,7 @@ All three follow one design: [docs/ux.md](docs/ux.md).
 
 ## Measurement
 
-`eval/` measures Fast on public face sets (LFW, CALFW, CPLFW, WIDER FACE) that are downloaded, pinned by SHA-256, and never committed. LFW is celebrity press photos, not mugshots or posters, and has no demographic labels, so it cannot by itself turn real posters on. See [eval/README.md](eval/README.md).
+`eval/` measures Fast on public face sets (LFW, CALFW, CPLFW, WIDER FACE, FairFace) that are downloaded, pinned by SHA-256, and never committed. LFW is celebrity press photos, not mugshots or posters, and has no demographic labels, so it cannot by itself turn real posters on. FairFace gives false matches by race, sex, and age, from labels annotators gave Flickr photos; it has no identities, so misses by group are not measured. See [eval/README.md](eval/README.md).
 
 ## Trust
 
