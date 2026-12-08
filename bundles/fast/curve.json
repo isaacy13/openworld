@@ -2397,7 +2397,7 @@
             "0.01": 0.3481,
             "0.001": 0.4413,
             "0.0001": 0.7077,
-            "1e-05": 0.8843
+            "1e-05": null
           }
         },
         "under 20": {
@@ -2689,7 +2689,7 @@
             "0.01": 0.3561,
             "0.001": 0.4853,
             "0.0001": 0.769,
-            "1e-05": 0.8984
+            "1e-05": null
           }
         },
         "Middle Eastern Male": {
@@ -4306,29 +4306,29 @@
       "runs": [
         {
           "detector_reads_frame_shape": true,
-          "embed_ms": 7.601885,
+          "embed_ms": 7.838773000000001,
           "execution": "cpu",
           "min_cosine_vs_cpu": null,
           "provider": "OpenCvCpu",
           "sizes": [
             {
-              "detect_ms": 18.838944,
+              "detect_ms": 19.947237,
               "detection_long_side": 960,
-              "frames_per_second": 53.08153153382695,
+              "frames_per_second": 50.13225641225399,
               "height": 1080,
               "width": 1920
             },
             {
-              "detect_ms": 55.882084,
+              "detect_ms": 57.345701,
               "detection_long_side": 1920,
-              "frames_per_second": 17.894822963295358,
+              "frames_per_second": 17.438098803605175,
               "height": 2160,
               "width": 3840
             },
             {
-              "detect_ms": 61.898618,
+              "detect_ms": 65.100757,
               "detection_long_side": 2016,
-              "frames_per_second": 16.15544954493168,
+              "frames_per_second": 15.360804483425591,
               "height": 3024,
               "width": 4032
             }
