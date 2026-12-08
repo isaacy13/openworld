@@ -17,9 +17,11 @@ where face recognition false matches run highest (NIST IR 8280). The photo's fac
 detected face nearest the middle, as for LFW.
 """
 
+import csv
 import io
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -89,6 +91,12 @@ def photos(data: Path, download, sha256_file):
     return sorted(out, key=lambda item: int(item[0].stem) if item[0].stem.isdigit() else math.inf)
 
 
+def score_at(tail, total, target):
+    """The group's cutoff at `target`, or None when it has fewer than 1 / target pairs: its one
+    highest score is not a rate."""
+    return stats.cutoff_from_tail(tail, total, target) if total * target >= 1 else None
+
+
 def high_pairs(embeddings, floor, block=1024):
     """Every pair i < j: the total, and the pairs scoring `floor` or more as (i, j, score)."""
     n = len(embeddings)
@@ -120,7 +128,7 @@ def group_entry(members, total_photos, i, j, s, same, threshold):
         "one_photograph": one_photo,
         "false_match": rate(int((kept >= t).sum()), pairs - one_photo),
         # The lowest score at or under each rate, when the group has enough pairs to tell.
-        "score_at_fmr": {f"{p:g}": stats.cutoff_from_tail(kept, pairs - one_photo, p) for p in FMR_POINTS},
+        "score_at_fmr": {f"{p:g}": score_at(kept, pairs - one_photo, p) for p in FMR_POINTS},
     }
 
 
@@ -160,6 +168,92 @@ def measure(items, faces, threshold, compare=None):
             members = np.all([labels[f] == v for f, v in zip(fields, value)], axis=0)
             total = int(np.all([every[f] == v for f, v in zip(fields, value)], axis=0).sum())
             section["by"][name][" ".join(value)] = group_entry(members, total, i, j, s, same, threshold)
+    section["highest"] = highest(section["by"])
+    return section
+
+
+# A set with identities and group labels (decisions §25), which the owner licenses and converts
+# to a CSV: `path` (relative to the CSV's folder), `person`, and one column per group field.
+LABELED_FMR_POINTS = (1e-3, 1e-4, 1e-5, 1e-6)
+LABELED_WHAT = ("A licensed set with identities and group labels. Different-person pairs and same-person pairs "
+                "within each group, at the manifest threshold. Nothing is counted twice: a pair of one person's "
+                "photos is a same-person pair, never a false match.")
+
+
+def read_labeled(csv_path: Path):
+    """(group fields, [(path, person, {field: value})]). Refused when a column is missing or a
+    person's labels differ between their photos."""
+    with csv_path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        fields = [c for c in reader.fieldnames or [] if c not in ("path", "person")]
+        if not {"path", "person"} <= set(reader.fieldnames or []) or not fields:
+            raise SystemExit(f"{csv_path} needs the columns path, person, and at least one group field. Refusing.")
+        items, seen = [], {}
+        for row in reader:
+            labels = {f: row[f] for f in fields}
+            if seen.setdefault(row["person"], labels) != labels:
+                raise SystemExit(f"{csv_path}: person {row['person']} has different group labels on two photos. Refusing.")
+            items.append((csv_path.parent / row["path"], row["person"], labels))
+    return fields, items
+
+
+def labeled_entry(members, photos, persons, genuine, i, j, s, threshold):
+    """One group's counts. `members` is a bool mask over compared photos; `genuine` maps a person to
+    the scores of their own pairs, the first of them their first two compared photos."""
+    t = np.float32(threshold)
+    m = int(members.sum())
+    counts = Counter(persons[members])
+    people = sorted(counts)
+    same_pairs = sum(c * (c - 1) // 2 for c in counts.values())
+    different = m * (m - 1) // 2 - same_pairs
+    tail = np.sort(s[members[i] & members[j] & (persons[i] != persons[j])])[::-1]
+    scores = np.concatenate([genuine[p] for p in people if len(genuine[p])] or [np.zeros(0, np.float32)])
+    first = [genuine[p][0] for p in people if len(genuine[p])]
+    return {
+        "photos": photos,
+        "compared": rate(m, photos),
+        "people": len(people),
+        "different_person_pairs": different,
+        "false_match": rate(int((tail >= t).sum()), different),
+        "score_at_fmr": {f"{p:g}": score_at(tail, different, p) for p in LABELED_FMR_POINTS},
+        "same_person_pairs": len(scores),
+        "false_non_match": rate(int((scores < t).sum()), len(scores)),
+        # One pair a person, as one poster against one photo sees it.
+        "false_non_match_one_pair_per_person": rate(sum(1 for x in first if x < t), len(first)),
+    }
+
+
+def measure_labeled(fields, items, faces, threshold, source_name):
+    """`items` is (path, person, labels) a photo, from read_labeled; `faces` the compared face of each, or None."""
+    kept = [k for k, face in enumerate(faces) if face is not None]
+    if not kept:
+        raise SystemExit("No photo of the labeled set has a compared face. Refusing.")
+    persons = np.array([items[k][1] for k in kept], dtype=object)
+    embeddings = np.asarray([faces[k]["embedding"] for k in kept], dtype=np.float32)
+    genuine = {}
+    for person in sorted(set(persons)):
+        own = np.nonzero(persons == person)[0]
+        block = embeddings[own] @ embeddings[own].T
+        genuine[person] = block[np.triu_indices(len(own), 1)].astype(np.float32)
+    i, j, s = high_pairs(embeddings, min(FLOOR, threshold))
+    labels = {f: np.array([items[k][2][f] for k in kept], dtype=object) for f in fields}
+    every = {f: np.array([x[2][f] for x in items], dtype=object) for f in fields}
+    groupings = {f: (f,) for f in fields}
+    if len(fields) > 1:
+        groupings["_and_".join(fields)] = tuple(fields)
+    section = {
+        "what": LABELED_WHAT,
+        "source": source_name,
+        "threshold": threshold,
+        "all_pairs": labeled_entry(np.ones(len(kept), dtype=bool), len(items), persons, genuine, i, j, s, threshold),
+        "by": {},
+    }
+    for name, group in groupings.items():
+        section["by"][name] = {}
+        for value in sorted({tuple(every[f][k] for f in group) for k in range(len(items))}):
+            members = np.all([labels[f] == v for f, v in zip(group, value)], axis=0)
+            photos = int(np.all([every[f] == v for f, v in zip(group, value)], axis=0).sum())
+            section["by"][name][" ".join(value)] = labeled_entry(members, photos, persons, genuine, i, j, s, threshold)
     section["highest"] = highest(section["by"])
     return section
 

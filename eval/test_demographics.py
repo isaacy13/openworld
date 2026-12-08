@@ -85,6 +85,51 @@ class MeasureTests(unittest.TestCase):
             self.assertEqual(entry["false_match"]["count"], int((scores >= np.float32(0.6)).sum()))
 
 
+class ScoreAtTests(unittest.TestCase):
+    def test_too_few_pairs_give_no_score(self):
+        tail = np.array([0.9, 0.5], dtype=np.float32)
+        self.assertIsNone(demographics.score_at(tail, 99_999, 1e-5))
+        self.assertIsNotNone(demographics.score_at(tail, 100_000, 1e-5))
+
+
+class LabeledTests(unittest.TestCase):
+    def setUp(self):
+        # Ann has two photos that match; Bea matches Ann but is someone else; Cal's two photos do not match.
+        self.items = [(Path("a1.jpg"), "ann", {"sex": "F", "tone": "V"}), (Path("a2.jpg"), "ann", {"sex": "F", "tone": "V"}),
+                      (Path("b1.jpg"), "bea", {"sex": "F", "tone": "V"}), (Path("c1.jpg"), "cal", {"sex": "M", "tone": "II"}),
+                      (Path("c2.jpg"), "cal", {"sex": "M", "tone": "II"})]
+        self.faces = [face([1, 0, 0]), face([1, 0.05, 0]), face([1, 0.1, 0]), face([0, 1, 0]), face([0, 0, 1])]
+
+    def measure(self):
+        return demographics.measure_labeled(["sex", "tone"], self.items, self.faces, 0.6, "test set")
+
+    def test_same_person_pairs_are_never_false_matches(self):
+        women = self.measure()["by"]["sex"]["F"]
+        self.assertEqual((women["different_person_pairs"], women["false_match"]["count"]), (2, 2))
+        self.assertEqual((women["same_person_pairs"], women["false_non_match"]["count"]), (1, 0))
+
+    def test_misses_are_counted_per_group(self):
+        men = self.measure()["by"]["sex"]["M"]
+        self.assertEqual((men["different_person_pairs"], men["false_match"]["trials"]), (0, 0))
+        self.assertEqual(men["false_non_match_one_pair_per_person"]["count"], 1)
+
+    def test_fields_are_also_grouped_together(self):
+        self.assertEqual(self.measure()["by"]["sex_and_tone"]["F V"]["people"], 2)
+
+    def test_reads_a_csv_and_refuses_mixed_labels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "set.csv"
+            path.write_text("path,person,sex\nx/1.jpg,ann,F\nx/2.jpg,ann,F\n")
+            fields, items = demographics.read_labeled(path)
+            self.assertEqual((fields, items[1]), (["sex"], (Path(tmp) / "x/2.jpg", "ann", {"sex": "F"})))
+            path.write_text("path,person,sex\nx/1.jpg,ann,F\nx/2.jpg,ann,M\n")
+            with self.assertRaises(SystemExit):
+                demographics.read_labeled(path)
+            path.write_text("path,sex\nx/1.jpg,F\n")
+            with self.assertRaises(SystemExit):
+                demographics.read_labeled(path)
+
+
 @unittest.skipUnless(__import__("importlib.util").util.find_spec("pyarrow"), "pyarrow is not installed")
 class PhotosTests(unittest.TestCase):
     def write(self, folder, names=None):

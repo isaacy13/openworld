@@ -965,6 +965,16 @@ def measure_demographics(args, vectors, data, threshold):
     return section, gate_summary(rows, paths)
 
 
+def measure_group_set(args, vectors, threshold):
+    """A licensed set with identities and group labels (decisions §25), when one is given."""
+    fields, items = demographics.read_labeled(Path(args.group_set))
+    paths = [str(p) for p, _, _ in items]
+    rows = vectors.rows(paths)
+    chosen = [center_face(rows[p]) for p in paths]
+    section = demographics.measure_labeled(fields, items, [f if is_compared(f) else None for f in chosen], threshold, args.group_set_name)
+    return section, gate_summary(rows, paths)
+
+
 # Files to scan.
 
 
@@ -1782,7 +1792,7 @@ def check(curve, published, notes=None):
 
 
 def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality, hardware_info, poster_domain=None, small_faces=None,
-                demographic=None):
+                demographic=None, group_set=None):
     """The curve file. `sample` names the sample sizes, or is None for a full run.
 
     `real_posters_allowed` and the picker line come from the poster-photo gate."""
@@ -1819,6 +1829,7 @@ def build_curve(bundle, manifest, threshold, cutoff, sample, lfw, held_out, scan
         "scans": scans,
         "wider_face_val": wider,
         **({"demographics": demographic} if demographic else {}),
+        **({"groups_with_identities": group_set} if group_set else {}),
         "poster_domain": poster_domain,
         "quality": quality,
         "hardware": hardware_info,
@@ -1848,6 +1859,8 @@ def main():
     parser.add_argument("--people", type=int, help="LFW identities to sample; every identity and the ten folds when absent")
     parser.add_argument("--wider-images", type=int, help="WIDER validation images to sample; all when absent")
     parser.add_argument("--fairface-images", type=int, help="FairFace validation photos to sample; all when absent")
+    parser.add_argument("--group-set", help="a licensed set with identities and group labels, as a CSV (eval/demographics.py read_labeled)")
+    parser.add_argument("--group-set-name", help="the set's name, license, and version, written to the curve")
     parser.add_argument("--scan-people", type=int, default=100)
     parser.add_argument("--video-people", type=int, default=20)
     parser.add_argument("--variant-people", type=int, help="found enrolled people to put in phone-made files; all when absent")
@@ -1860,6 +1873,8 @@ def main():
     device.add_argument("--vectors-only", metavar="DIR", help="on a device: make every vector the measurement reads into DIR, and count nothing")
     device.add_argument("--vectors-from", metavar="DIR", help="count a device's vectors from DIR (--vectors-only) instead of making them here")
     args = parser.parse_args()
+    if args.group_set and not args.group_set_name:
+        raise SystemExit("--group-set needs --group-set-name. Refusing.")
     if not args.vectors_only and not args.bin:
         raise SystemExit("--bin is needed unless --vectors-only. Refusing.")
     if not args.no_posters:
@@ -1882,6 +1897,9 @@ def main():
     wider, quality["wider_face_val"] = measure_wider(args, vectors, data)
     held_out, held_quality = measure_held_out(args, vectors, data, threshold)
     demographic, held_quality["fairface"] = measure_demographics(args, vectors, data, threshold)
+    group_set = None
+    if args.group_set:
+        group_set, held_quality["group_set"] = measure_group_set(args, vectors, threshold)
     if args.vectors_only:
         (cache / DEVICE_FILE).write_text(json.dumps(vectors.describe(bench(args) if args.bin else None), indent=2) + "\n")
         print(f"vectors made in {cache}", file=sys.stderr)
@@ -1896,7 +1914,7 @@ def main():
               "video_people": args.video_people, "variant_people": args.variant_people,
               "posters": args.posters, "fairface_images": args.fairface_images} if args.people is not None else None
     curve = build_curve(args.bundle, manifest, threshold, cutoff, sample, lfw, held_out, scans, wider, quality,
-                        hardware(args, vectors.providers, scan_providers, vectors.device), poster_domain, small, demographic)
+                        hardware(args, vectors.providers, scan_providers, vectors.device), poster_domain, small, demographic, group_set)
     gate = curve["poster_domain"]["gate"]
     print(f"real posters {'allowed' if gate['allowed'] else 'off'}: " + ("; ".join(gate["failures"]) or "the poster-photo check passed"),
           file=sys.stderr)
