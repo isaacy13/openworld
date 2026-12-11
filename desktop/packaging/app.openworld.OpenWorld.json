@@ -1,0 +1,73 @@
+{
+  "id": "app.openworld.OpenWorld",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "46",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": ["org.freedesktop.Sdk.Extension.rust-stable"],
+  "command": "openworld-desktop",
+  "finish-args": [
+    "--share=ipc",
+    "--share=network",
+    "--socket=fallback-x11",
+    "--socket=wayland",
+    "--device=dri"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin",
+    "env": {
+      "CARGO_HOME": "/run/build/openworld-desktop/cargo",
+      "CARGO_NET_OFFLINE": "true"
+    }
+  },
+  "cleanup": ["/include", "/lib/pkgconfig", "/share/doc", "/share/man", "*.a"],
+  "modules": [
+    {
+      "name": "ffmpeg",
+      "config-opts": [
+        "--disable-debug",
+        "--disable-doc",
+        "--disable-static",
+        "--enable-shared",
+        "--disable-network",
+        "--disable-ffplay",
+        "--disable-autodetect"
+      ],
+      "cleanup": ["/share/ffmpeg"],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/FFmpeg/FFmpeg.git",
+          "tag": "n7.1.1",
+          "commit": "db69d06eeeab4f46da15030a80d539efb4503ca8"
+        }
+      ]
+    },
+    {
+      "name": "openworld-desktop",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 scripts/build_opencv.py --jobs $FLATPAK_BUILDER_N_JOBS",
+        "cargo --offline build --release --manifest-path desktop/Cargo.toml",
+        "install -Dm755 desktop/target/release/openworld-desktop /app/bin/openworld-desktop",
+        "mkdir -p /app/bin/bundles && for b in bundles/*/; do install -Dm644 \"$b\"manifest.toml /app/bin/\"$b\"manifest.toml; for c in \"$b\"curve*.json; do if [ -f \"$c\" ]; then install -Dm644 \"$c\" /app/bin/\"$c\"; fi; done; done",
+        "install -Dm644 desktop/packaging/app.openworld.OpenWorld.desktop /app/share/applications/app.openworld.OpenWorld.desktop",
+        "install -Dm644 desktop/packaging/app.openworld.OpenWorld.metainfo.xml /app/share/metainfo/app.openworld.OpenWorld.metainfo.xml",
+        "install -Dm644 desktop/packaging/app.openworld.OpenWorld.svg /app/share/icons/hicolor/scalable/apps/app.openworld.OpenWorld.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": ["desktop/target", "core/target", "third_party", ".git"]
+        },
+        {
+          "type": "file",
+          "url": "https://files.pythonhosted.org/packages/6b/51/33b8c7255f3bdd920d6238aa478faf1e2136d5a51f17d826c13902ca7195/opencv_python_headless-5.1.0.95.tar.gz",
+          "sha256": "9002add14b121b9a0d64dcaff48e5cac69a7987efcf2847f7db075c2d3b9633b",
+          "dest": "third_party/opencv/work"
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}

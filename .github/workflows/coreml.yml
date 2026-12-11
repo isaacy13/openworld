@@ -1,0 +1,111 @@
+name: coreml
+# Apple's engine (decisions §22, docs/engine-handoff.md): YuNet and SFace converted to Core ML
+# from the pinned ONNX files, twice to show the conversion gives the same bytes, then run on
+# the same LFW faces and frames as workflow engines and compared with OpenCV DNN, the Linux
+# engine the published curve was measured on. Measures only; it changes nothing the app uses.
+on:
+  workflow_dispatch:
+  # A manual run needs this file on the default branch. Until then, a change to it or its scripts runs it.
+  push:
+    paths: [".github/workflows/coreml.yml", "eval/coreml/**", "core/openworld-core/**", "core/openworld-cli/**", "bundles/fast/manifest.toml"]
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    # The owner's Mac: GitHub's macOS runners are virtual machines with no Neural Engine to
+    # time. APPLE_RUNNER names it when set; else the labels every self-hosted Apple-silicon Mac has.
+    runs-on: ${{ vars.APPLE_RUNNER != '' && fromJSON(format('["{0}"]', vars.APPLE_RUNNER)) || fromJSON('["self-hosted","macOS","ARM64"]') }}
+    timeout-minutes: 150
+    # Two copies, so each idle Mac normally takes one: the raw outputs of two Macs show whether
+    # one curve and one load-time record can serve both.
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [a, b]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # setup-python installs only under /Users/runner, GitHub's own Macs; this Mac's Python 3.12
+      # (Homebrew: brew install python@3.12) makes a fresh environment for each run instead. Every Mac
+      # with these labels needs it: the job runs on whichever is free.
+      - name: Python 3.12 from this Mac, in a fresh environment
+        run: |
+          py=$(command -v python3.12 || ls /opt/homebrew/bin/python3.12 2>/dev/null || true)
+          if [ -z "$py" ]; then echo "::error::No Python 3.12 on this Mac. Run: brew install python@3.12"; exit 1; fi
+          "$py" -m venv --clear "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - run: python -m pip install numpy==2.1.3 pillow==13.0.0 opencv-python-headless==5.1.0.95 onnx==1.23.2 onnx2torch==1.5.15 torch==2.7.0 coremltools==9.0
+      - run: python scripts/fetch_weights.py fast
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/openworld-eval/lfw.tgz
+          key: public-faces-${{ hashFiles('eval/real_faces.py') }}-${{ github.run_id }}
+          restore-keys: public-faces-
+      - run: python eval/engines/engines.py inputs --out "$RUNNER_TEMP/inputs"
+      # Python's hash seed is fixed: coremltools passes walk sets, whose order it changes.
+      - name: convert twice; the packages must be the same bytes
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml"
+          python eval/coreml/convert.py --models bundles/fast/weights --out "$RUNNER_TEMP/coreml-again" > /dev/null
+          if diff "$RUNNER_TEMP/coreml/digests.json" "$RUNNER_TEMP/coreml-again/digests.json"; then
+            echo "same bytes"
+          else
+            echo "::warning::the conversion is not deterministic"
+            python eval/coreml/convert.py --spec-diff "$RUNNER_TEMP/coreml" "$RUNNER_TEMP/coreml-again" | head -80
+          fi
+          # The bundle's copies, made before anything opens a package: coremltools can rewrite a
+          # package it opens, and the core checks these against the manifest's pins.
+          rm -rf bundles/fast/coreml && mkdir -p bundles/fast/coreml
+          cp -R "$RUNNER_TEMP"/coreml/*-fp32.mlpackage bundles/fast/coreml/
+          python eval/coreml/convert.py --check bundles/fast/coreml "$RUNNER_TEMP/coreml/digests.json"
+      - name: run OpenCV DNN (the reference) and Core ML on the CPU and on every unit
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          python eval/engines/engines.py run --engine opencv --models bundles/fast/weights --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/opencv" --threads 4
+          for e in coreml-cpu coreml-ne coreml-gpu; do
+            python eval/engines/engines.py run --engine "$e" --models "$RUNNER_TEMP/coreml" --inputs "$RUNNER_TEMP/inputs" --out "$RUNNER_TEMP/results/$e" --threads 0
+            python eval/engines/engines.py compare --ref "$RUNNER_TEMP/results/opencv" --other "$RUNNER_TEMP/results/$e" > "$RUNNER_TEMP/results/compare-$e.json" || true
+          done
+      # The core itself on Core ML: the packages checked against the manifest's pins, compiled,
+      # and run on the CPU path and the GPU path, with the GPU's drift from the CPU.
+      - name: Rust (rustup's installer, when this Mac has none; rust-toolchain.toml picks 1.97.0)
+        run: |
+          if ! command -v rustup >/dev/null && [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: the core on Core ML (openworld bench)
+        run: |
+          python eval/coreml/convert.py --check bundles/fast/coreml "$RUNNER_TEMP/coreml/digests.json"
+          cargo build --release --manifest-path core/Cargo.toml -p openworld-cli
+          core/target/release/openworld --bundles bundles --json bench --bundle fast | tee "$RUNNER_TEMP/results/bench.json"
+      # The load-time check (decisions §22): the fast path keeps itself only when it matches its curve's record.
+      - name: the fast path's check holds on this Mac
+        run: cargo test --release --manifest-path core/Cargo.toml -p openworld-core --no-default-features --features coreml,fixture -- --ignored the_fast_paths_check_holds_here
+      - name: where each package runs, and how fast, on each compute unit setting
+        run: python eval/coreml/plan.py --packages "$RUNNER_TEMP/coreml"
+      - name: print the results
+        if: always()
+        run: |
+          sysctl -n machdep.cpu.brand_string; sw_vers
+          cat "$RUNNER_TEMP"/coreml/digests.json "$RUNNER_TEMP"/results/*/timing.json "$RUNNER_TEMP"/results/compare-*.json || true
+          # The same bytes on two Macs means one curve and one load-time record serve both.
+          (cd "$RUNNER_TEMP/results" && shasum -a 256 */*.f32) || true
+          # Whether opening the packages with coremltools changed them.
+          python eval/coreml/convert.py --check "$RUNNER_TEMP/coreml" "$RUNNER_TEMP/coreml/digests.json" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: coreml-${{ matrix.copy }}-${{ runner.name }}
+          retention-days: 14
+          path: |
+            ${{ runner.temp }}/coreml
+            ${{ runner.temp }}/results/*/timing.json
+            ${{ runner.temp }}/results/compare-*.json
+            ${{ runner.temp }}/results/*/*.f32
+            ${{ runner.temp }}/results/bench.json
