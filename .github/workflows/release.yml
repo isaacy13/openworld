@@ -74,6 +74,7 @@ jobs:
         run: |
           if (-not $env:WINDOWS_CERTIFICATE_PFX_BASE64) {
             Write-Output "::notice::No Windows signing certificate in the repository secrets (WINDOWS_CERTIFICATE_PFX_BASE64, WINDOWS_CERTIFICATE_PASSWORD). openworld.exe is not signed."
+            "UNSIGNED=-unsigned" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
             exit 0
           }
           $pfx = Join-Path $env:RUNNER_TEMP "release.pfx"
@@ -91,7 +92,7 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           ORT: ${{ matrix.ort }}
           EXE: ${{ matrix.exe }}
-        run: python scripts/package_release.py --name "openworld-cli-$TAG-$PLATFORM" --platform "$ORT" --program "core/target/release/$EXE" --out dist --keep
+        run: python scripts/package_release.py --name "openworld-cli-$TAG-$PLATFORM$UNSIGNED" --platform "$ORT" --program "core/target/release/$EXE" --out dist --keep
       - name: Fast weights for the smoke test, kept only when the pinned SHA-256 matches
         run: python scripts/fetch_weights.py fast
       # bench loads the models: on Windows through the ONNX Runtime packed beside the program, which
@@ -102,11 +103,11 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           EXE: ${{ matrix.exe }}
         run: |
-          program="dist/openworld-cli-$TAG-$PLATFORM/$EXE"
+          program="dist/openworld-cli-$TAG-$PLATFORM$UNSIGNED/$EXE"
           "$program" --version
           "$program" --json bundles
           "$program" --bundles bundles --json bench
-          rm -rf "dist/openworld-cli-$TAG-$PLATFORM"
+          rm -rf "dist/openworld-cli-$TAG-$PLATFORM$UNSIGNED"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-cli-${{ matrix.platform }}
@@ -242,15 +243,19 @@ jobs:
       - name: core XCFramework
         run: apple/scripts/build-core.sh
       - run: cargo build --release --locked --manifest-path core/Cargo.toml -p openworld-cli
-      - name: signing keychain (when the owner's certificate is in the secrets)
+      - name: signing keychain (when the owner's certificate and notary key are in the secrets)
         env:
           APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_NOTARY_KEY_P8_BASE64: ${{ secrets.APPLE_NOTARY_KEY_P8_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: |
-          if [ -z "$APPLE_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_SIGNING_IDENTITY" ]; then
-            echo "::notice::No Apple signing certificate in the repository secrets (APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY). The macOS CLI and the XCFramework are not signed."
-            echo "APPLE_SIGN=0" >> "$GITHUB_ENV"
+          # All or nothing: a Developer ID program that is not notarized does not open on a Mac.
+          if [ -z "$APPLE_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_SIGNING_IDENTITY" ] || [ -z "$APPLE_NOTARY_KEY_P8_BASE64" ] || [ -z "$APPLE_NOTARY_KEY_ID" ] || [ -z "$APPLE_NOTARY_ISSUER_ID" ]; then
+            echo "::notice::The repository secrets lack an Apple signing certificate (APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY) or a notary key (APPLE_NOTARY_KEY_P8_BASE64, APPLE_NOTARY_KEY_ID, APPLE_NOTARY_ISSUER_ID). The macOS CLI and the XCFramework are not signed."
+            echo "UNSIGNED=-unsigned" >> "$GITHUB_ENV"
             exit 0
           fi
           keychain="$RUNNER_TEMP/release.keychain-db"
@@ -264,31 +269,45 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" > /dev/null
           read -r -a existing <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
           security list-keychains -d user -s "$keychain" "${existing[@]}"
-          echo "APPLE_SIGN=1" >> "$GITHUB_ENV"
           echo "APPLE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: sign OpenWorld's own files
-        if: env.APPLE_SIGN == '1'
+        if: env.APPLE_KEYCHAIN != ''
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
-          # Notarizing the CLI is not set up.
-          codesign --force --timestamp --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" core/target/release/openworld
+          # Notarization requires the hardened runtime on the program.
+          codesign --force --timestamp --options runtime --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" core/target/release/openworld
           codesign --force --timestamp --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" apple/build/OpenWorldCore.xcframework
           codesign --verify --verbose core/target/release/openworld apple/build/OpenWorldCore.xcframework
+      # A bare program cannot carry the ticket, so macOS looks it up online the first time it runs.
+      - name: notarize the CLI
+        if: env.APPLE_KEYCHAIN != ''
+        env:
+          APPLE_NOTARY_KEY_P8_BASE64: ${{ secrets.APPLE_NOTARY_KEY_P8_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$key"' EXIT
+          echo "$APPLE_NOTARY_KEY_P8_BASE64" | base64 --decode > "$key"
+          ditto -c -k core/target/release/openworld "$RUNNER_TEMP/notarize.zip"
+          result="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$key" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait --timeout 30m --output-format json)"
+          echo "$result"
+          test "$(plutil -extract status raw -o - - <<< "$result")" = Accepted
       - name: pack
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          python scripts/package_release.py --name "openworld-cli-$TAG-macos-arm64" --platform macos-arm64 --program core/target/release/openworld --out dist --keep
+          python scripts/package_release.py --name "openworld-cli-$TAG-macos-arm64$UNSIGNED" --platform macos-arm64 --program core/target/release/openworld --out dist --keep
           python scripts/fetch_weights.py fast
           python -m pip install numpy==2.1.3 onnx==1.23.2 onnx2torch==1.5.15 torch==2.7.0 coremltools==9.0
           # The Core ML packages, made from the pinned weights; the core checks them against their pins.
           PYTHONHASHSEED=0 python eval/coreml/convert.py --models bundles/fast/weights --out bundles/fast/coreml
-          "dist/openworld-cli-$TAG-macos-arm64/openworld" --version
-          "dist/openworld-cli-$TAG-macos-arm64/openworld" --bundles bundles --json bench
-          rm -rf "dist/openworld-cli-$TAG-macos-arm64"
+          "dist/openworld-cli-$TAG-macos-arm64$UNSIGNED/openworld" --version
+          "dist/openworld-cli-$TAG-macos-arm64$UNSIGNED/openworld" --bundles bundles --json bench
+          rm -rf "dist/openworld-cli-$TAG-macos-arm64$UNSIGNED"
           # ditto keeps the framework's symlinks and signature.
-          ditto -c -k --sequesterRsrc --keepParent apple/build/OpenWorldCore.xcframework "dist/OpenWorldCore-$TAG.xcframework.zip"
+          ditto -c -k --sequesterRsrc --keepParent apple/build/OpenWorldCore.xcframework "dist/OpenWorldCore-$TAG$UNSIGNED.xcframework.zip"
       - name: remove the signing keychain
         if: always() && env.APPLE_KEYCHAIN != ''
         run: security delete-keychain "$APPLE_KEYCHAIN" || true
