@@ -2,5 +2,5 @@
 .swiftpm/
 Package.resolved
 build/
-OpenWorld.xcodeproj/
+OpenWorld*.xcodeproj/
 DerivedData/
