@@ -239,6 +239,15 @@ The owner's goal is high precision. The specs listed a demographic evaluation as
 - Still open: false matches at the cutoff and misses, by group, on a set with identities and group labels, for example one whose license allows evaluating fairness. The public candidates found so far are under research agreements or need an application.
 - **The owner applies for such a set** (2026-12-08), for example Meta's Casual Conversations, made for fairness evaluation. The evaluation is ready for it: `real_faces.py --group-set` reads a CSV of photos with a person and group fields, on the machine that holds the licensed set, and writes `groups_with_identities` to the curve: false matches and misses at the threshold and the score at FMR 1e-3 to 1e-6, for each group with enough pairs. A group's score is reported only when it has at least 1 / FMR pairs; before this, FairFace's two smallest groups (60 and over; Middle Eastern women) showed their single highest score at 1e-5. A threshold that holds for every group is decided on that measurement, not before.
 
+## 26. Claude's security review is the launch review (2026-12-22)
+
+The owner chose a published security review by Claude in place of an outside audit before launch.
+
+- The published review gives its scope, date, and findings, and says plainly that it is not independent: Claude wrote most of the code it reviewed.
+- It is published after its findings are fixed and the review is repeated on the fixed code.
+- Nothing may say OpenWorld was independently audited. An outside audit can still be added later.
+- The computer-vision review keeps its rule: an independent one, or a plain statement that it was not done.
+
 ## Still open
 
-Legal review, measured phone heat and battery on named devices, signed release binaries, an independent audit, false match and miss rates by group at the cutoff on a set with identities (§25: FairFace shows children and some races score closer together, by an amount not measured at the cutoff), and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+Legal review, measured phone heat and battery on named devices, signed release binaries, a published security review ([§26](#26-claudes-security-review-is-the-launch-review-2026-12-22)), false match and miss rates by group at the cutoff on a set with identities (§25: FairFace shows children and some races score closer together, by an amount not measured at the cutoff), and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.

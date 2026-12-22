@@ -55,7 +55,7 @@ Proofs: airplane-mode fixture Analyze; packet capture of import→delete with no
 
 **Eval.** Claim only: locally ranks **possible candidates** on a named protocol. Synthetic/consented fixtures — not operational user media. Publish: fixture rights; exact models/gates/hardware; FMR/FNMR + CI; detect/quality recall; video miss-rate vs cadence; named-device thermal/RAM; subgroup breakdowns only where fixtures support them (else “unknown”); known fails (small/pose/blur/occlusion/aging/look-alikes/stale source/`measured` misses/unauthenticated media); regression lock. A low aggregate FMR does not identify a person. No below-threshold neighbors in the UI.
 
-**Before public v0:** independent security review (publish scope/date/findings); independent CV review or an explicit “we didn’t do one”; privacy/legal per jurisdiction/source; usability that people don’t read on-device/empty as proof or go confront someone; vuln channel, changelog, source-record removal, rollback.
+**Before public v0:** Claude's security review, labeled as not independent (publish scope/date/findings; [decisions §26](decisions.md)); independent CV review or an explicit “we didn’t do one”; privacy/legal per jurisdiction/source; usability that people don’t read on-device/empty as proof or go confront someone; vuln channel, changelog, source-record removal, rollback.
 
 | v0 may claim, if the evidence exists | Must not claim |
 | --- | --- |
@@ -64,6 +64,6 @@ Proofs: airplane-mode fixture Analyze; packet capture of import→delete with no
 | Ranks candidates vs a small current public package | Identifies, authenticates the file, locates someone, or is for enforcement. Empty ≠ clearance. Missing ≠ accusation. |
 | Named models produced published metrics on disclosed fixtures | Real-world accuracy outside those fixtures |
 | Matching off when the FBI cache is missing, expired, or the stored body hash mismatches; model-file hashes match git / the GitHub release | Unofficial builds or a compromised OS still enforce those checks |
-| Specifically published independent review(s) | A general audit, biometric certification, or lawful deployment everywhere |
+| Specifically published review(s), each labeled independent or not | A general audit, biometric certification, or lawful deployment everywhere |
 
 Missing boxes are release limitations — not hidden behind “open source.”

@@ -34,7 +34,7 @@ These still block a public app. They do not block writing the fixture CLI. The m
 
 - Legal review per jurisdiction and source, and a DPIA where one is required.
 - Named-device phone thermal and RAM (a laptop run is not that proof).
-- Signed binaries, checksums, SBOM, provenance, and an independent security or CV review.
+- Signed binaries, checksums, SBOM, provenance, a published security review ([decisions §26](decisions.md)), and an independent CV review or a statement that none was done.
 - Usability checks that on-device and empty are not read as proof, and that nobody is nudged to approach.
 
 ## Out of scope for MVP

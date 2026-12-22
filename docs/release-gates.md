@@ -25,7 +25,7 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 - [ ] **Phone thermals** measured on named phones (below).
 - [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)). FairFace measured part of it (decisions §25): children and some races score closer together, so false matches are more likely for them; the rate at the cutoff and misses by group need a set with identities.
 - [ ] **Signed binaries**: the owner's signing keys set as repository secrets (below).
-- [ ] **Independent audit** (below).
+- [ ] **Security review** published (below).
 
 ## Still blocks a public app
 
@@ -53,9 +53,9 @@ It blocks a public app because the install people download has to be the build t
 
 The harness is a local developer CLI on fixtures. It is not a published install.
 
-### Independent audit
+### Security review
 
-An independent security review, and an independent computer-vision review — or a plain statement that the vision review was not done.
+Claude's security review, published with its scope, date, and findings and labeled as not independent ([decisions §26](decisions.md)), and an independent computer-vision review — or a plain statement that the vision review was not done.
 
 It blocks a public app because publishing the source is not a review of the threat model or the error rates.
 
