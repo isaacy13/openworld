@@ -7,6 +7,7 @@
 mod common;
 
 use common::*;
+use image::RgbImage;
 use openworld_core::copy;
 use openworld_core::decode::{self, container_created};
 use openworld_core::ffi;
@@ -16,7 +17,7 @@ use openworld_core::{DecodeEnd, MediaFacts};
 use serde_json::json;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime};
@@ -365,7 +366,7 @@ fn a_phone_job_that_declares_a_hundred_frames_and_pushes_two_is_incomplete() {
     let lab = Lab::new();
     let scene = openworld_core::fixture::demo_scene().image;
     let mut req = lab.request(lab.path("clip.mov"));
-    req.media = Some(MediaFacts { width: W, height: H, fps: 30.0, frames: 100, duration_sec: 0.0, video: true, container_unix: None });
+    req.media = Some(MediaFacts { width: W, height: H, fps: 30.0, frames: 100, video: true, ..Default::default() });
     let mut job = open_pushed_job(&req, SystemTime::now()).unwrap();
     assert_eq!(job.declared_frames, Some(100));
     for i in 0..2 {
@@ -404,4 +405,146 @@ fn a_video_stretched_past_the_pixel_limit_by_its_sample_aspect_is_refused() {
     encode(lab.dir.path(), &[blank(1920, 1080), blank(1920, 1080)], 25, &["-c:v", "libx264", "-vf", "setsar=100"], &clip);
     assert!(matches!(decode::probe(&clip), Err(decode::MediaError::TooLarge)));
     assert_refused(&lab.scan(&clip), copy::R_TOO_LARGE);
+}
+
+// Files altered so that part of them is not read. None may end as a complete scan of the rest.
+
+/// Blank, then the marker, as an animated file FFmpeg writes with these options.
+fn late_marker(lab: &Lab, name: &str, options: &[&str]) -> Vec<u8> {
+    let movie = lab.path(name);
+    encode(lab.dir.path(), &[plain(0), plain(1), scene(MISSING_ID, &[2]).0], 2, options, &movie);
+    fs::read(&movie).unwrap()
+}
+
+#[test]
+fn an_animated_webp_with_bytes_after_its_end_keeps_every_frame() {
+    let lab = Lab::new();
+    let mut bytes = late_marker(&lab, "whole.webp", &["-c:v", "libwebp_anim", "-lossless", "1"]);
+    bytes.extend_from_slice(&[0xFF; 16]);
+    let report = lab.scan(lab.write("junk.webp", &bytes));
+    assert_eq!(report.status, Status::Complete, "{}", describe(&report));
+    assert_eq!(report.counts.frames_decoded, 3, "{}", describe(&report));
+    assert_passed_at(&report, 2);
+}
+
+#[test]
+fn a_picture_cut_short_is_not_complete_on_a_computer_or_a_phone() {
+    let lab = Lab::new();
+    let still = scene(MISSING_ID, &[0]).0;
+    for (name, bytes) in [
+        ("cut.webp", late_marker(&lab, "w.webp", &["-c:v", "libwebp_anim", "-lossless", "1"])),
+        ("cut.gif", late_marker(&lab, "g.gif", &[])),
+        ("cut.apng", late_marker(&lab, "p.apng", &["-f", "apng"])),
+        ("cut.png", png_bytes(&still)),
+        ("cut.jpg", jpeg_bytes(&still)),
+    ] {
+        assert!(!decode::cut_short(&lab.write("whole", &bytes)), "{name} whole");
+        for keep in [bytes.len() / 2, bytes.len() * 9 / 10, bytes.len() - 13] {
+            let cut = lab.write(name, &bytes[..keep]);
+            let report = lab.scan(&cut);
+            assert_ne!(report.status, Status::Complete, "{name} at {keep}: {}", describe(&report));
+            assert_not_a_silent_clearance(&report);
+            let mut req = lab.request(&cut);
+            req.media = Some(MediaFacts { width: W, height: H, frames: 1, ..Default::default() });
+            let mut job = open_pushed_job(&req, SystemTime::now()).unwrap();
+            assert!(job.engine().push(0, &blank(W, H), &mut |_| {}));
+            let pushed = job.finish(DecodeEnd { clean: true, declared_frames: Some(1), reason: None }, &mut |_| {});
+            assert_incomplete(&pushed, copy::NOT_FULLY_DECODED);
+        }
+    }
+}
+
+#[test]
+fn a_motion_photo_with_bytes_after_its_clip_still_has_its_clip_scanned() {
+    let lab = Lab::new();
+    let (shown, _) = scene(MISSING_ID, &frames(0..6));
+    let movie = lab.path("clip.mp4");
+    encode(lab.dir.path(), &sequence(8, 0..6, &shown), 10, H264, &movie);
+    let clip = fs::read(&movie).unwrap();
+    let xmp = motion_directory("1", "image/jpeg", clip.len(), "");
+    let mut bytes = jpeg_with_xmp(&jpeg_bytes(&blank(64, 64)), xmp.as_bytes(), &clip);
+    bytes.extend_from_slice(&[0; 32]);
+    let photo = lab.write("junk.jpg", &bytes);
+    assert!(decode::has_motion_clip(&photo));
+    let report = lab.scan(&photo);
+    assert_eq!(report.counts.frames_decoded, 9, "{}", describe(&report));
+    assert_candidate(&report, MISSING_POSTER);
+}
+
+#[test]
+fn a_damaged_video_gives_the_same_incomplete_answer_every_time() {
+    let lab = Lab::new();
+    let clip = lab.path("clip.mp4");
+    let pictures: Vec<_> = (0..32).map(plain).collect();
+    encode(lab.dir.path(), &pictures, 16, &["-c:v", "libx264", "-pix_fmt", "yuv420p", "-qp", "0"], &clip);
+    let mut bytes = fs::read(&clip).unwrap();
+    let data = bytes.windows(4).position(|w| w == b"mdat").unwrap();
+    let at = data + (bytes.len() - data) / 3;
+    bytes[at..at + 30].iter_mut().for_each(|b| *b ^= 0x5A);
+    let damaged = lab.write("damaged.mp4", &bytes);
+    let first = lab.scan(&damaged);
+    assert_eq!(first.status, Status::Incomplete, "{}", describe(&first));
+    for _ in 0..8 {
+        assert_eq!(lab.scan(&damaged).counts.frames_decoded, first.counts.frames_decoded);
+    }
+}
+
+/// Eight pictures of one size, then the marker in four of another, in one file.
+fn changing(lab: &Lab, name: &str, first: &RgbImage, then: &RgbImage) -> PathBuf {
+    let mut list = String::new();
+    for (part, picture, count) in [("a.ts", first, 8), ("b.ts", then, 4)] {
+        let part = lab.path(part);
+        encode(lab.dir.path(), &vec![picture.clone(); count], 10, H264_INTRA, &part);
+        list += &format!("file '{}'\n", part.display());
+    }
+    let list = lab.write("list.txt", list.as_bytes());
+    let clip = lab.path(name);
+    ffmpeg(["-f", "concat", "-safe", "0", "-i", list.to_str().unwrap(), "-c", "copy", clip.to_str().unwrap()]);
+    clip
+}
+
+#[test]
+fn a_smaller_picture_later_in_a_video_is_scanned_unstretched() {
+    let lab = Lab::new();
+    let (shown, _) = scene(MISSING_ID, &frames(8..12));
+    let report = lab.scan(changing(&lab, "smaller.mkv", &blank(W, H + 320), &shown));
+    assert_complete(&report);
+    assert_eq!(report.counts.frames_decoded, 12);
+    assert!(!report.tracks.is_empty(), "{}", describe(&report));
+}
+
+#[test]
+fn a_larger_picture_later_in_a_video_is_not_shrunk_out_of_sight() {
+    let lab = Lab::new();
+    let (shown, _) = scene(MISSING_ID, &frames(8..12));
+    for (name, first) in [("tiny.mkv", blank(64, 64)), ("turned.mkv", blank(H, W))] {
+        let report = lab.scan(changing(&lab, name, &first, &shown));
+        assert_incomplete(&report, copy::NOT_FULLY_DECODED);
+    }
+}
+
+#[test]
+fn a_second_video_track_is_named_in_the_report() {
+    let lab = Lab::new();
+    let (one, two) = (lab.path("one.mp4"), lab.path("two.mp4"));
+    encode(lab.dir.path(), &[plain(0), plain(1)], 10, H264, &one);
+    remux(&one, &["-map", "0", "-map", "0", "-c", "copy"], &two);
+    assert!(!codes(&lab.scan(&one).warnings).contains(&"other_video_unread"));
+    assert!(codes(&lab.scan(&two).warnings).contains(&"other_video_unread"));
+    let mut req = lab.request(&two);
+    req.media = Some(MediaFacts { width: W, height: H, frames: 2, fps: 10.0, video: true, other_videos: true, ..Default::default() });
+    let report = open_pushed_job(&req, SystemTime::now()).unwrap().finish(DecodeEnd::default(), &mut |_| {});
+    assert!(codes(&report.warnings).contains(&"other_video_unread"));
+}
+
+#[test]
+fn a_playlist_that_names_another_file_is_refused() {
+    let lab = Lab::new();
+    encode(lab.dir.path(), &[plain(0), plain(1)], 10, &["-c:v", "libx264", "-pix_fmt", "yuv420p", "-f", "mpegts"], &lab.path("other.ts"));
+    for (name, text) in [
+        ("list.mp4", "ffconcat version 1.0\nfile other.ts\n"),
+        ("list.m3u8", "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1.0,\nother.ts\n#EXT-X-ENDLIST\n"),
+    ] {
+        assert_refused(&lab.scan(lab.write(name, text.as_bytes())), copy::R_BAD_CODEC);
+    }
 }

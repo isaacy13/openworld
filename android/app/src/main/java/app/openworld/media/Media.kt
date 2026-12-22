@@ -23,6 +23,8 @@ data class MediaInfo(
      * in the file and ends the scan Incomplete (`motion_clip_unread`), never complete.
      */
     val motionPhoto: Boolean = false,
+    /** The file holds another video track, which is not decoded. */
+    val otherVideos: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("width", width)
@@ -31,6 +33,7 @@ data class MediaInfo(
         .put("fps", fps)
         .put("duration_sec", durationSec)
         .put("video", video)
+        .put("other_videos", otherVideos)
 }
 
 /** Why a file cannot be scanned here. `code` is a core copy code or a shell `refuse_*` code. */

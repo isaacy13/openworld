@@ -9,6 +9,8 @@ use std::time::{Duration, SystemTime};
 
 /// Temporary copies live in folders named `openworld-import-<pid>` in the system temp dir.
 pub const IMPORT_PREFIX: &str = "openworld-import-";
+/// The core's copy of a motion photo's clip, a file it removes unless it is killed.
+const MOTION_PREFIX: &str = "openworld-motion-";
 /// A copy whose owner cannot be checked is kept this long.
 const IMPORT_MAX_AGE: Duration = Duration::from_secs(2 * 86400);
 
@@ -76,7 +78,7 @@ fn is_catalog(dir: &Path) -> bool {
     fs::read_dir(dir).map(|entries| entries.flatten().any(|e| e.path().join("manifest.toml").is_file())).unwrap_or(false)
 }
 
-/// Remove temporary copies left by an earlier run. Returns how many folders went.
+/// Remove temporary copies left by an earlier run. Returns how many went.
 pub fn sweep_imports(temp: &Path, now: SystemTime) -> usize {
     let Ok(entries) = fs::read_dir(temp) else {
         return 0;
@@ -85,6 +87,12 @@ pub fn sweep_imports(temp: &Path, now: SystemTime) -> usize {
     let mut removed = 0;
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with(MOTION_PREFIX) {
+            if entry.path().is_file() && !fresh(&entry.path(), now) && fs::remove_file(entry.path()).is_ok() {
+                removed += 1;
+            }
+            continue;
+        }
         let Some(pid) = name.strip_prefix(IMPORT_PREFIX).and_then(|p| p.parse::<u32>().ok()) else {
             continue;
         };
@@ -103,7 +111,12 @@ fn owner_alive(pid: u32, dir: &Path, now: SystemTime) -> bool {
     if cfg!(target_os = "linux") {
         return Path::new(&format!("/proc/{pid}")).exists();
     }
-    let modified = fs::metadata(dir).and_then(|m| m.modified()).unwrap_or(now);
+    fresh(dir, now)
+}
+
+/// Changed within `IMPORT_MAX_AGE`, or its age is unknown.
+fn fresh(path: &Path, now: SystemTime) -> bool {
+    let modified = fs::metadata(path).and_then(|m| m.modified()).unwrap_or(now);
     now.duration_since(modified).map(|age| age < IMPORT_MAX_AGE).unwrap_or(true)
 }
 
@@ -135,9 +148,12 @@ mod tests {
         for dir in [&dead, &live, &other] {
             fs::create_dir_all(dir).unwrap();
         }
-        let later = SystemTime::now() + Duration::from_secs(3 * 86400);
-        assert_eq!(sweep_imports(temp.path(), later), 1);
-        assert!(!dead.exists() && live.exists() && other.exists());
+        let clip = temp.path().join("openworld-motion-y.mp4");
+        fs::write(&clip, "x").unwrap();
+        assert_eq!(sweep_imports(temp.path(), SystemTime::now()), usize::from(cfg!(target_os = "linux")));
+        assert!(clip.exists());
+        sweep_imports(temp.path(), SystemTime::now() + Duration::from_secs(3 * 86400));
+        assert!(!dead.exists() && !clip.exists() && live.exists() && other.exists());
     }
 
     #[test]

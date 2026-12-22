@@ -121,7 +121,8 @@ class AndroidMediaReader(private val activityManager: ActivityManager) : MediaRe
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(file.path)
-            val track = videoTrack(extractor) ?: return Probe.Refused(Refusal.BAD_CODEC)
+            val tracks = videoTracks(extractor)
+            val track = tracks.firstOrNull() ?: return Probe.Refused(Refusal.BAD_CODEC)
             val format = extractor.getTrackFormat(track)
             if (tenBit(format)) return Probe.Refused(Refusal.HDR)
             if (decoderFor(format) == null) return Probe.Refused(Refusal.BAD_CODEC)
@@ -166,6 +167,7 @@ class AndroidMediaReader(private val activityManager: ActivityManager) : MediaRe
                     video = true,
                     rotation = ((rotation % 360) + 360) % 360,
                     recordedUnix = date?.let { videoTime(it) },
+                    otherVideos = tracks.size > 1,
                 ),
             )
         } finally {
@@ -194,7 +196,7 @@ class AndroidMediaReader(private val activityManager: ActivityManager) : MediaRe
         var codec: MediaCodec? = null
         try {
             extractor.setDataSource(file.path)
-            val track = videoTrack(extractor) ?: return false
+            val track = videoTracks(extractor).firstOrNull() ?: return false
             extractor.selectTrack(track)
             val input = extractor.getTrackFormat(track)
             val name = decoderFor(input) ?: return false
@@ -322,7 +324,7 @@ class AndroidMediaReader(private val activityManager: ActivityManager) : MediaRe
         }
     }
 
-    private fun videoTrack(extractor: MediaExtractor): Int? = (0 until extractor.trackCount).firstOrNull {
+    private fun videoTracks(extractor: MediaExtractor): List<Int> = (0 until extractor.trackCount).filter {
         extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true
     }
 

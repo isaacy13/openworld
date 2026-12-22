@@ -19,7 +19,7 @@ typedef void (*ow_event_fn)(const char *json, void *user);
 char *ow_call(const char *request_json, ow_event_fn on_event, void *user);
 
 /* A scan of frames the shell decodes (AVFoundation, MediaCodec). The request is a scan
- * request with "media": {width, height, frames, fps, duration_sec, video, container_unix}.
+ * request with "media": {width, height, frames, fps, duration_sec, video, container_unix, other_videos}.
  * Returns NULL on refusal and writes the refusal JSON to *refusal (free it). */
 typedef struct OwJob ow_job;
 ow_job *ow_job_start(const char *request_json, ow_event_fn on_event, void *user, char **refusal);

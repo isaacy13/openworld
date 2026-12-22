@@ -19,7 +19,7 @@ use std::fs;
 use std::time::SystemTime;
 
 fn facts(width: u32, height: u32, frames: u64, fps: f64) -> MediaFacts {
-    MediaFacts { width, height, fps, frames, duration_sec: 0.0, video: frames > 1, container_unix: None }
+    MediaFacts { width, height, fps, frames, duration_sec: 0.0, video: frames > 1, container_unix: None, other_videos: false }
 }
 
 fn pushed_request(lab: &Lab, media: MediaFacts) -> ScanRequest {

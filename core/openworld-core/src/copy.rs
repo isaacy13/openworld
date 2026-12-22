@@ -131,6 +131,7 @@ pub const FIRST_RUN: &[Copy] =
 // File warnings.
 pub const OLD_FILE: Copy = ("old_file", "This file is older than about 30 days.");
 pub const TIMESTAMP_DISAGREE: Copy = ("timestamps_disagree", "The file timestamps disagree.");
+pub const OTHER_VIDEO_UNREAD: Copy = ("other_video_unread", "This file holds another video track, which was not scanned.");
 pub const POSTERS_STALE: Copy = ("posters_stale", "The posters were fetched more than a day ago.");
 
 // Device and estimate.
@@ -370,6 +371,7 @@ pub fn product_copy() -> Value {
         NOT_REAL_PROOF,
         OLD_FILE,
         TIMESTAMP_DISAGREE,
+        OTHER_VIDEO_UNREAD,
         POSTERS_STALE,
         CPU_NOTE,
         GPU_NOTE,

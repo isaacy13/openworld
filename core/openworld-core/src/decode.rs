@@ -50,6 +50,15 @@ const MAX_HEADER_BYTES: u64 = 4 * 1024 * 1024;
 /// timestamp read grows with length, so a crafted multi-hour file could otherwise balloon
 /// memory before the frame cap refuses it. Past this the probe is stopped and fails.
 const MAX_PROBE_BYTES: usize = 64 * 1024 * 1024;
+/// What FFmpeg may open: this file only, in a format that holds its own pictures. A
+/// playlist (HLS, DASH, concat) names other files and is refused.
+const INPUT_LIMITS: [&str; 4] = [
+    "-protocol_whitelist",
+    "file",
+    "-format_whitelist",
+    "mov,matroska,avi,asf,flv,mpeg,mpegts,mpegvideo,m4v,h264,hevc,vvc,av1,obu,ivf,ogg,mxf,nut,rm,dv,mjpeg,yuv4mpegpipe,\
+     gif,apng,png_pipe,jpeg_pipe,webp_pipe,tiff_pipe,bmp_pipe,j2k_pipe,jpegxl_pipe,jpegxl_anim",
+];
 /// FFmpeg or ffprobe that writes nothing for this long is stopped: a crafted
 /// file must not hang a scan that no Stop can reach while the read blocks.
 const STALL: Duration = Duration::from_secs(120);
@@ -157,6 +166,8 @@ pub struct Probe {
     pub square_pixels: bool,
     /// Which video stream a player shows, as `v:N`. Stills leave this at 0.
     pub shown_stream: usize,
+    /// The file holds another video track, which is not read. Cover art is not one.
+    pub other_videos: bool,
     /// The last frame is the JPEG cover of a motion photo. Measured coverage reads it.
     pub motion_cover: bool,
     /// Every frame is its own picture, as the pages of a TIFF are.
@@ -198,7 +209,14 @@ pub fn probe(path: &Path) -> Result<Probe, MediaError> {
     probe_video(path)
 }
 
-pub fn for_each_frame(path: &Path, mut on_frame: impl FnMut(u64, &RgbImage) -> bool) -> Result<DecodeStats, MediaError> {
+pub fn for_each_frame(path: &Path, on_frame: impl FnMut(u64, &RgbImage) -> bool) -> Result<DecodeStats, MediaError> {
+    let mut stats = read_frames(path, on_frame)?;
+    // Decoders paint missing data gray or stop at the last whole picture, and say nothing.
+    stats.clean &= !cut_short(path);
+    Ok(stats)
+}
+
+fn read_frames(path: &Path, mut on_frame: impl FnMut(u64, &RgbImage) -> bool) -> Result<DecodeStats, MediaError> {
     if is_tiff(path) {
         return match probe_tiff(path) {
             Ok(info) => decode_tiff(path, info, &mut on_frame),
@@ -220,7 +238,7 @@ pub fn for_each_frame(path: &Path, mut on_frame: impl FnMut(u64, &RgbImage) -> b
                 stats.frames_decoded = stats.frames_decoded.saturating_add(1);
                 stats.probe.frames = stats.probe.frames.saturating_add(1);
                 stats.probe.motion_cover = true;
-                if !keep || jpeg_cut_short(path) {
+                if !keep {
                     stats.clean = false;
                 }
             } else {
@@ -242,8 +260,7 @@ pub fn for_each_frame(path: &Path, mut on_frame: impl FnMut(u64, &RgbImage) -> b
             _ => MediaError::BadCodec,
         })?;
         let keep_going = on_frame(0, &image);
-        // The JPEG decoder paints missing data gray and says nothing: a cut file is not clean.
-        return Ok(DecodeStats { frames_decoded: 1, clean: keep_going && !jpeg_cut_short(path), probe: info });
+        return Ok(DecodeStats { frames_decoded: 1, clean: keep_going, probe: info });
     }
     // An animated PNG skips the still path so every frame is read. The camera
     // tag on that file is the same turn a still PNG gets.
@@ -383,6 +400,7 @@ fn motion_video(path: &Path) -> MotionVideo {
             break;
         }
     }
+    let scan_start = file.stream_position().unwrap_or(len);
     // A value other than 1 is a still, even when a trailer still holds a clip.
     if turned_off {
         return MotionVideo::None;
@@ -403,7 +421,27 @@ fn motion_video(path: &Path) -> MotionVideo {
     if video_len.is_none() {
         return MotionVideo::Broken;
     }
-    MotionVideo::None
+    // Bytes added after the clip move it away from the end the length counts from.
+    match video_after(&mut file, scan_start) {
+        Some(start) => MotionVideo::Span { start, end: len },
+        None => MotionVideo::None,
+    }
+}
+
+/// Where a movie's `ftyp` box starts at or after `from`, if one does.
+fn video_after(file: &mut File, from: u64) -> Option<u64> {
+    file.seek(SeekFrom::Start(from)).ok()?;
+    let mut bytes = BufReader::new(file).bytes().map_while(Result::ok);
+    let mut last = [0u8; 8];
+    for read in 1u64.. {
+        last.rotate_left(1);
+        last[7] = bytes.next()?;
+        let size = u32::from_be_bytes([last[0], last[1], last[2], last[3]]);
+        if read >= 8 && &last[4..] == b"ftyp" && (16..=1024).contains(&size) {
+            return Some(from + read - 8);
+        }
+    }
+    None
 }
 
 /// The still in an AVIF or HEIF motion photo. The image crate does not read those files.
@@ -785,6 +823,7 @@ fn probe_tiff(path: &Path) -> Result<Probe, MediaError> {
         video: moving,
         square_pixels: false,
         shown_stream: 0,
+        other_videos: false,
         motion_cover: false,
         pages: moving,
     })
@@ -953,6 +992,7 @@ fn probe_tiff_player(path: &Path) -> Result<Probe, MediaError> {
         video: false,
         square_pixels: false,
         shown_stream: 0,
+        other_videos: false,
         motion_cover: false,
         pages: false,
     })
@@ -977,6 +1017,7 @@ fn decode_tiff_player(path: &Path, on_frame: &mut impl FnMut(u64, &RgbImage) -> 
         video: false,
         square_pixels: false,
         shown_stream: 0,
+        other_videos: false,
         motion_cover: false,
         pages: false,
     };
@@ -1013,6 +1054,7 @@ fn decode_tiff_player(path: &Path, on_frame: &mut impl FnMut(u64, &RgbImage) -> 
             video: false,
             square_pixels: false,
             shown_stream: 0,
+            other_videos: false,
             motion_cover: false,
             pages: false,
         },
@@ -1130,6 +1172,7 @@ fn probe_image(path: &Path) -> Option<Probe> {
         video: false,
         square_pixels: false,
         shown_stream: 0,
+        other_videos: false,
         motion_cover: false,
         pages: false,
     })
@@ -1146,7 +1189,10 @@ fn still_limits() -> image::Limits {
 /// A still's displayed size from its header, turned by its orientation tag.
 fn still_size(path: &Path) -> Option<(u32, u32)> {
     let mut reader = ImageReader::open(path).ok()?.with_guessed_format().ok()?;
-    reader.no_limits();
+    // Any size is read here and judged later. A tag that unpacks past this is not read.
+    let mut limits = image::Limits::no_limits();
+    limits.max_alloc = Some(MAX_HEADER_BYTES * 16);
+    reader.limits(limits);
     let mut decoder = reader.into_decoder().ok()?;
     let (w, h) = decoder.dimensions();
     if w == 0 || h == 0 {
@@ -1211,10 +1257,77 @@ pub fn still_from_bytes(bytes: &[u8]) -> Result<RgbImage, MediaError> {
     })
 }
 
+/// True when a JPEG, PNG, GIF, or WebP ends before its own end. Another file: false.
+pub fn cut_short(path: &Path) -> bool {
+    jpeg_cut_short(path) || png_cut_short(path) || gif_cut_short(path) || webp_chunks(path).is_some_and(|webp| webp.cut_short)
+}
+
+/// True when a PNG ends before its IEND chunk.
+fn png_cut_short(path: &Path) -> bool {
+    let Ok(mut file) = File::open(path) else {
+        return false;
+    };
+    let mut signature = [0u8; 8];
+    if file.read_exact(&mut signature).is_err() || &signature != b"\x89PNG\r\n\x1a\n" {
+        return false;
+    }
+    let mut head = [0u8; 8];
+    while file.read_exact(&mut head).is_ok() {
+        if &head[4..8] == b"IEND" {
+            return false;
+        }
+        let size = u32::from_be_bytes([head[0], head[1], head[2], head[3]]);
+        if file.seek(SeekFrom::Current(i64::from(size) + 4)).is_err() {
+            return true;
+        }
+    }
+    true
+}
+
+/// True when a GIF ends before its trailer.
+fn gif_cut_short(path: &Path) -> bool {
+    let Ok(file) = File::open(path) else {
+        return false;
+    };
+    let mut file = BufReader::new(file);
+    let mut screen = [0u8; 13];
+    if file.read_exact(&mut screen).is_err() || !matches!(&screen[..6], b"GIF87a" | b"GIF89a") {
+        return false;
+    }
+    gif_reaches_trailer(&mut file, screen[10]).is_none()
+}
+
+fn gif_reaches_trailer(file: &mut BufReader<File>, screen_flags: u8) -> Option<()> {
+    let colors = |flags: u8| if flags & 0x80 != 0 { 3i64 << ((flags & 7) + 1) } else { 0 };
+    file.seek_relative(colors(screen_flags)).ok()?;
+    let mut byte = [0u8; 1];
+    loop {
+        file.read_exact(&mut byte).ok()?;
+        match byte[0] {
+            0x3B => return Some(()),
+            // An extension's label, or a picture's descriptor, colors, and code size.
+            0x21 => file.seek_relative(1).ok()?,
+            0x2C => {
+                let mut descriptor = [0u8; 9];
+                file.read_exact(&mut descriptor).ok()?;
+                file.seek_relative(colors(descriptor[8]) + 1).ok()?;
+            }
+            _ => return None,
+        }
+        loop {
+            file.read_exact(&mut byte).ok()?;
+            if byte[0] == 0 {
+                break;
+            }
+            file.seek_relative(i64::from(byte[0])).ok()?;
+        }
+    }
+}
+
 /// True when a JPEG ends before its end-of-image marker. Segments are skipped
 /// by their lengths and scan data byte by byte, so data appended after the
 /// marker, like a motion photo's clip, is not read. Not a JPEG: false.
-pub fn jpeg_cut_short(path: &Path) -> bool {
+fn jpeg_cut_short(path: &Path) -> bool {
     let Ok(file) = File::open(path) else {
         return false;
     };
@@ -1306,7 +1419,15 @@ fn animated_png(path: &Path) -> bool {
 /// (tag, payload offset, payload size).
 type Chunk = ([u8; 4], u64, u64);
 
-fn webp_chunks(path: &Path) -> Option<(File, Vec<Chunk>)> {
+/// A WebP's chunks, as far as they can be listed.
+struct Webp {
+    file: File,
+    chunks: Vec<Chunk>,
+    /// The file ends, or cannot be listed, before the end its header declares.
+    cut_short: bool,
+}
+
+fn webp_chunks(path: &Path) -> Option<Webp> {
     let mut file = File::open(path).ok()?;
     let len = file.metadata().ok()?.len();
     let mut header = [0u8; 12];
@@ -1314,6 +1435,7 @@ fn webp_chunks(path: &Path) -> Option<(File, Vec<Chunk>)> {
     if &header[0..4] != b"RIFF" || &header[8..12] != b"WEBP" {
         return None;
     }
+    let end = 8 + u64::from(u32::from_le_bytes([header[4], header[5], header[6], header[7]]));
     let mut chunks = Vec::new();
     let mut pos = 12u64;
     while pos + 8 <= len {
@@ -1324,12 +1446,13 @@ fn webp_chunks(path: &Path) -> Option<(File, Vec<Chunk>)> {
         let size = u64::from(u32::from_le_bytes([head[4], head[5], head[6], head[7]]));
         let start = pos + 8;
         if start + size > len || chunks.len() as u64 > MAX_STILL_FRAMES * 2 {
-            return None;
+            break;
         }
         chunks.push((tag, start, size));
         pos = start + size + (size & 1);
     }
-    Some((file, chunks))
+    // Bytes after the declared end are not part of the picture.
+    Some(Webp { file, chunks, cut_short: pos < end })
 }
 
 fn read_at(file: &mut File, offset: u64, len: u64) -> Option<Vec<u8>> {
@@ -1344,7 +1467,7 @@ fn read_at(file: &mut File, offset: u64, len: u64) -> Option<Vec<u8>> {
 
 /// True when a WebP carries an animation chunk or the animation flag.
 fn animated_webp(path: &Path) -> bool {
-    let Some((mut file, chunks)) = webp_chunks(path) else {
+    let Some(Webp { mut file, chunks, .. }) = webp_chunks(path) else {
         return false;
     };
     chunks.iter().any(|(tag, start, size)| {
@@ -1357,7 +1480,7 @@ fn animated_webp(path: &Path) -> bool {
 /// Seconds each animated-WebP picture stays up, from the frame headers.
 /// A duration of 0 is a tenth of a second, which is how a player shows it.
 fn webp_frame_delays(path: &Path) -> Option<Vec<f64>> {
-    let (mut file, chunks) = webp_chunks(path)?;
+    let Webp { mut file, chunks, .. } = webp_chunks(path)?;
     let mut delays = Vec::new();
     for (tag, start, size) in chunks {
         if &tag != b"ANMF" || size < 16 {
@@ -1373,7 +1496,7 @@ fn webp_frame_delays(path: &Path) -> Option<Vec<f64>> {
 /// The canvas size and frame delays, from the headers. No picture is decoded.
 fn probe_animated_webp(path: &Path) -> Result<Probe, MediaError> {
     let delays = webp_frame_delays(path).filter(|d| !d.is_empty()).ok_or(MediaError::BadCodec)?;
-    let (mut file, chunks) = webp_chunks(path).ok_or(MediaError::BadCodec)?;
+    let Webp { mut file, chunks, .. } = webp_chunks(path).ok_or(MediaError::BadCodec)?;
     let (_, start, _) = chunks.iter().find(|(tag, _, size)| tag == b"VP8X" && *size >= 10).ok_or(MediaError::BadCodec)?;
     let head = read_at(&mut file, *start, 10).ok_or(MediaError::BadCodec)?;
     let width = 1 + (u32::from(head[4]) | u32::from(head[5]) << 8 | u32::from(head[6]) << 16);
@@ -1406,6 +1529,7 @@ fn probe_animated_webp(path: &Path) -> Result<Probe, MediaError> {
         video: moving,
         square_pixels: false,
         shown_stream: 0,
+        other_videos: false,
         motion_cover: false,
         pages: false,
     })
@@ -1441,7 +1565,7 @@ fn decode_animated_webp(path: &Path, on_frame: &mut impl FnMut(u64, &RgbImage) -
 /// Orientation from a WebP EXIF chunk. The payload is a TIFF header, sometimes
 /// behind the six-byte marker a JPEG uses.
 fn webp_exif_orientation(path: &Path) -> Option<Orientation> {
-    let (mut file, chunks) = webp_chunks(path)?;
+    let Webp { mut file, chunks, .. } = webp_chunks(path)?;
     let (_, start, size) = chunks.into_iter().find(|(tag, _, _)| tag == b"EXIF")?;
     orientation_in_exif(&read_at(&mut file, start, size)?)
 }
@@ -1535,7 +1659,7 @@ fn read_u32(bytes: &[u8], offset: usize, little: bool) -> Option<u32> {
 fn probe_video(path: &Path) -> Result<Probe, MediaError> {
     // A file can carry a small track before the picture a player shows. `v:0` is
     // that first track. The player shows a default track, and the largest of those.
-    let shown = shown_video_stream(path)?;
+    let (shown, other_videos) = shown_video_stream(path)?;
     let selector = format!("v:{shown}");
     let output = Command::new("ffprobe")
         .args([
@@ -1555,7 +1679,7 @@ fn probe_video(path: &Path) -> Result<Probe, MediaError> {
             "-of",
             "json",
         ])
-        .args(["-protocol_whitelist", "file"])
+        .args(INPUT_LIMITS)
         .arg(ffmpeg_input(path))
         .watched_output()
         .map_err(|_| MediaError::BadCodec)?;
@@ -1680,19 +1804,20 @@ fn probe_video(path: &Path) -> Result<Probe, MediaError> {
         video: true,
         square_pixels,
         shown_stream: shown,
+        other_videos,
         motion_cover: false,
         pages: false,
     })
 }
 
-/// The `v:N` index of the video a player shows.
+/// The `v:N` index of the video a player shows, and whether the file holds another.
 ///
 /// Tracks marked default win. Among those, the largest picture wins. An earlier
 /// track wins a tie. A file with no default track uses every video track.
-fn shown_video_stream(path: &Path) -> Result<usize, MediaError> {
+fn shown_video_stream(path: &Path) -> Result<(usize, bool), MediaError> {
     let output = Command::new("ffprobe")
-        .args(["-v", "error", "-show_entries", "stream=codec_type,width,height:stream_disposition=default", "-of", "json"])
-        .args(["-protocol_whitelist", "file"])
+        .args(["-v", "error", "-show_entries", "stream=codec_type,width,height:stream_disposition=default,attached_pic", "-of", "json"])
+        .args(INPUT_LIMITS)
         .arg(ffmpeg_input(path))
         .watched_output()
         .map_err(|_| MediaError::BadCodec)?;
@@ -1702,6 +1827,7 @@ fn shown_video_stream(path: &Path) -> Result<usize, MediaError> {
     let value: Value = serde_json::from_slice(&output.stdout).map_err(|_| MediaError::BadCodec)?;
     let streams = value.get("streams").and_then(|s| s.as_array()).ok_or(MediaError::BadCodec)?;
     let mut videos = Vec::new();
+    let mut covers = 0;
     for stream in streams {
         if stream.get("codec_type").and_then(|v| v.as_str()) != Some("video") {
             continue;
@@ -1710,6 +1836,7 @@ fn shown_video_stream(path: &Path) -> Result<usize, MediaError> {
         let height = json_u32(stream.get("height")).unwrap_or(0);
         let default_track = stream.pointer("/disposition/default").and_then(|v| v.as_i64()) == Some(1);
         videos.push((u64::from(width) * u64::from(height), default_track));
+        covers += usize::from(stream.pointer("/disposition/attached_pic").and_then(|v| v.as_i64()) == Some(1));
     }
     if videos.is_empty() {
         return Err(MediaError::BadCodec);
@@ -1724,7 +1851,7 @@ fn shown_video_stream(path: &Path) -> Result<usize, MediaError> {
             chosen = Some((index, *area));
         }
     }
-    chosen.map(|(index, _)| index).ok_or(MediaError::BadCodec)
+    chosen.map(|(index, _)| (index, videos.len() - covers > 1)).ok_or(MediaError::BadCodec)
 }
 
 /// The shown track as the demuxer stores it. Reading packets does not decode,
@@ -1757,7 +1884,7 @@ fn video_packets(path: &Path, shown: usize) -> Option<Packets> {
             "-of",
             "csv=p=0",
         ])
-        .args(["-protocol_whitelist", "file"])
+        .args(INPUT_LIMITS)
         .arg(ffmpeg_input(path))
         .watched_output()
         .ok()?;
@@ -1882,16 +2009,22 @@ fn decode_video(
     let frame_bytes = rgb_frame_len(info.width, info.height).ok_or(MediaError::BadCodec)?;
     let mut command = Command::new("ffmpeg");
     let mapped = format!("0:v:{}", info.shown_stream);
-    command.args(["-v", "error", "-xerror", "-protocol_whitelist", "file"]);
+    command.args(["-v", "error", "-xerror"]).args(INPUT_LIMITS);
+    // With more threads, FFmpeg can hand over a damaged picture before it notes the
+    // damage, so the same file ends clean on one run and in an error on the next.
+    command.args(["-threads", "1"]);
     if !turn {
         command.arg("-noautorotate");
     }
     command.arg("-i").arg(ffmpeg_input(path));
     // The same track the probe measured. The default map can be a different one.
     command.args(["-map", &mapped]);
-    if info.square_pixels {
-        command.args(["-vf", "scale=iw*sar:ih,setsar=1"]);
-    }
+    // A smaller picture later in the file gets black bars. FFmpeg would stretch it, and a
+    // stretched face is not compared as itself. `pad` fails on a larger one, which ends the
+    // scan Incomplete: shrunk to fit, its faces could be too small to find.
+    let square = if info.square_pixels { "scale=iw*sar:ih,setsar=1," } else { "" };
+    let fit = format!("{square}format=rgb24,pad={}:{}:-1:-1", info.width, info.height);
+    command.args(["-vf", &fit]);
     // A picture stays up until the next one. FFmpeg's default decoder repeats
     // that picture to fill a steady rate, so the first `nb_frames` buffers can
     // all be the picture that stays up. The pictures after it never appear.
@@ -2167,7 +2300,7 @@ fn webp_delays(path: &Path) -> Option<Vec<f64>> {
 /// Seconds each stored picture stays up, from the gaps between display times.
 /// The last picture uses its own duration. A missing or backwards clock has no list.
 fn video_frame_delays(path: &Path) -> Option<Vec<f64>> {
-    let shown = shown_video_stream(path).ok()?;
+    let (shown, _) = shown_video_stream(path).ok()?;
     if let Some(read) = video_packets(path, shown) {
         if let Some(times) = read.times {
             return delays_from_times(&times, read.last_duration);
@@ -2186,7 +2319,7 @@ fn video_frame_delays(path: &Path) -> Option<Vec<f64>> {
             "-of",
             "json",
         ])
-        .args(["-protocol_whitelist", "file"])
+        .args(INPUT_LIMITS)
         .arg(ffmpeg_input(path))
         .watched_output()
         .ok()?;
@@ -2575,6 +2708,7 @@ mod tests {
             video: true,
             square_pixels: false,
             shown_stream: 0,
+            other_videos: false,
             motion_cover: false,
             pages: false,
         };
