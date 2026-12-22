@@ -244,10 +244,10 @@ The owner's goal is high precision. The specs listed a demographic evaluation as
 The owner chose a published security review by Claude in place of an outside audit before launch.
 
 - The published review gives its scope, date, and findings, and says plainly that it is not independent: Claude wrote most of the code it reviewed.
-- It is published after its findings are fixed and the review is repeated on the fixed code.
+- It is published after its findings are fixed and the review is repeated on the fixed code: [security-review.md](security-review.md).
 - Nothing may say OpenWorld was independently audited. An outside audit can still be added later.
 - The computer-vision review keeps its rule: an independent one, or a plain statement that it was not done.
 
 ## Still open
 
-Legal review, measured phone heat and battery on named devices, signed release binaries, a published security review ([§26](#26-claudes-security-review-is-the-launch-review-2026-12-22)), false match and miss rates by group at the cutoff on a set with identities (§25: FairFace shows children and some races score closer together, by an amount not measured at the cutoff), and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+Legal review, measured phone heat and battery on named devices, signed release binaries, false match and miss rates by group at the cutoff on a set with identities (§25: FairFace shows children and some races score closer together, by an amount not measured at the cutoff), and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.

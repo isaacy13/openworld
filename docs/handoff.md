@@ -120,7 +120,7 @@ Do not commit faces into git. Do not train on them.
 - The Luigi Mangione clip is **out**, including as a smoke test. The shooting video is masked. A viral “NYPD mugshot” was fake. One famous case cannot measure false matches. Do not put that video or a “found this person” demo in the repo.
 - NIST FRTE numbers are not our curve. Their images are not public.
 
-Until the three counts exist, v0 is not done, and real posters stay disabled. Legal review, phone thermal tables, signed store binaries, and a published security review ([decisions §26](decisions.md)) block a **public** release. They do not block the fixture CLI.
+Until the three counts exist, v0 is not done, and real posters stay disabled. Legal review, phone thermal tables, and signed store binaries block a **public** release. They do not block the fixture CLI.
 
 ## Screens
 

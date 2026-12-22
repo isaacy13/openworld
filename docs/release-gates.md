@@ -25,7 +25,7 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 - [ ] **Phone thermals** measured on named phones (below).
 - [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)). FairFace measured part of it (decisions §25): children and some races score closer together, so false matches are more likely for them; the rate at the cutoff and misses by group need a set with identities.
 - [ ] **Signed binaries**: the owner's signing keys set as repository secrets (below).
-- [ ] **Security review** published (below).
+- [x] **Security review** published: [Claude's review](security-review.md) of 2026-12-22, labeled as not independent ([decisions §26](decisions.md)). It says that no independent computer-vision review was done.
 
 ## Still blocks a public app
 
@@ -52,12 +52,6 @@ Signed release binaries, checksums, a software bill of materials, and provenance
 It blocks a public app because the install people download has to be the build that matches the tagged source and the hashed models.
 
 The harness is a local developer CLI on fixtures. It is not a published install.
-
-### Security review
-
-Claude's security review, published with its scope, date, and findings and labeled as not independent ([decisions §26](decisions.md)), and an independent computer-vision review — or a plain statement that the vision review was not done.
-
-It blocks a public app because publishing the source is not a review of the threat model or the error rates.
 
 The harness is not a public release and does not match real posters.
 
