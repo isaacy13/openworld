@@ -2,8 +2,8 @@ name: release
 # A `v*` tag builds every release file, lists them in SHA256SUMS, writes SBOMs, attests the
 # build provenance of every file, and attaches them all to a draft GitHub release for the
 # owner to review and publish. Signing keys are never in the repository: each signing step
-# reads the owner's repository secrets and, when they are absent, says so and leaves the
-# file unsigned (and named so).
+# reads the owner's secrets from the `release` environment, which only a `v*` tag can open,
+# and, when they are absent, says so and leaves the file unsigned (and named so).
 on:
   push:
     tags: ["v*"]
@@ -24,6 +24,7 @@ env:
 jobs:
   cli:
     name: CLI (${{ matrix.platform }})
+    environment: release
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -73,7 +74,7 @@ jobs:
           WINDOWS_TIMESTAMP_URL: ${{ vars.WINDOWS_TIMESTAMP_URL }}
         run: |
           if (-not $env:WINDOWS_CERTIFICATE_PFX_BASE64) {
-            Write-Output "::notice::No Windows signing certificate in the repository secrets (WINDOWS_CERTIFICATE_PFX_BASE64, WINDOWS_CERTIFICATE_PASSWORD). openworld.exe is not signed."
+            Write-Output "::notice::No Windows signing certificate in the release environment (WINDOWS_CERTIFICATE_PFX_BASE64, WINDOWS_CERTIFICATE_PASSWORD). openworld.exe is not signed."
             "UNSIGNED=-unsigned" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
             exit 0
           }
@@ -222,6 +223,7 @@ jobs:
 
   apple:
     name: Apple XCFramework and macOS CLI
+    environment: release
     # The owner's own Mac when the repository variable APPLE_RUNNER names its runner label;
     # never for pull requests, which anyone can open on a public repository.
     runs-on: ${{ (vars.APPLE_RUNNER != '' && github.event_name != 'pull_request') && vars.APPLE_RUNNER || 'macos-15' }}
@@ -254,7 +256,7 @@ jobs:
         run: |
           # All or nothing: macOS blocks a downloaded Developer ID program that is not notarized.
           if [ -z "$APPLE_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_SIGNING_IDENTITY" ] || [ -z "$APPLE_NOTARY_KEY_P8_BASE64" ] || [ -z "$APPLE_NOTARY_KEY_ID" ] || [ -z "$APPLE_NOTARY_ISSUER_ID" ]; then
-            echo "::notice::The repository secrets lack an Apple signing certificate (APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY) or a notary key (APPLE_NOTARY_KEY_P8_BASE64, APPLE_NOTARY_KEY_ID, APPLE_NOTARY_ISSUER_ID). The macOS CLI and the XCFramework are not signed."
+            echo "::notice::The release environment lacks an Apple signing certificate (APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY) or a notary key (APPLE_NOTARY_KEY_P8_BASE64, APPLE_NOTARY_KEY_ID, APPLE_NOTARY_ISSUER_ID). The macOS CLI and the XCFramework are not signed."
             echo "UNSIGNED=-unsigned" >> "$GITHUB_ENV"
             exit 0
           fi
