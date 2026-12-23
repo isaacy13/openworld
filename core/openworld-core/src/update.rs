@@ -30,7 +30,10 @@ use crate::copy::{self, Copy, Line};
 use crate::decode::{still_from_bytes, MediaError};
 use crate::engine::Event;
 use crate::perception::{detection_long_side, valid_vector, Perception};
-use crate::posters::{hash_response_body, load_pack, sha256_hex, write_network_pack, MadeBy, Poster, PosterClass, PosterPack, MAX_AGE};
+use crate::posters::{
+    hash_response_body, load_pack, made_before, pinned_image, sha256_hex, write_network_pack, MadeBy, Poster, PosterClass, PosterPack,
+    MAX_AGE,
+};
 use crate::quality::Reject;
 use crate::quality::FACE_COMPARE_PX;
 use crate::timeutil::format_rfc3339;
@@ -164,6 +167,16 @@ pub struct DraftPoster {
     pub fbi_url: String,
     /// The lead photo at its largest size on an FBI host.
     pub photo: Option<String>,
+    /// When the list says the poster last changed.
+    pub modified: Option<String>,
+}
+
+impl DraftPoster {
+    /// What must stay the same for the photo already in the pack to be kept: its address
+    /// and the poster's `modified` stamp. A poster the list gives no stamp is always fetched.
+    fn photo_as_of(&self) -> Option<String> {
+        Some(format!("{} {}", self.photo.as_ref()?, self.modified.as_ref()?))
+    }
 }
 
 /// What an update wrote, and what it left out and why.
@@ -176,6 +189,8 @@ pub struct Updated {
     pub list_sha256: String,
     /// Photos that came from the saved copy because fbi.gov did not give them.
     pub from_saved_copy: u64,
+    /// Photos kept from the pack this one replaces, because the list says they did not change.
+    pub reused: u64,
 }
 
 /// The bundle whose models build the vectors. Real photos stay off unless an
@@ -252,11 +267,31 @@ pub fn update_posters(
     let total = listing.posters.len() as u64;
     let mut posters = Vec::new();
     let mut saved = SavedCopy::new(now);
+    let provider = perception.provider().to_string();
+    let made_by = MadeBy { embedder_sha256, provider: &provider };
+    let before = made_before(dest, &made_by);
+    let mut reused = 0;
     for (i, draft) in listing.posters.into_iter().enumerate() {
-        if draft.photo.is_some() {
-            transport.pause(IMAGE_PAUSE);
-        }
-        match check_photo(draft.photo.as_deref(), transport, perception, &mut saved) {
+        let as_of = draft.photo_as_of();
+        let from_copy = saved.used;
+        // The same poster with the same photo, by the list's own word: nothing is asked of fbi.gov.
+        let kept = before
+            .iter()
+            .find(|old| old.id == draft.id && as_of.is_some() && old.photo_as_of == as_of)
+            .and_then(|old| kept_photo(dest, old));
+        let checked = match kept {
+            Some(photo) => {
+                reused += 1;
+                Ok(photo)
+            }
+            None => {
+                if draft.photo.is_some() {
+                    transport.pause(IMAGE_PAUSE);
+                }
+                check_photo(draft.photo.as_deref(), transport, perception, &mut saved)
+            }
+        };
+        match checked {
             Ok(photo) => {
                 fs::write(staged.join(&photo.name), &photo.bytes).map_err(unwritten)?;
                 posters.push(Poster {
@@ -267,6 +302,8 @@ pub fn update_posters(
                     embedding: Some(photo.embedding),
                     image: Some(photo.name),
                     image_sha256: Some(photo.sha256),
+                    // A photo from the saved copy is asked of fbi.gov again next time.
+                    photo_as_of: as_of.filter(|_| saved.used == from_copy),
                     expires_at: None,
                 });
             }
@@ -287,11 +324,10 @@ pub fn update_posters(
     if saved.used > 0 {
         source.push_str(&format!("; {} photos from OpenWorld's saved copy of fbi.gov", saved.used));
     }
-    let made_by = MadeBy { embedder_sha256, provider: perception.provider() };
     write_network_pack(&staged, &id, &source, made_by, posters, now, now + MAX_AGE).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     commit(work.path(), dest)?;
     let pack = load_pack(dest, now).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
-    Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256, from_saved_copy: saved.used })
+    Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256, from_saved_copy: saved.used, reused })
 }
 
 /// Remove working folders beside the pack that an update left when it was killed.
@@ -400,6 +436,18 @@ struct Photo {
     embedding: Vec<f32>,
 }
 
+impl Photo {
+    fn new(bytes: Vec<u8>, embedding: Vec<f32>) -> Self {
+        let ext = match image::guess_format(&bytes) {
+            Ok(image::ImageFormat::Png) => "png",
+            Ok(image::ImageFormat::WebP) => "webp",
+            _ => "jpg",
+        };
+        let sha256 = sha256_hex(&bytes);
+        Self { name: format!("images/{sha256}.{ext}"), sha256, bytes, embedding }
+    }
+}
+
 enum Miss {
     /// Left out, for this reason.
     Skip(Copy),
@@ -435,7 +483,7 @@ fn check_photo(
         Ok(bytes) => match still_from_bytes(&bytes) {
             Ok(frame) => return check_face(bytes, frame, perception),
             Err(MediaError::TooLarge) => return Err(copy::SKIP_PHOTO_TOO_LARGE.into()),
-            Err(MediaError::BadCodec) => copy::SKIP_NOT_PICTURE,
+            Err(MediaError::BadCodec | MediaError::NoReader) => copy::SKIP_NOT_PICTURE,
         },
     };
     let bytes = saved.photo(url, transport).ok_or(why)?;
@@ -461,13 +509,12 @@ fn check_face(bytes: Vec<u8>, frame: image::RgbImage, perception: &mut dyn Perce
     if !valid_vector(&embedding, perception.dim()) {
         return Err(copy::FACE_UNSCORED.into());
     }
-    let ext = match image::guess_format(&bytes) {
-        Ok(image::ImageFormat::Png) => "png",
-        Ok(image::ImageFormat::WebP) => "webp",
-        _ => "jpg",
-    };
-    let sha256 = sha256_hex(&bytes);
-    Ok(Photo { name: format!("images/{sha256}.{ext}"), sha256, bytes, embedding })
+    Ok(Photo::new(bytes, embedding))
+}
+
+/// The photo and vector a poster already has in the pack, when its bytes are still the pinned ones.
+fn kept_photo(dest: &Path, old: &Poster) -> Option<Photo> {
+    Some(Photo::new(pinned_image(dest, old)?, old.embedding.clone()?))
 }
 
 /// Missing and wanted are classes, not names ([record classes](../../docs/record-classes.md),
@@ -547,7 +594,8 @@ pub fn classify_item(item: &Value) -> Option<DraftPoster> {
     if !(fbi_url.starts_with("https://www.fbi.gov/") || fbi_url.starts_with("https://fbi.gov/")) {
         return None;
     }
-    Some(DraftPoster { id, class, title: title.to_string(), fbi_url, photo: lead_photo(item) })
+    let modified = item.get("modified").and_then(|v| v.as_str()).map(str::to_string);
+    Some(DraftPoster { id, class, title: title.to_string(), fbi_url, photo: lead_photo(item), modified })
 }
 
 /// The list's own codes for wanted posters.
@@ -1066,6 +1114,39 @@ mod pack_tests {
         assert_eq!(load_pack(&dest, now()).unwrap().id, done.pack.id);
         assert!(!dest.join("images/fixture-missing-a.png").exists());
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_photo_the_list_says_is_unchanged_is_kept_without_asking_again() {
+        let root = tempfile::tempdir().unwrap();
+        let dest = root.path().join("posters");
+        let stamped = |uid: &str, modified: &str| {
+            let mut item = item(uid, "Wanted", Some(&at(uid)));
+            item["modified"] = json!(modified);
+            item
+        };
+        let list = |w1: &str| {
+            vec![json!({"total": 3, "items": [stamped("m1", "a"), stamped("w1", w1), item("ecap", "Wanted", Some(&at("ecap")))]})]
+        };
+        let asked_photos =
+            |fbi: &Fbi| fbi.asked.iter().filter(|(url, _)| !url.starts_with(LIST_URL)).map(|(url, _)| url.clone()).collect::<Vec<_>>();
+        let mut first = Fbi { pages: list("a"), ..fbi() };
+        let done = update(&mut first, &mut Markers, &dest).0.unwrap();
+        assert_eq!((done.kept, done.reused, asked_photos(&first).len()), (3, 0, 3));
+        // One poster changed, and one has no stamp: only those two are asked for again.
+        let mut second = Fbi { pages: list("b"), ..fbi() };
+        let done = update(&mut second, &mut Markers, &dest).0.unwrap();
+        assert_eq!((done.kept, done.reused), (3, 1));
+        assert_eq!(asked_photos(&second), vec![at("w1"), at("ecap")]);
+        // A photo changed on disk is not the pinned one, and another embedder's vectors are not these.
+        let m1 = done.pack.posters.iter().find(|p| p.id == "m1").unwrap();
+        fs::write(dest.join(m1.image.as_ref().unwrap()), b"edited").unwrap();
+        let mut third = Fbi { pages: list("b"), ..fbi() };
+        assert_eq!(update(&mut third, &mut Markers, &dest).0.unwrap().reused, 1);
+        assert_eq!(asked_photos(&third), vec![at("m1"), at("ecap")]);
+        let mut other = Fbi { pages: list("b"), ..fbi() };
+        let done = update_posters(&dest, "another-embedder", &mut other, &mut Markers, now(), &mut |_| {}).unwrap();
+        assert_eq!((done.reused, asked_photos(&other).len()), (0, 3));
     }
 
     #[test]

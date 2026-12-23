@@ -72,6 +72,10 @@ pub struct Poster {
     pub image: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_sha256: Option<String>,
+    /// The photo's address and the list's `modified` stamp when it was fetched. While the
+    /// list still gives both, an update keeps the photo and its vector without asking again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo_as_of: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<String>,
 }
@@ -205,15 +209,34 @@ pub fn load_pack(dir: &Path, now: SystemTime) -> Result<PosterPack, Line> {
 
 /// A poster photo must sit inside the pack and match its pin.
 fn check_image(dir: &Path, poster: &Poster) -> Result<(), Line> {
-    let Some(name) = &poster.image else {
+    if poster.image.is_none() {
         return Ok(());
-    };
-    let inside = Path::new(name).components().all(|c| matches!(c, std::path::Component::Normal(_)));
-    let bytes = if inside { fs::read(dir.join(name)).ok() } else { None };
-    match (bytes, &poster.image_sha256) {
-        (Some(bytes), Some(pin)) if sha256_hex(&bytes) == pin.trim() => Ok(()),
-        _ => Err(Line::of(copy::R_PACK_HASH)),
     }
+    pinned_image(dir, poster).map(|_| ()).ok_or_else(|| Line::of(copy::R_PACK_HASH))
+}
+
+/// The poster's photo, when it is inside the pack and its bytes are the pinned ones.
+pub(crate) fn pinned_image(dir: &Path, poster: &Poster) -> Option<Vec<u8>> {
+    let name = poster.image.as_ref()?;
+    let inside = Path::new(name).components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    let bytes = if inside { fs::read(dir.join(name)).ok() } else { None }?;
+    (sha256_hex(&bytes) == poster.image_sha256.as_ref()?.trim()).then_some(bytes)
+}
+
+/// The posters of the pack in `dir`, however old, when its vectors were made by `made_by`
+/// and the snapshot is the one its hash names. An update reuses what has not changed.
+pub(crate) fn made_before(dir: &Path, made_by: &MadeBy) -> Vec<Poster> {
+    let read = || {
+        let bytes = fs::read(dir.join("snapshot.json")).ok()?;
+        let pinned = fs::read_to_string(dir.join("snapshot.sha256")).ok()?;
+        let file: PosterFile = serde_json::from_slice(&bytes).ok().filter(|_| pinned.trim() == sha256_hex(&bytes))?;
+        let same = file.schema == SCHEMA
+            && file.perception == PERCEPTION_ONNX
+            && file.embedder_sha256.as_deref() == Some(made_by.embedder_sha256)
+            && file.provider.as_deref() == Some(made_by.provider);
+        same.then_some(file.posters)
+    };
+    read().unwrap_or_default()
 }
 
 pub(crate) fn write_pack(dir: &Path, file: &PosterFile, images: &[(String, Vec<u8>)]) -> Result<PosterPack, Line> {
@@ -266,6 +289,7 @@ pub fn write_fixture_pack(dir: &Path, now: SystemTime) -> Result<PosterPack, Lin
             embedding: Some(crate::fixture::unit_embedding(marker)),
             image: Some(name.clone()),
             image_sha256: Some(sha256_hex(&png)),
+            photo_as_of: None,
             expires_at: None,
         });
         images.push((name, png));
