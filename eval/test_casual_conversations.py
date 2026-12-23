@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -45,6 +46,8 @@ class FrameTests(unittest.TestCase):
             (tmp / "a.json").write_text(json.dumps(rows))
             args = SimpleNamespace(videos=tmp, annotations=tmp / "a.json", out=tmp / "out", jobs=2)
             cc.frames(args)
+            self.assertEqual(json.loads((tmp / "out" / "coverage.json").read_text()),
+                             {"videos_annotated": 3, "frames_saved": 1, "videos_unreadable": 1, "videos_not_found": 1})
             fields, items = demographics.read_labeled(tmp / "out" / "set.csv")
             self.assertEqual(fields, list(cc.FIELDS))
             self.assertEqual([(p.name, person) for p, person, _ in items], [("0001_a_1.jpg", "0001")])
@@ -58,19 +61,31 @@ class FrameTests(unittest.TestCase):
         # The evaluation's own counting, on a stand-in for openworld-eval that reads no photo.
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
+            # Person 1's b does not match their a: a miss. Person 2's c matches b: a false match.
             people = {"a.jpg": "1", "b.jpg": "1", "c.jpg": "2"}
+            (tmp / "coverage.json").write_text('{"frames_saved": 3}')
             (tmp / "set.csv").write_text("path,person,age,skin_tone\n" + "".join(f"{p},{who},20 to 39,scale 5\n" for p, who in people.items()))
             tool = tmp / "tool"
             tool.write_text(f"#!{sys.executable}\n" + """import json, sys
 for path in open(sys.argv[sys.argv.index("--list") + 1]).read().split():
-    v = [0, 1] if path.endswith("c.jpg") else [1, 0]
+    v = [1, 0] if path.endswith("a.jpg") else [0, 1]
     print(json.dumps({"path": path, "width": 10, "height": 10, "provider": "test", "faces": [{"rect": [0, 0, 10, 10], "embedding": v}]}))
 """)
             tool.chmod(0o755)
             cc.measure(SimpleNamespace(out=tmp, bundles=real_faces.ROOT / "bundles", bundle="fast", eval_bin=tool, jobs=1, unit="cpu"))
-            group = json.loads((tmp / "result.json").read_text())["groups_with_identities"]["by"]["skin_tone"]["scale 5"]
+            group = json.loads((tmp / "result-cpu.json").read_text())["groups_with_identities"]["by"]["skin_tone"]["scale 5"]
             self.assertEqual((group["people"], group["different_person_pairs"], group["same_person_pairs"]), (2, 2, 1))
-            self.assertEqual((group["false_match"]["count"], group["false_non_match"]["count"]), (0, 0))
+            self.assertEqual((group["false_match"]["count"], group["false_non_match"]["count"]), (1, 1))
+
+    def test_refuses_a_run_that_saves_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "a.json").write_text(json.dumps([row("0001_a_1.mp4", "0001", 22, "scale 5")]))
+            args = SimpleNamespace(videos=tmp, annotations=tmp / "a.json", out=tmp / "out", jobs=1)
+            with self.assertRaises(SystemExit):
+                cc.frames(args)
+            with mock.patch.object(cc.shutil, "which", return_value=None), self.assertRaisesRegex(SystemExit, "ffmpeg"):
+                cc.frames(args)
 
     def test_refuses_the_repository(self):
         with self.assertRaises(SystemExit):
