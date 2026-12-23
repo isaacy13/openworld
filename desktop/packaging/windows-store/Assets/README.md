@@ -1,8 +1,7 @@
 # Store logos
 
 The MSIX manifest (`../AppxManifest.xml`) references these PNG files, exported from the
-app icon. If one is missing, CI fills it with a clearly-marked placeholder
-(`../make-placeholder-assets.ps1`), which must not ship.
+app icon.
 
 | File                   | Size (px) | Used for                                   |
 | ---------------------- | --------- | ------------------------------------------ |

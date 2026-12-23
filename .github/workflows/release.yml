@@ -252,7 +252,7 @@ jobs:
           APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
           APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: |
-          # All or nothing: a Developer ID program that is not notarized does not open on a Mac.
+          # All or nothing: macOS blocks a downloaded Developer ID program that is not notarized.
           if [ -z "$APPLE_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_SIGNING_IDENTITY" ] || [ -z "$APPLE_NOTARY_KEY_P8_BASE64" ] || [ -z "$APPLE_NOTARY_KEY_ID" ] || [ -z "$APPLE_NOTARY_ISSUER_ID" ]; then
             echo "::notice::The repository secrets lack an Apple signing certificate (APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY) or a notary key (APPLE_NOTARY_KEY_P8_BASE64, APPLE_NOTARY_KEY_ID, APPLE_NOTARY_ISSUER_ID). The macOS CLI and the XCFramework are not signed."
             echo "UNSIGNED=-unsigned" >> "$GITHUB_ENV"
@@ -261,15 +261,15 @@ jobs:
           keychain="$RUNNER_TEMP/release.keychain-db"
           pass="$(openssl rand -hex 24)"
           security create-keychain -p "$pass" "$keychain"
+          echo "APPLE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
           security set-keychain-settings -lut 3600 "$keychain"
           security unlock-keychain -p "$pass" "$keychain"
           echo "$APPLE_CERTIFICATE_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/release.p12"
           security import "$RUNNER_TEMP/release.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          rm -f "$RUNNER_TEMP/release.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" > /dev/null
           read -r -a existing <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
           security list-keychains -d user -s "$keychain" "${existing[@]}"
-          echo "APPLE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
       - name: sign OpenWorld's own files
         if: env.APPLE_KEYCHAIN != ''
         env:
@@ -291,7 +291,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           echo "$APPLE_NOTARY_KEY_P8_BASE64" | base64 --decode > "$key"
           ditto -c -k core/target/release/openworld "$RUNNER_TEMP/notarize.zip"
-          result="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$key" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait --timeout 30m --output-format json)"
+          result="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$key" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait --timeout 30m --output-format json)" || { echo "$result"; exit 1; }
           echo "$result"
           test "$(plutil -extract status raw -o - - <<< "$result")" = Accepted
       - name: pack
@@ -405,7 +405,7 @@ jobs:
             echo '```'
             echo
             echo "SHA256SUMS lists every file and is attested too. A checksum file that ships beside a binary is not the check on its own; the attestation is."
-            echo "Files named \`-unsigned\` were built without the owner's signing key."
+            echo "Files named \`-unsigned\` were built without the owner's signing key. Linux files are never signed with a key; their attestation is the check."
           } > "$RUNNER_TEMP/notes.md"
       - name: draft GitHub release
         env:
