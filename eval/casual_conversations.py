@@ -1,32 +1,33 @@
 #!/usr/bin/env python3
 """False matches and misses by age and skin tone, on Casual Conversations v2 (Meta, 2023).
 
-    python3 eval/casual_conversations.py frames --videos DIR --annotations CasualConversationV2.json --out DIR
+    python3 eval/casual_conversations.py frames --frames DIR --annotations CasualConversationsV2.json --out DIR
     python3 eval/casual_conversations.py measure --eval-bin eval/real/target/release/openworld-eval --out DIR
 
 The set is licensed (decisions §25): 26,467 videos of 5,567 paid adults, who gave their own
 age; annotators labeled apparent skin tone on the Monk scale. It has no race labels. The
-license allows measuring fairness and bans sharing the videos or anything made from them, so
-the frames and vectors stay in --out, outside this repository, on the machine that holds the
-videos. Delete --out when the measurement is done. Only the result files, counts and rates, may
-leave; an error in the terminal can name a video, so do not share the log.
+license allows measuring fairness and bans sharing the set, so the frames and vectors stay in
+--out, outside this repository, on the machine that holds the set. Delete --out when the
+measurement is done. Only the result files, counts and rates, may leave; an error in the
+terminal can name a video, so do not share the log.
 
-`frames` saves the middle frame of each video: one photo a recording, so no same-person pair
-is two frames of one clip. It can run again as more parts of the set arrive. `measure` runs
-the evaluation's own detection, gates, embedder, and counting (demographics.measure_labeled)
-on one path, `--unit cpu` or `--unit fast` (decisions §22), and writes result-UNIT.json. Its
-cache knows a frame by its path: to make a frame again, delete --out's cache too.
+Meta publishes ten frames of each video (CCv2_frames_part_*.zip, in --frames); the videos
+themselves are 3.9 TB and are not read. `frames` copies the middle one of each video's ten:
+one photo a recording, so no same-person pair is two frames of one clip. It can run again as
+more parts arrive. `measure` runs the evaluation's own detection, gates, embedder, and
+counting (demographics.measure_labeled) on one path, `--unit cpu` or `--unit fast`
+(decisions §22), and writes result-UNIT.json. Its cache knows a frame by its path: to make a
+frame again, delete --out's cache too.
 """
 
 import argparse
 import csv
 import json
 import os
-import shutil
-import subprocess
+import re
 import sys
+import zipfile
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,6 +37,8 @@ import real_faces  # noqa: E402
 NAME = "Casual Conversations v2, Casual Conversations V2 Dataset License Agreement, 2023"
 FIELDS = ("age", "skin_tone")
 UNKNOWN = "unknown"
+# <person>/<the video's name>_raw_frame<its number in the video>.jpg
+FRAME = re.compile(r"(?:.*/)?(.+)_raw_frame(\d+)\.jpg")
 LIMITS = [
     "Groups pool genders. False matches run higher between people of one gender (NIST IR 8280).",
     "Videos of one person may be from one day, so misses against an old photo are likely higher.",
@@ -74,49 +77,29 @@ def outside_repository(out: Path):
         raise SystemExit(f"{out} is inside the repository. The license bans sharing the set. Refusing.")
 
 
-def middle_frame(video: Path, frame: Path):
-    """The frame halfway through, at full size and turned upright. False when it cannot be read."""
-    if frame.is_file():
-        return True
-    part = frame.with_suffix(".part.jpg")
-    try:
-        seconds = float(subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
-            check=True, capture_output=True, text=True).stdout)
-        real_faces.ffmpeg("-ss", f"{seconds / 2:.3f}", "-i", video, "-frames:v", "1", "-q:v", "2", part)
-        part.replace(frame)
-    except (subprocess.CalledProcessError, ValueError, FileNotFoundError):
-        part.unlink(missing_ok=True)
-        return False
-    return True
-
-
 def frames(args):
-    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
-        raise SystemExit("ffmpeg and ffprobe are needed. Refusing.")
     rows = json.loads(Path(args.annotations).read_text(encoding="utf-8"))
     labels = person_labels(rows)
     folder = Path(args.out) / "frames"
     folder.mkdir(parents=True, exist_ok=True)
-    videos = {p.name: p for p in Path(args.videos).rglob("*.mp4")}
-
-    def save(row):
-        name = row["video_name"]
-        frame = folder / f"{Path(name).stem}.jpg"
-        return frame.is_file() or (name in videos and middle_frame(videos[name], frame))
-
-    with ThreadPoolExecutor(args.jobs) as pool:
-        saved = [row for row, ok in zip(rows, pool.map(save, rows)) if ok]
+    wanted = {Path(row["video_name"]).stem for row in rows if not (folder / f"{Path(row['video_name']).stem}.jpg").is_file()}
+    for archive in sorted(Path(args.frames).glob("*.zip")):
+        with zipfile.ZipFile(archive) as parts:
+            videos = defaultdict(list)
+            for name in parts.namelist():
+                found = FRAME.fullmatch(name)
+                if found and found[1] in wanted:
+                    videos[found[1]].append((int(found[2]), name))
+            for video, numbered in videos.items():
+                (folder / f"{video}.jpg").write_bytes(parts.read(sorted(numbered)[len(numbered) // 2][1]))
+    saved = [row for row in rows if (folder / f"{Path(row['video_name']).stem}.jpg").is_file()]
     with (Path(args.out) / "set.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(("path", "person", *FIELDS))
         for row in saved:
             person = row["subject_id"]
             writer.writerow((f"frames/{Path(row['video_name']).stem}.jpg", person, *(labels[person][f] for f in FIELDS)))
-    kept = {row["video_name"] for row in saved}
-    unread = sum(1 for row in rows if row["video_name"] in videos and row["video_name"] not in kept)
-    coverage = {"videos_annotated": len(rows), "frames_saved": len(saved), "videos_unreadable": unread,
-                "videos_not_found": len(rows) - len(saved) - unread}
+    coverage = {"videos_annotated": len(rows), "frames_saved": len(saved), "videos_not_found": len(rows) - len(saved)}
     (Path(args.out) / "coverage.json").write_text(json.dumps(coverage) + "\n")
     print(coverage, file=sys.stderr)
     if not saved:
@@ -140,8 +123,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     one = commands.add_parser("frames", help="save a frame of each video, and set.csv")
-    one.add_argument("--videos", required=True, help="the unpacked videos, in any folders")
-    one.add_argument("--annotations", required=True, help="CasualConversationV2.json")
+    one.add_argument("--frames", required=True, help="the folder of CCv2_frames_part_*.zip")
+    one.add_argument("--annotations", required=True, help="CasualConversationsV2.json")
     one.set_defaults(run=frames)
     two = commands.add_parser("measure", help="measure the saved frames")
     two.add_argument("--eval-bin", required=True, help="openworld-eval from eval/real")
@@ -149,9 +132,9 @@ def main():
     two.add_argument("--bundle", default="fast")
     two.add_argument("--unit", choices=["cpu", "fast"], default="cpu")
     two.set_defaults(run=measure)
+    two.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     for command in (one, two):
         command.add_argument("--out", required=True, help="a folder outside the repository")
-        command.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
     args = parser.parse_args()
     outside_repository(Path(args.out))
     args.run(args)

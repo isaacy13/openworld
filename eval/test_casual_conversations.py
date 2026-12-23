@@ -1,4 +1,4 @@
-"""Tests for the Casual Conversations v2 frames and labels. Synthetic clips, no faces.
+"""Tests for the Casual Conversations v2 frames and labels. Synthetic files, no faces.
 
     python3 -m unittest discover -s eval -p 'test_*.py'
 """
@@ -7,9 +7,9 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -35,27 +35,35 @@ class LabelTests(unittest.TestCase):
         self.assertEqual({cc.age_band(a) for a in (18, 19, 20, 39, 40, 59, 60, 90)}, set(demographics.AGE_BANDS.values()))
 
 
+def part(path, names):
+    """A frames zip as Meta lays it out; each frame's bytes are its own number."""
+    with zipfile.ZipFile(path, "w") as out:
+        for video, numbers in names.items():
+            for n in numbers:
+                out.writestr(f"{video[:4]}/{video}_raw_frame{n:08d}.jpg", str(n))
+
+
 class FrameTests(unittest.TestCase):
-    def test_saves_a_frame_and_reads_back(self):
+    def test_saves_the_middle_frame_and_reads_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            (tmp / "part_1").mkdir()
-            real_faces.ffmpeg("-f", "lavfi", "-i", "testsrc=size=320x240:rate=10:duration=2", tmp / "part_1" / "0001_a_1.mp4")
-            (tmp / "part_1" / "0002_a_1.mp4").write_bytes(b"not a video")
-            rows = [row("0001_a_1.mp4", "0001", 22, "scale 5"), row("0002_a_1.mp4", "0002", 30, "scale 6"), row("0003_a_1.mp4", "0003", 30, "scale 6")]
+            part(tmp / "CCv2_frames_part_1.zip", {"0001_a_1": [900, 30, 400, 1200, 77]})
+            rows = [row("0001_a_1.mp4", "0001", 22, "scale 5"), row("0002_a_1.mp4", "0002", "prefer not to say", "scale 6")]
             (tmp / "a.json").write_text(json.dumps(rows))
-            args = SimpleNamespace(videos=tmp, annotations=tmp / "a.json", out=tmp / "out", jobs=2)
+            args = SimpleNamespace(frames=tmp, annotations=tmp / "a.json", out=tmp / "out")
             cc.frames(args)
             self.assertEqual(json.loads((tmp / "out" / "coverage.json").read_text()),
-                             {"videos_annotated": 3, "frames_saved": 1, "videos_unreadable": 1, "videos_not_found": 1})
+                             {"videos_annotated": 2, "frames_saved": 1, "videos_not_found": 1})
             fields, items = demographics.read_labeled(tmp / "out" / "set.csv")
             self.assertEqual(fields, list(cc.FIELDS))
             self.assertEqual([(p.name, person) for p, person, _ in items], [("0001_a_1.jpg", "0001")])
-            self.assertTrue(items[0][0].is_file())
-            # A later part is added; a frame already saved does not need its video again.
-            (tmp / "part_1" / "0001_a_1.mp4").rename(tmp / "part_1" / "0003_a_1.mp4")
+            self.assertEqual(items[0][0].read_text(), "400")
+            # A later part arrives after the first is deleted; the frame already saved is kept.
+            (tmp / "CCv2_frames_part_1.zip").unlink()
+            part(tmp / "CCv2_frames_part_2.zip", {"0002_a_1": [5, 6]})
             cc.frames(args)
-            self.assertEqual(len(demographics.read_labeled(tmp / "out" / "set.csv")[1]), 2)
+            self.assertEqual([labels for _, _, labels in demographics.read_labeled(tmp / "out" / "set.csv")[1]],
+                             [{"age": "20 to 39", "skin_tone": "scale 5"}, {"age": "unknown", "skin_tone": "scale 6"}])
 
     def test_measures_the_saved_set(self):
         # The evaluation's own counting, on a stand-in for openworld-eval that reads no photo.
@@ -81,11 +89,8 @@ for path in open(sys.argv[sys.argv.index("--list") + 1]).read().split():
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "a.json").write_text(json.dumps([row("0001_a_1.mp4", "0001", 22, "scale 5")]))
-            args = SimpleNamespace(videos=tmp, annotations=tmp / "a.json", out=tmp / "out", jobs=1)
             with self.assertRaises(SystemExit):
-                cc.frames(args)
-            with mock.patch.object(cc.shutil, "which", return_value=None), self.assertRaisesRegex(SystemExit, "ffmpeg"):
-                cc.frames(args)
+                cc.frames(SimpleNamespace(frames=tmp, annotations=tmp / "a.json", out=tmp / "out"))
 
     def test_refuses_the_repository(self):
         with self.assertRaises(SystemExit):
