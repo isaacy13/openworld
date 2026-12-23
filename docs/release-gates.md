@@ -24,7 +24,7 @@ The concrete list, kept current. Each item links to where it is explained. A rel
 - [ ] **Legal review** (below), including counsel on republishing the poster photos ([decisions §15](decisions.md)) and on whether GitHub seeing a device's address keeps the store answers at "data not collected" ([store listing](store-listing.md)).
 - [ ] **Phone thermals** measured on named phones (below).
 - [ ] **Error rates by age, sex, and skin tone** beyond the sex and race words on the posters ([decisions, still open](decisions.md)). FairFace measured part of it (decisions §25): children and some races score closer together, so false matches are more likely for them; the rate at the cutoff and misses by group need a set with identities.
-- [ ] **Signed binaries**: the owner's signing keys set as repository secrets (below).
+- [ ] **Signed binaries**: the owner's signing keys set as secrets of the `release` environment (below).
 - [x] **Security review** published: [Claude's review](security-review.md) of 2026-12-22, labeled as not independent ([decisions §26](decisions.md)). It says that no independent computer-vision review was done.
 
 ## Still blocks a public app
