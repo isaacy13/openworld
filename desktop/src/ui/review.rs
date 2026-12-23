@@ -29,8 +29,12 @@ pub struct Review {
     missing: gtk::ToggleButton,
     wanted: gtk::ToggleButton,
     class_hint: gtk::Label,
+    posters: gtk::Box,
+    posters_line: gtk::Label,
+    install: gtk::Button,
     options: adw::PreferencesGroup,
     expander: adw::ExpanderRow,
+    coverage_title: adw::ActionRow,
     bundle_rows: RefCell<Vec<(String, gtk::CheckButton, adw::ActionRow)>>,
     every_frame: gtk::CheckButton,
     five_a_second: gtk::CheckButton,
@@ -60,6 +64,14 @@ impl Review {
         classes.append(&chips);
         classes.append(&class_hint);
 
+        // No posters: say so here, with the way out, instead of refusing after Analyze.
+        let posters = card(12);
+        let posters_line = text("");
+        let install = widgets::pill(strings::text(S::InstallDemo), Some("suggested-action"));
+        install.set_halign(gtk::Align::Start);
+        posters.append(&posters_line);
+        posters.append(&install);
+
         let options = adw::PreferencesGroup::new();
         let expander = adw::ExpanderRow::builder().title(strings::text(S::Options)).build();
         options.add(&expander);
@@ -72,8 +84,7 @@ impl Review {
         for line in disclosure(true).iter().take(FIRST_LINES) {
             disclosure_card.append(&icon_line("channel-secure-symbolic", strings::say(line)));
         }
-        let read_all = gtk::Button::with_label(strings::text(S::ReadAll));
-        read_all.add_css_class("flat");
+        let read_all = widgets::link(strings::text(S::ReadAll));
         read_all.set_halign(gtk::Align::Start);
         disclosure_card.append(&read_all);
 
@@ -86,6 +97,7 @@ impl Review {
 
         content.append(&file_card);
         content.append(&estimate_card);
+        content.append(&posters);
         content.append(&classes);
         content.append(&options);
         content.append(&disclosure_card);
@@ -106,8 +118,12 @@ impl Review {
             missing,
             wanted,
             class_hint,
+            posters,
+            posters_line,
+            install,
             options,
             expander,
+            coverage_title: section_row(S::Coverage),
             bundle_rows: RefCell::default(),
             every_frame,
             five_a_second,
@@ -121,6 +137,7 @@ impl Review {
     }
 
     fn add_coverage_rows(&self) {
+        self.expander.add_row(&self.coverage_title);
         for (check, title, line) in
             [(&self.every_frame, S::EveryFrame, copy::COVERAGE_COMPLETE), (&self.five_a_second, S::FiveASecond, copy::BRIEF_FACE)]
         {
@@ -164,6 +181,12 @@ impl Review {
             });
         }
         let weak = Rc::downgrade(ui);
+        self.install.connect_clicked(move |_| {
+            if let Some(ui) = weak.upgrade() {
+                ui.install_demo();
+            }
+        });
+        let weak = Rc::downgrade(ui);
         self.read_all.connect_clicked(move |_| {
             if let Some(ui) = weak.upgrade() {
                 dialogs::read_all(&ui, &disclosure(true));
@@ -187,7 +210,7 @@ impl Review {
     pub fn update(&self, ui: &Rc<Ui>) {
         self.ensure_bundle_rows(ui);
         // Read what is needed and let go of the model: setting a toggle runs its handler.
-        let (choice, counts, block, refused, bundle_name) = {
+        let (choice, counts, block, refused, bundle_name, pack_problem, offers_demo) = {
             let model = ui.model.borrow();
             self.draw_file(&model);
             self.draw_estimate(&model);
@@ -196,11 +219,17 @@ impl Review {
                 _ => model.choice.bundle.clone(),
             };
             let refused = matches!(model.estimate, EstimateState::Refused(_));
-            (model.choice.clone(), model.class_counts(), model.analyze_block(), refused, bundle_name)
+            let pack_problem = model.pack_problem().map(|t| t.show());
+            (model.choice.clone(), model.class_counts(), model.analyze_block(), refused, bundle_name, pack_problem, model.offers_demo())
         };
+        let no_posters = block == Some(Block::NoPosters);
+
+        self.posters.set_visible(no_posters);
+        self.posters_line.set_text(&pack_problem.unwrap_or_default());
+        self.install.set_visible(offers_demo);
 
         // A refused estimate shows its sentence, not the classes or Analyze.
-        self.classes.set_visible(!refused);
+        self.classes.set_visible(!refused && !no_posters);
         self.options.set_visible(!refused);
         self.analyze.set_visible(!refused);
         self.missing.set_label(&strings::class_chip(S::Missing, counts.0));
@@ -209,6 +238,14 @@ impl Review {
         self.wanted.set_active(choice.wanted);
         self.class_hint.set_visible(block == Some(Block::NoClass));
         self.analyze.set_sensitive(block.is_none());
+        // With nothing to analyze, the other file is the way forward.
+        for (class, on) in [("suggested-action", refused), ("flat", !refused)] {
+            if on {
+                self.another.add_css_class(class);
+            } else {
+                self.another.remove_css_class(class);
+            }
+        }
 
         for (id, check, _) in self.bundle_rows.borrow().iter() {
             if *id == choice.bundle {
@@ -235,6 +272,7 @@ impl Review {
         sorted.sort_by_key(|r| !r.preselected);
         let mut group: Option<gtk::CheckButton> = None;
         let mut made = Vec::new();
+        self.expander.add_row(&section_row(S::ModelBundle));
         for row in &sorted {
             let check = gtk::CheckButton::new();
             if let Some(first) = &group {
@@ -277,6 +315,8 @@ impl Review {
     }
 
     fn reorder_coverage(&self) {
+        self.expander.remove(&self.coverage_title);
+        self.expander.add_row(&self.coverage_title);
         for check in [&self.every_frame, &self.five_a_second] {
             if let Some(row) = check.ancestor(adw::ActionRow::static_type()).and_downcast::<adw::ActionRow>() {
                 self.expander.remove(&row);
@@ -376,6 +416,13 @@ impl Review {
 }
 
 /// An icon for each estimate note, by code.
+/// A heading inside Options, so the two choices do not read as one list.
+fn section_row(title: S) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title(strings::text(title)).activatable(false).build();
+    row.add_css_class("ow-section");
+    row
+}
+
 fn note_icon(code: &str) -> &'static str {
     let is = |c: openworld_core::copy::Copy| c.0 == code;
     if is(copy::CPU_NOTE) || is(copy::SUGGEST_COMPUTER) {

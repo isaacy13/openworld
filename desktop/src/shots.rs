@@ -180,6 +180,10 @@ async fn script(ui: &Rc<Ui>, dir: &Path) -> Result<usize, String> {
     ui.update_posters();
     until(ui, "the Update posters answer", |m| !m.updating()).await?;
     shots.take("start-update-refused").await?;
+    // A file chosen before any posters: Review says so and offers the demo.
+    open(ui, &still).await?;
+    shots.take("review-no-posters").await?;
+    ui.reset();
     ui.install_demo();
     until(ui, "the demo pack", |m| matches!(m.pack, PackState::Ready(_))).await?;
     shots.take("start").await?;

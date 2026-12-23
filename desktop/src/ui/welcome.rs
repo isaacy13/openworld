@@ -21,7 +21,7 @@ pub fn build(ui: &Rc<Ui>, narrow: &adw::Breakpoint) -> adw::ToolbarView {
 
     let model = ui.model.borrow();
     if let Some(changed) = model.terms_changed() {
-        content.append(&tinted("dialog-information-symbolic", strings::say(changed), Tone::Neutral));
+        content.append(&tinted("help-about-symbolic", strings::say(changed), Tone::Neutral));
     }
     let continue_button = widgets::pill(strings::text(S::Continue), Some("suggested-action"));
     match &model.legal {
@@ -33,8 +33,7 @@ pub fn build(ui: &Rc<Ui>, narrow: &adw::Breakpoint) -> adw::ToolbarView {
             content.append(&list);
             let links = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(3).build();
             for row in legal.documents.iter().filter(|row| LINKED.contains(&row.id.as_str())) {
-                let link = gtk::Button::with_label(strings::say(&row.title));
-                link.add_css_class("flat");
+                let link = widgets::link(strings::say(&row.title));
                 let (weak, id) = (Rc::downgrade(ui), row.id.clone());
                 link.connect_clicked(move |_| {
                     if let Some(ui) = weak.upgrade() {

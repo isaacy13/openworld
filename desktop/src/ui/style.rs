@@ -47,6 +47,8 @@ const RULES: &str = r#"
 .ow-inline { padding: 8px 12px; border-radius: 8px; }
 .ow-face { padding: 8px; }
 .ow-line { padding: 2px 0; }
+.ow-section > .header { min-height: 34px; }
+.ow-section .title { font-weight: 700; font-size: 0.85em; }
 "#;
 
 fn colors(dark: bool) -> String {

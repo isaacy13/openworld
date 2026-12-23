@@ -304,6 +304,14 @@ fn headline(report: &ScanReport) -> gtk::Box {
         label.set_margin_start(40);
         card.append(&label);
     }
+    // Demo posters say so beside the headline, not only under Details.
+    if let Some(note) = report.perception_note.as_ref().filter(|note| note.is(openworld_core::copy::FIXTURE_MARKERS)) {
+        let row = hbox(8);
+        row.set_margin_start(40);
+        row.append(&widgets::demo_badge());
+        row.append(&text(strings::say(note)));
+        card.append(&row);
+    }
     for warning in &report.warnings {
         let label = text(strings::say(warning));
         label.set_margin_start(40);
@@ -353,8 +361,7 @@ fn candidate_card(ui: &Rc<Ui>, out: &Path, candidate: &Candidate) -> gtk::Box {
     let frame_label = dim(strings::say(&candidate.frame_label));
     frame_label.set_hexpand(true);
     frame_label.set_valign(gtk::Align::Center);
-    let show = gtk::Button::with_label(strings::text(S::ShowFrame));
-    show.add_css_class("flat");
+    let show = widgets::link(strings::text(S::ShowFrame));
     let frame = candidate.frame.as_ref().map(|f| out.join(f));
     show.set_sensitive(frame.as_ref().is_some_and(|f| f.is_file()));
     let weak = Rc::downgrade(ui);

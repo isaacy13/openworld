@@ -107,7 +107,7 @@ pub fn tone_class(tone: Tone) -> &'static str {
 pub fn tone_icon(tone: Tone) -> &'static str {
     match tone {
         Tone::Candidate => "view-reveal-symbolic",
-        Tone::Neutral => "dialog-information-symbolic",
+        Tone::Neutral => "help-about-symbolic",
         Tone::Incomplete => "dialog-warning-symbolic",
         Tone::Error => "dialog-error-symbolic",
     }
@@ -164,11 +164,28 @@ pub fn promise_icon(code: &str) -> &'static str {
     if PROMISES.contains(&code) {
         "channel-secure-symbolic"
     } else {
-        "dialog-information-symbolic"
+        "help-about-symbolic"
     }
 }
 
 /// A wide pill button.
+/// The badge that marks demo posters.
+pub fn demo_badge() -> gtk::Label {
+    let badge = gtk::Label::new(Some(strings::text(S::DemoBadge)));
+    badge.add_css_class("ow-badge");
+    badge.add_css_class("ow-demo");
+    badge.set_valign(gtk::Align::Center);
+    badge
+}
+
+/// A text button that reads as a link.
+pub fn link(label: &str) -> gtk::Button {
+    let button = gtk::Button::with_label(label);
+    button.add_css_class("flat");
+    button.add_css_class("link");
+    button
+}
+
 pub fn pill(label: &str, class: Option<&str>) -> gtk::Button {
     let button = gtk::Button::with_label(label);
     button.add_css_class("pill");

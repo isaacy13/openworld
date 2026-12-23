@@ -76,6 +76,8 @@ pub enum Block {
     NoFile,
     Estimating,
     Refused,
+    /// No usable poster pack, so there is nothing to compare with.
+    NoPosters,
     NoClass,
 }
 
@@ -291,6 +293,15 @@ impl Model {
         }
     }
 
+    /// Why there are no posters to compare with. `None` while a pack is ready or on its way.
+    pub fn pack_problem(&self) -> Option<Text> {
+        match &self.pack {
+            PackState::Refused(line) if line.is(copy::R_PACK_MISSING) => Some(Text::Shell(strings::text(S::NoPosters).into())),
+            PackState::Refused(line) => Some(Text::Core(line.clone())),
+            _ => None,
+        }
+    }
+
     /// Poster counts for the class chips. Zero until a pack is ready.
     pub fn class_counts(&self) -> (usize, usize) {
         match &self.pack {
@@ -371,6 +382,7 @@ impl Model {
         match &self.estimate {
             EstimateState::Pending => Some(Block::Estimating),
             EstimateState::Refused(_) => Some(Block::Refused),
+            EstimateState::Ready(_) if !matches!(self.pack, PackState::Ready(_)) => Some(Block::NoPosters),
             EstimateState::Ready(_) if !(self.choice.missing || self.choice.wanted) => Some(Block::NoClass),
             EstimateState::Ready(_) => None,
         }
@@ -616,7 +628,11 @@ pub fn tone(report: &ScanReport) -> Tone {
 pub fn headline_detail(report: &ScanReport) -> Vec<Text> {
     let mut out = Vec::new();
     match tone(report) {
-        Tone::Candidate => out.push(Text::Shell(strings::candidate_count(report.candidates.len()))),
+        Tone::Candidate => {
+            out.push(Text::Shell(strings::candidate_count(report.candidates.len())));
+            // What to do next, before the pictures: the core's own sentences.
+            out.extend([copy::LOOKALIKE, copy::DO_NOT_APPROACH, copy::DO_NOT_SHARE].map(|c| Text::Core(Line::of(c))));
+        }
         Tone::Neutral => out.extend(report.faces_line.clone().map(Text::Core)),
         Tone::Incomplete => {
             out.extend(report.reason.clone().map(Text::Core));
@@ -803,7 +819,13 @@ mod tests {
         assert_eq!(card.poster.class, "missing");
         assert!(card.poster.image.as_ref().is_some_and(|p| PathBuf::from(p).is_file()));
         assert!(card.crop.as_ref().is_some_and(|c| out.join(c).is_file()));
-        assert_eq!(headline_detail(&done.report), vec![Text::Shell("1 possible candidate to review.".into())]);
+        let detail = headline_detail(&done.report);
+        assert_eq!(detail[0], Text::Shell("1 possible candidate to review.".into()));
+        // What to do next sits under the headline, in the core's words.
+        for (shown, copy) in detail[1..].iter().zip([copy::LOOKALIKE, copy::DO_NOT_APPROACH, copy::DO_NOT_SHARE]) {
+            assert!(matches!(shown, Text::Core(line) if line.is(copy)));
+        }
+        assert_eq!(detail.len(), 4);
         // The small marker is seen and not compared.
         let others = other_faces(done);
         assert_eq!(others.len(), 1);
@@ -866,16 +888,28 @@ mod tests {
 
     #[test]
     fn refusals_show_their_sentence_and_what_to_do() {
-        // No poster pack: the scan refuses.
+        // No poster pack: Review says so, offers the demo, and Analyze stays off.
         let root = tempfile::tempdir().unwrap();
         let mut model = Model::new(Places::new(root.path(), bundles()));
+        let jobs = model.startup();
+        drive(&mut model, jobs);
         let input = root.path().join("scene.png");
         openworld_core::fixture::demo_scene().image.save(&input).unwrap();
         let jobs = model.choose(input, "scene.png".into(), None, false);
         drive(&mut model, jobs);
-        let job = model.analyze(SystemTime::now()).unwrap();
-        drive(&mut model, vec![job]);
-        let done = result(&model);
+        assert_eq!(model.analyze_block(), Some(Block::NoPosters));
+        assert_eq!(model.pack_problem(), Some(Text::Shell(strings::text(S::NoPosters).into())));
+        assert!(model.offers_demo());
+        assert!(model.analyze(SystemTime::now()).is_none());
+
+        // The pack went away after the check: the scan refuses.
+        let mut gone = rig();
+        std::fs::remove_dir_all(&gone.model.places.posters).unwrap();
+        let jobs = gone.model.choose(gone.input.clone(), "scene.png".into(), None, false);
+        drive(&mut gone.model, jobs);
+        let job = gone.model.analyze(SystemTime::now()).unwrap();
+        drive(&mut gone.model, vec![job]);
+        let done = result(&gone.model);
         assert_eq!(tone(&done.report), Tone::Error);
         assert!(done.report.headline.is(copy::R_PACK_MISSING));
         assert_eq!(headline_detail(&done.report), vec![Text::Shell(strings::text(S::HintInstallDemo).into())]);

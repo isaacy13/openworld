@@ -9,7 +9,7 @@ use gtk::{gdk, gio, glib};
 use openworld_core::copy;
 use openworld_core::Line;
 use openworld_desktop::calls;
-use openworld_desktop::model::PackState;
+use openworld_desktop::model::{PackState, UpdateState};
 use openworld_desktop::strings::{self, S};
 use std::rc::Rc;
 use std::time::SystemTime;
@@ -93,10 +93,7 @@ impl Start {
         footer.set_halign(gtk::Align::Center);
         let pack_row = hbox(8);
         pack_row.set_halign(gtk::Align::Center);
-        let badge = gtk::Label::new(Some(strings::text(S::DemoBadge)));
-        badge.add_css_class("ow-badge");
-        badge.add_css_class("ow-demo");
-        badge.set_valign(gtk::Align::Center);
+        let badge = widgets::demo_badge();
         let pack_line = dim("");
         pack_line.set_xalign(0.5);
         pack_row.append(&badge);
@@ -220,19 +217,9 @@ impl Start {
                 self.demo_note.set_visible(info.demo);
                 self.demo_note.set_text(strings::say(&Line::of(copy::FIXTURE_MARKERS)));
             }
-            PackState::Refused(line) if line.is(copy::R_PACK_MISSING) => {
+            PackState::Refused(_) | PackState::Checking | PackState::Installing => {
                 self.badge.set_visible(false);
-                self.pack_line.set_text(strings::text(S::NoPosters));
-                self.demo_note.set_visible(false);
-            }
-            PackState::Refused(line) => {
-                self.badge.set_visible(false);
-                self.pack_line.set_text(strings::say(line));
-                self.demo_note.set_visible(false);
-            }
-            PackState::Checking | PackState::Installing => {
-                self.badge.set_visible(false);
-                self.pack_line.set_text("");
+                self.pack_line.set_text(&model.pack_problem().map(|t| t.show()).unwrap_or_default());
                 self.demo_note.set_visible(false);
             }
         }
@@ -243,6 +230,11 @@ impl Start {
         let lines = model.update_lines().iter().map(|t| t.show()).collect::<Vec<_>>().join("\n");
         self.update_line.set_visible(!lines.is_empty());
         self.update_line.set_text(&lines);
+        if matches!(model.update, UpdateState::Refused(_)) {
+            self.update_line.add_css_class("error");
+        } else {
+            self.update_line.remove_css_class("error");
+        }
     }
 
     pub fn focus(&self) {
