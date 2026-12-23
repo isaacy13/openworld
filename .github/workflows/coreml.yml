@@ -103,9 +103,9 @@ jobs:
         with:
           name: coreml-${{ matrix.copy }}-${{ runner.name }}
           retention-days: 14
+          # Never the *.f32 outputs: SFace's are face templates, and anyone signed in can download an artifact.
           path: |
             ${{ runner.temp }}/coreml
             ${{ runner.temp }}/results/*/timing.json
             ${{ runner.temp }}/results/compare-*.json
-            ${{ runner.temp }}/results/*/*.f32
             ${{ runner.temp }}/results/bench.json

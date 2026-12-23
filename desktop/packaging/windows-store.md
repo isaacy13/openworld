@@ -62,8 +62,26 @@ part of the package.
 6. Runs `makeappx pack` (which validates `AppxManifest.xml` against the package schema and
    fails on any missing referenced file) and round-trips it with `makeappx unpack`.
 7. Runs the Windows App Certification Kit if it is installed on the runner (best effort,
-   non-gating — WACK's full checks need an elevated, installed package), and prints its result.
+   non-gating — WACK's full checks need an elevated, installed package), and prints its result
+   with the reason for each finding (see below).
 8. Uploads the unsigned `.msix` as the `openworld-msix-unsigned` artifact.
+
+## Checker findings
+
+**Blocked executables: FAIL, expected.** The test is
+[optional](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-desktop-bridge-app-tests):
+Microsoft does not use it to evaluate an app for the Store. It lists every file that can start
+a program, and every file whose bytes contain a name such as `reg`, `cdb`, or `cmd`, even by
+chance (it lists two animated cursors). The app starts only the `ffmpeg.exe` and `ffprobe.exe`
+in its own package, which Microsoft says to ignore, and opens poster links in the browser. The
+`cmd.exe` in it is from Rust's standard library, which uses it only to run batch files, and the
+app runs none.
+
+**DPIAwarenessValidation: expected to pass.** The checker's report marks this test as not
+optional. `desktop/src/main.rs` declares system DPI awareness, which is what GTK 4.24 uses. Do
+not switch to per-monitor to satisfy it while the package has GTK 4.24: GTK then stops
+enlarging text at 125% and 150% scaling. GTK 4.25 fixes that and makes per-monitor its default,
+which the declaration overrides, so change it to per-monitor when MSYS2 moves to 4.25 or later.
 
 ## Submitting
 
@@ -79,9 +97,11 @@ part of the package.
    makeappx pack /o /d msix-root /p openworld.msix
    ```
 
-2. Upload `openworld.msix` in the Partner Center submission (**Packages**). Do not sign it
+2. Read the checker's result in that run's log. The step never fails the job, so look for
+   `WACK overall result: PASS` and no finding but Blocked executables.
+3. Upload `openworld.msix` in the Partner Center submission (**Packages**). Do not sign it
    first; the Store signs it on acceptance.
-3. Complete the store listing (description, screenshots, age rating, privacy — the scan is
+4. Complete the store listing (description, screenshots, age rating, privacy — the scan is
    on-device and makes no network request; "Update posters" is the only networked action;
    Microsoft's DirectML may report its own use to Microsoft, as the Privacy Policy's section 4
    says).

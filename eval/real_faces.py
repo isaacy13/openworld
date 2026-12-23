@@ -66,6 +66,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import demographics  # noqa: E402
+import forget  # noqa: E402
 import posters  # noqa: E402
 import stats  # noqa: E402
 from stats import rate  # noqa: E402
@@ -1852,7 +1853,7 @@ def main():
     parser.add_argument("--eval-bin", required=True, help="openworld-eval from eval/real")
     parser.add_argument("--bundles", default=str(ROOT / "bundles"))
     parser.add_argument("--bundle", default="fast")
-    parser.add_argument("--data", default=str(Path.home() / ".cache" / "openworld-eval"))
+    parser.add_argument("--data", default=str(forget.DATA))
     parser.add_argument("--out", help="write the curve here")
     parser.add_argument("--check", help="fail unless this run agrees with this published curve")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2)
@@ -1882,6 +1883,7 @@ def main():
             raise SystemExit("--poster-snapshot is needed unless --no-posters. Refusing.")
         args.snapshot_commit = pinned_snapshot(Path(args.poster_snapshot))
     data = Path(args.data)
+    forget.forget(data)
     fetch(data, list(SOURCES))
     threshold, manifest = manifest_threshold(args.bundles, args.bundle)
     published = json.loads(Path(args.check).read_text()) if args.check else None

@@ -1,0 +1,38 @@
+name: forget-templates
+# The face templates the evaluation cached on the owner's machines, deleted
+# once they are 21 days old (eval/forget.py). Daily, so a machine can be off for a week and
+# still meet the goal of 30 days (decisions §27). The runner itself empties its temporary folder, where the other
+# workflows keep theirs. Never for pull requests.
+on:
+  schedule:
+    - cron: "43 8 * * *"
+  workflow_dispatch:
+  # The schedule runs only from the default branch. Until then, a change to it or its script runs it.
+  push:
+    paths: [".github/workflows/forget-templates.yml", "eval/forget.py"]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    # The owner's Macs (workflow coreml): APPLE_RUNNER names one when set.
+    runs-on: ${{ vars.APPLE_RUNNER != '' && fromJSON(format('["{0}"]', vars.APPLE_RUNNER)) || fromJSON('["self-hosted","macOS","ARM64"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 eval/forget.py
+
+  windows:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: py -3.12 eval/forget.py

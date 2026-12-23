@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - desktop/src/main.rs
       - desktop/packaging/windows-store/**
       - desktop/packaging/windows-bundle.sh
       - desktop/packaging/windows-ffmpeg.sh
@@ -19,6 +20,7 @@ on:
     # Work branches too, as ci: a change is checked before anyone opens a pull request.
     branches: [main, "claude/**"]
     paths:
+      - desktop/src/main.rs
       - desktop/packaging/windows-store/**
       - desktop/packaging/windows-bundle.sh
       - desktop/packaging/windows-ffmpeg.sh
@@ -154,7 +156,10 @@ jobs:
           Write-Output "WACK exit code: $LASTEXITCODE"
           [xml]$report = Get-Content (Join-Path $env:RUNNER_TEMP 'wack-report.xml')
           Write-Output "WACK overall result: $($report.REPORT.OVERALL_RESULT)"
-          $report.SelectNodes("//TEST[RESULT!='PASS']") | ForEach-Object { Write-Output "WACK $($_.RESULT.InnerText): $($_.NAME)" }
+          $report.SelectNodes("//TEST[RESULT!='PASS']") | ForEach-Object {
+            Write-Output "WACK $($_.RESULT.InnerText): $($_.NAME) (optional: $($_.OPTIONAL))"
+            $_.SelectNodes('MESSAGES/MESSAGE') | ForEach-Object { Write-Output "  $($_.TEXT)" }
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           # Unsigned: the Store signs it. See desktop/packaging/windows-store.md.

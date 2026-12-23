@@ -73,6 +73,15 @@ class SavePosters(unittest.TestCase):
         with self.assertRaises(SystemExit):
             run(items, {"https://www.fbi.gov/wanted/a/@@images/image": JPEG})
 
+    def test_a_photo_credited_to_someone_else_is_left_out(self):
+        items = [poster(u) for u in "ab"]
+        items[0]["images"][0]["caption"] = "Age-progressed to 25 years.  Courtesy of NCMEC"
+        items[1]["images"][0]["caption"] = "Photograph taken in 2019"
+        photos = {f"https://www.fbi.gov/wanted/{u}/@@images/image": JPEG + u.encode() for u in "ab"}
+        _, index, kept, fetch = run(items, photos)
+        self.assertEqual((kept, [e["url"] for e in index["photos"]]), (2, ["https://www.fbi.gov/wanted/b/@@images/image"]))
+        self.assertFalse(any("/a/" in url for url in fetch.asked))
+
     def test_only_the_cores_fbi_hosts_count(self):
         self.assertTrue(sp.core_fbi_url("https://www.fbi.gov/wanted/x"))
         for url in ("http://www.fbi.gov/x", "https://cdn.fbi.gov/x", "https://www.fbi.gov.evil.example/x", "https://www.fbi.gov/a b"):
