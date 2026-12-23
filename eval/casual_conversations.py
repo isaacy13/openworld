@@ -43,6 +43,7 @@ LIMITS = [
     "Groups pool genders. False matches run higher between people of one gender (NIST IR 8280).",
     "Videos of one person may be from one day, so misses against an old photo are likely higher.",
     "Intervals treat pairs as independent; with several videos a person they are too narrow.",
+    "Everyone is 18 or older: 'under 20' is ages 18 and 19 and says nothing about children.",
 ]
 
 
@@ -84,14 +85,22 @@ def frames(args):
     folder.mkdir(parents=True, exist_ok=True)
     wanted = {Path(row["video_name"]).stem for row in rows if not (folder / f"{Path(row['video_name']).stem}.jpg").is_file()}
     for archive in sorted(Path(args.frames).glob("*.zip")):
-        with zipfile.ZipFile(archive) as parts:
+        try:
+            parts = zipfile.ZipFile(archive)
+        except zipfile.BadZipFile:
+            raise SystemExit(f"{archive.name} is not a whole zip. Is it still downloading? Refusing.")
+        with parts:
             videos = defaultdict(list)
             for name in parts.namelist():
                 found = FRAME.fullmatch(name)
                 if found and found[1] in wanted:
                     videos[found[1]].append((int(found[2]), name))
             for video, numbered in videos.items():
-                (folder / f"{video}.jpg").write_bytes(parts.read(sorted(numbered)[len(numbered) // 2][1]))
+                # Whole or absent, so a run that is cut short leaves no half frame.
+                part = folder / f"{video}.part"
+                part.write_bytes(parts.read(sorted(numbered)[len(numbered) // 2][1]))
+                part.replace(folder / f"{video}.jpg")
+            wanted -= videos.keys()
     saved = [row for row in rows if (folder / f"{Path(row['video_name']).stem}.jpg").is_file()]
     with (Path(args.out) / "set.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)

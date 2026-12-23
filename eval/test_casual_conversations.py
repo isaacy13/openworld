@@ -32,7 +32,9 @@ class LabelTests(unittest.TestCase):
         self.assertEqual(labels["0003"]["age"], "60 and over")
 
     def test_bands_are_fairfaces(self):
-        self.assertEqual({cc.age_band(a) for a in (18, 19, 20, 39, 40, 59, 60, 90)}, set(demographics.AGE_BANDS.values()))
+        bands = {19: "under 20", 20: "20 to 39", 39: "20 to 39", 40: "40 to 59", 59: "40 to 59", 60: "60 and over"}
+        self.assertEqual({a: cc.age_band(a) for a in bands}, bands)
+        self.assertEqual(set(bands.values()), set(demographics.AGE_BANDS.values()))
 
 
 def part(path, names):
@@ -47,7 +49,7 @@ class FrameTests(unittest.TestCase):
     def test_saves_the_middle_frame_and_reads_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            part(tmp / "CCv2_frames_part_1.zip", {"0001_a_1": [900, 30, 400, 1200, 77]})
+            part(tmp / "CCv2_frames_part_1.zip", {"0001_a_1": [900, 30, 400, 1200, 77, 5, 2000, 950, 60, 1500]})
             rows = [row("0001_a_1.mp4", "0001", 22, "scale 5"), row("0002_a_1.mp4", "0002", "prefer not to say", "scale 6")]
             (tmp / "a.json").write_text(json.dumps(rows))
             args = SimpleNamespace(frames=tmp, annotations=tmp / "a.json", out=tmp / "out")
@@ -57,7 +59,7 @@ class FrameTests(unittest.TestCase):
             fields, items = demographics.read_labeled(tmp / "out" / "set.csv")
             self.assertEqual(fields, list(cc.FIELDS))
             self.assertEqual([(p.name, person) for p, person, _ in items], [("0001_a_1.jpg", "0001")])
-            self.assertEqual(items[0][0].read_text(), "400")
+            self.assertEqual(items[0][0].read_text(), "900")  # the sixth of ten, as Meta publishes them
             # A later part arrives after the first is deleted; the frame already saved is kept.
             (tmp / "CCv2_frames_part_1.zip").unlink()
             part(tmp / "CCv2_frames_part_2.zip", {"0002_a_1": [5, 6]})
@@ -89,12 +91,18 @@ for path in open(sys.argv[sys.argv.index("--list") + 1]).read().split():
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "a.json").write_text(json.dumps([row("0001_a_1.mp4", "0001", 22, "scale 5")]))
+            args = SimpleNamespace(frames=tmp, annotations=tmp / "a.json", out=tmp / "out")
             with self.assertRaises(SystemExit):
-                cc.frames(SimpleNamespace(frames=tmp, annotations=tmp / "a.json", out=tmp / "out"))
+                cc.frames(args)
+            (tmp / "CCv2_frames_part_1.zip").write_bytes(b"half a zip")
+            with self.assertRaisesRegex(SystemExit, "whole zip"):
+                cc.frames(args)
 
     def test_refuses_the_repository(self):
         with self.assertRaises(SystemExit):
             cc.outside_repository(real_faces.ROOT / "eval" / "frames")
+        with tempfile.TemporaryDirectory() as tmp:
+            cc.outside_repository(Path(tmp) / "out")
 
 
 if __name__ == "__main__":
