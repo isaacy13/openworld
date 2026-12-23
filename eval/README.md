@@ -66,7 +66,7 @@ python3 eval/real_faces.py --bin core/target/release/openworld \
 
 Workflow `measure` measures on OpenCV DNN, Linux's engine. Until it is on the default branch (where it can be started by hand), a push that changes it, `real_faces.py`, or `posters.py` runs it only when the commit message has `[measure]`. On Linux both programs always build with OpenCV DNN, on Apple with Core ML; elsewhere they load ONNX Runtime (`python3 scripts/fetch_ort.py` first), whose curves are not measured yet. `--features eval` puts each track's poster scores in the result. Never ship that build. `eval/real` (`openworld-eval`) prints the library's vectors and builds the evaluation poster pack; it is not shipped, and the `openworld` command still has no way to turn a photo into a poster.
 
-Another path's curve (decisions §22) is made in two steps. The device makes the vectors, and counts nothing: `real_faces.py --eval-bin ... --poster-snapshot ... --unit fast --vectors-only DIR` (`--unit cpu` for its CPU path). Linux counts them, and runs the scans itself: `real_faces.py --bin ... --eval-bin ... --poster-snapshot ... --vectors-from DIR --out curve.json`. Workflow `apple-curves` does both for Core ML.
+Another path's curve (decisions §22) is made in two steps. The device makes the vectors, and counts nothing: `real_faces.py --eval-bin ... --poster-snapshot ... --unit fast --vectors-only DIR` (`--unit cpu` for its CPU path). Linux counts them, and runs the scans itself: `real_faces.py --bin ... --eval-bin ... --poster-snapshot ... --vectors-from DIR --out curve.json`. Workflow `apple-curves` does both for Core ML. The vectors are face templates, so between the two jobs they are encrypted (`eval/seal.py`, repository secret `VECTORS_KEY`), and the cached ones on a machine are deleted once they are 21 days old (`eval/forget.py`, at every run, and daily by workflow `forget-templates` once it is on the default branch; delete a `--vectors-only` folder made by hand yourself).
 
 Copy the full run's output to `bundles/fast/curve.json` and rebuild: the library pins an official bundle's curve by its SHA-256 at build time.
 
@@ -82,6 +82,8 @@ python3 eval/real_faces.py --bin core/target/release/openworld \
 It fails unless the score at FMR 1e-4 is within 0.01 of the published one, every sampled rate's 95% interval holds the published rate (LFW false matches included), no stranger still or clip gets a card, and the scan's scores equal the library's. The poster rates (false matches overall and by group, and misses one pair per poster) are checked the same way when both curves have them; when either lacks `poster_domain` (an older published curve, or the list could not be read) they are skipped with a note. The published `real_posters_allowed` and picker line must be what its own `poster_domain` gives. A sample never turns real posters on. A full run fails on the last two and when the manifest threshold is under the measured cutoff. It still writes the curve first.
 
 A licensed set with identities and group labels (decisions §25) is measured on the machine that holds it, never on a GitHub runner: add `--group-set /path/to/set.csv --group-set-name "<name>, <license>, <version>"` to the full run above.
+
+`casual_conversations.py` turns one such set, Meta's Casual Conversations v2, into that CSV (one frame a video, age and skin tone) and measures it alone, without the full run. Its frames and vectors stay on that machine.
 
 `python3 -m unittest discover -s eval -p 'test_*.py'` tests the counting on synthetic numbers.
 

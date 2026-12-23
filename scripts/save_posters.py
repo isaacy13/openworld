@@ -101,13 +101,15 @@ def save(out: Path, pause=PAUSE_SECONDS, fetch=get, sleep=time.sleep, now=None):
         raise SystemExit(f"the FBI list was read only in part: {len(items)} of {total}")
     images = out / "images"
     images.mkdir(parents=True, exist_ok=True)
+    # A photo credited to someone else is not republished.
+    credited = posters.credited_urls(items)
     kept, saved, refused = 0, [], 0
     for item in items:
         if posters.classify_item(item) is None:
             continue
         kept += 1
         url = lead_photo(item)
-        if url is None:
+        if url is None or url in credited:
             continue
         sleep(pause)
         try:
@@ -149,8 +151,9 @@ README = """# FBI poster photos, saved {fetched_at}
 as fbi.gov served it. Written by `.github/workflows/posters.yml` on the main branch; each run replaces
 this branch with one new commit, so a poster the FBI closes leaves here at the next run.
 
-These are the FBI's public posters. The FBI's own page for each poster is the authority. To ask for a
-photo to be removed, open an issue in this repository.
+These are the FBI's public posters. The FBI's own page for each poster is the authority. A photo whose
+caption credits someone other than the FBI is left out. To ask for a photo to be removed, email
+support@onexengineering.com or open an issue in this repository.
 """
 
 

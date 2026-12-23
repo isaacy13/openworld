@@ -44,6 +44,8 @@ SAME_PHOTOGRAPH_SCREEN = 0.5
 # The poster's own words. They are what the FBI wrote, not how a person describes themselves.
 DEMOGRAPHIC_FIELDS = ("sex", "race", "race_raw")
 IMPOSTOR_SETS = ("poster_x_poster", "poster_x_lfw")
+# A caption that credits someone else: the FBI's permission to copy does not cover that photo.
+CREDITED = re.compile(r"\bcourtesy\b|photo credit|credit:|copyright|©", re.IGNORECASE)
 AGE_PROGRESSED = re.compile(r"progress|enhanced", re.IGNORECASE)
 # "AMINA AND BELEL KANDIL": one poster, two people. Its photos are not a same-person pair.
 MORE_THAN_ONE_PERSON = re.compile(r"\bAND\b|&|/")
@@ -213,6 +215,17 @@ def photo_refs(item, per_poster=PHOTOS_PER_POSTER):
     return refs[:per_poster], max(0, len(refs) - per_poster)
 
 
+def credited_urls(items):
+    """Photos a caption credits to someone else, on any poster of the list."""
+    urls = set()
+    for item in items:
+        images = item.get("images") if isinstance(item, dict) else None
+        for image in images if isinstance(images, list) else []:
+            if CREDITED.search(text_field(image, "caption") or ""):
+                urls.update(filter(None, (text_field(image, "original"), text_field(image, "large"))))
+    return urls
+
+
 def summarize_list(items, total):
     """The kept posters, and the counts the curve may carry about the list."""
     kept, skipped, class_kept, class_skipped = [], Counter(), Counter(), Counter()
@@ -295,8 +308,8 @@ def download_photos(kept, folder, get, pause=PAUSE_SECONDS, workers=DOWNLOAD_WOR
         sleep(pause)
         try:
             body = get(image["url"])
-        except OSError:
-            image["outcome"] = "download_failed"
+        except OSError as error:
+            image["outcome"] = getattr(error, "outcome", "download_failed")
             return
         digest = hashlib.sha256(body).hexdigest()
         path = folder / f"{digest}{extension(body)}"
@@ -339,7 +352,9 @@ def read_snapshot(folder: Path):
     def get(url):
         entry = photos["photos"].get(url) or {}
         if "file" not in entry:
-            raise OSError(f"the snapshot has no photo for {url}")
+            error = OSError(f"the snapshot has no photo for {url}")
+            error.outcome = entry.get("outcome", "download_failed")
+            raise error
         body = (folder / entry["file"]).read_bytes()
         if hashlib.sha256(body).hexdigest() != entry["sha256"]:
             raise SystemExit(f"{entry['file']} is not the photo the snapshot names. Refusing.")

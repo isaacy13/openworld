@@ -9,6 +9,7 @@ before every request, a refused photo left out. The folder it writes holds:
     list.json    every item of the list as the API returned it, and when it was read
     photos.json  each photo the evaluation reads (eval/posters.py `plan_downloads`), by URL:
                  its file and SHA-256, or why it is missing
+                 (a photo credited to someone other than the FBI is never saved: `credited`)
     images/<sha256>.<ext>
     README.md
 
@@ -41,12 +42,16 @@ def snapshot(out: Path, pause=sp.PAUSE_SECONDS, fetch=sp.get, sleep=time.sleep, 
             raise OSError("not a picture (a challenge or error page)")
         return body
 
+    credited = posters.credited_urls(items)
+    left_out = [{"url": image["url"], "outcome": "credited"} for poster in kept for image in poster["images"] if image["url"] in credited]
+    for poster in kept:
+        poster["images"] = [image for image in poster["images"] if image["url"] not in credited]
     planned = posters.download_photos(kept, out / "images", photo, pause=pause, sleep=sleep)
     saved = sum(1 for image in planned if image.get("path"))
     if planned and saved < sp.MIN_SAVED_SHARE * len(planned):
         raise SystemExit(f"fbi.gov gave {saved} of {len(planned)} photos; not saving a thin snapshot")
     fetched_at = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    posters.write_snapshot(out, items, total, fetched_at, planned)
+    posters.write_snapshot(out, items, total, fetched_at, planned + left_out)
     (out / "README.md").write_text(README.format(fetched_at=fetched_at, kept=len(kept), saved=saved))
     return len(kept), saved, len(planned)
 
@@ -60,7 +65,8 @@ curves made on different devices or days compare the same posters (docs/decision
 
 Written by `.github/workflows/poster-snapshot.yml`. Each snapshot is one new commit, and this
 branch is never rewritten, so a curve names the commit it measured. The FBI's own page for each
-poster is the authority. To ask for a photo to be removed, open an issue in this repository;
+poster is the authority. A photo whose caption credits someone other than the FBI is left out.
+To ask for a photo to be removed, email support@onexengineering.com or open an issue in this repository;
 removing it from older commits means rewriting this branch, which the owner does on request.
 """
 

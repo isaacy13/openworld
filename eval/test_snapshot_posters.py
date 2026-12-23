@@ -2,6 +2,7 @@
 """scripts/snapshot_posters.py on a scripted list, read back as the evaluation reads it. No photo of a person."""
 
 import datetime
+import json
 import sys
 import tempfile
 import unittest
@@ -39,6 +40,21 @@ class Snapshot(unittest.TestCase):
         self.assertEqual((saved, planned), (9, 10))
         with self.assertRaises(SystemExit):
             take(items, {"https://www.fbi.gov/wanted/a/@@images/image": JPEG})
+
+    def test_a_photo_credited_to_someone_else_is_named_but_not_saved(self):
+        items = [poster(u) for u in "abc"]
+        items[0]["images"][0]["caption"] = "Photograph courtesy of a family"
+        items[2]["images"].append({"original": items[0]["images"][0]["original"]})  # The same photo, with no caption.
+        photos = {f"https://www.fbi.gov/wanted/{u}/@@images/image": JPEG + u.encode() for u in "abc"}
+        out, (kept, saved, planned) = take(items, photos)
+        self.assertEqual((kept, saved, planned), (3, 2, 2))
+        entry = json.loads((out / "photos.json").read_text())["photos"]["https://www.fbi.gov/wanted/a/@@images/image"]
+        self.assertEqual(entry, {"outcome": "credited"})
+        listed, total, _, get = snap.posters.read_snapshot(out)
+        read, _ = snap.posters.summarize_list(listed, total)
+        snap.posters.download_photos(read, out / "read", get, pause=0, sleep=lambda _: None)
+        self.assertEqual([image.get("outcome") for image in read[0]["images"]], ["credited"])
+        self.assertEqual(len(list((out / "images").iterdir())), 2)
 
 
 if __name__ == "__main__":
