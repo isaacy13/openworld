@@ -3,8 +3,7 @@ name: windows-store
 # same MSYS2 UCRT64 GTK toolchain as ci.yml's desktop-windows job, assembles the runnable
 # folder with desktop/packaging/windows-bundle.sh, lays it out as an MSIX root, packs it
 # with makeappx, and validates it. It does NOT sign: the Store re-signs every package it
-# accepts, so no code-signing certificate is used here. The Identity/Publisher in
-# AppxManifest.xml are placeholders the owner fills from Partner Center before submitting.
+# accepts, so no code-signing certificate is used here.
 # See desktop/packaging/windows-store.md.
 on:
   workflow_dispatch:
@@ -79,7 +78,7 @@ jobs:
         env:
           # The UCRT64 compiler driver links against the UCRT64 GTK; first on the MSYS2 PATH.
           CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: gcc
-        run: cargo build --release --manifest-path desktop/Cargo.toml
+        run: cargo build --release --locked --manifest-path desktop/Cargo.toml
       # The shipped FFmpeg: LGPL-only and decode-only, built from FFmpeg's signed release.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -106,9 +105,6 @@ jobs:
       # Every program and library in the folder, with its SHA-256 and the package it came from.
       - name: SBOM of the folder
         run: python scripts/windows_sbom.py dist --version "${{ github.sha }}" --out openworld-windows.cdx.json
-      - name: placeholder Store logos (only when real icons are absent)
-        shell: pwsh
-        run: ./desktop/packaging/windows-store/make-placeholder-assets.ps1
       - name: lay out the MSIX root
         shell: msys2 {0}
         run: desktop/packaging/windows-store/msix-layout.sh dist msix-root
@@ -156,10 +152,12 @@ jobs:
           & $appcert.FullName reset
           & $appcert.FullName test -appxpackagepath (Resolve-Path openworld.msix) -reportoutputpath (Join-Path $env:RUNNER_TEMP 'wack-report.xml')
           Write-Output "WACK exit code: $LASTEXITCODE"
+          [xml]$report = Get-Content (Join-Path $env:RUNNER_TEMP 'wack-report.xml')
+          Write-Output "WACK overall result: $($report.REPORT.OVERALL_RESULT)"
+          $report.SelectNodes("//TEST[RESULT!='PASS']") | ForEach-Object { Write-Output "WACK $($_.RESULT.InnerText): $($_.NAME)" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          # Unsigned, with placeholder identity and placeholder logos unless real icons were
-          # committed. Not submittable as-is: see desktop/packaging/windows-store.md.
+          # Unsigned: the Store signs it. See desktop/packaging/windows-store.md.
           name: openworld-msix-unsigned
           path: |
             openworld.msix

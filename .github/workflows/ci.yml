@@ -448,6 +448,12 @@ jobs:
         run: |
           udid="$(python3 scripts/pick-simulator.py)"
           xcodebuild -project OpenWorld.xcodeproj -scheme OpenWorldTests -destination "id=$udid" CODE_SIGNING_ALLOWED=NO test
+      - name: phone heat test for the simulator
+        working-directory: apple
+        run: |
+          mkdir -p build/heat-bundles
+          xcodegen generate --spec heat.yml
+          xcodebuild -project OpenWorldHeat.xcodeproj -scheme OpenWorldHeat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
   real-faces:
     runs-on: ubuntu-24.04

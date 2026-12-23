@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+# XcodeGen spec for OpenWorldHeat.xcodeproj (generated, not committed): the phone heat test,
+# kept out of OpenWorld.xcodeproj because it is never released. scripts/heat-test.sh uses it.
+name: OpenWorldHeat
+include: [project.yml]
+
+targets:
+  OpenWorldHeat:
+    type: application
+    platform: iOS
+    sources:
+      - path: Heat
+      - path: App/Platform/Device.swift
+      - path: App/Platform/Imports.swift
+      - path: App/Platform/VideoDecoder.swift
+      # The Fast models under another name, made by scripts/heat-test.sh.
+      - path: build/heat-bundles
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: OpenWorldKit_iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.openworld.Heat
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Heat test
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+schemes:
+  OpenWorldHeat:
+    build:
+      targets:
+        OpenWorldHeat: all
+    run:
+      config: Release
