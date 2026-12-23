@@ -181,7 +181,7 @@ private struct ResultContent: View {
     private var report: Report { result.report }
 
     var body: some View {
-        HeadlineCard(report: report)
+        HeadlineCard(report: report, copy: copy)
         if let note = report.perceptionNote {
             LineLabel(line: note, systemImage: "theatermasks", tone: .demo)
                 .font(.subheadline)
@@ -248,6 +248,7 @@ private struct ResultContent: View {
 /// The headline card for a result. Announced when it appears.
 private struct HeadlineCard: View {
     let report: Report
+    let copy: CopyTable
 
     var body: some View {
         Card(tone: report.tone) {
@@ -262,6 +263,14 @@ private struct HeadlineCard: View {
                     if let detail {
                         Text(detail)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // What to do next, before the pictures: the core's own sentences.
+                    if report.tone == .candidate {
+                        ForEach(["lookalike", "do_not_approach", "do_not_share"], id: \.self) { code in
+                            Text(copy.line(code).localized())
+                                .font(.subheadline)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
             }

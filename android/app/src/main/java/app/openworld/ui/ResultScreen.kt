@@ -214,6 +214,7 @@ private fun progressText(scan: ScanState.Scanning): String {
 @Composable
 fun ResultScreen(
     done: ScanState.Done,
+    words: (String) -> Line,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onLeave: (Candidate) -> Unit,
@@ -240,7 +241,7 @@ fun ResultScreen(
     ) { padding ->
         val others = done.faces.filter { it.status != TrackStatus.CANDIDATE }
         FaceGrid(padding) {
-            full { HeadlineCard(report) }
+            full { HeadlineCard(report, words) }
             report.coverageBanner?.let { banner ->
                 full { ToneCard(OpenWorldColors.status.candidate, Icons.Outlined.WarningAmber) { Text(text(banner)) } }
             }
@@ -299,7 +300,7 @@ fun ResultScreen(
 
 /** The headline card, by state. Status is shown by icon and words, never by color alone. */
 @Composable
-private fun HeadlineCard(report: Report) {
+private fun HeadlineCard(report: Report, words: (String) -> Line) {
     val status = OpenWorldColors.status
     val (tone, icon) = when {
         report.status == Status.REFUSED -> status.error to Icons.Outlined.ErrorOutline
@@ -316,10 +317,16 @@ private fun HeadlineCard(report: Report) {
         when {
             report.status == Status.REFUSED -> Text(stringResource(refusalHint(report.refusal)), style = MaterialTheme.typography.bodyMedium)
             report.status == Status.INCOMPLETE -> report.reason?.let { Text(text(it), style = MaterialTheme.typography.bodyLarge) }
-            report.candidates.isNotEmpty() -> Text(
-                pluralStringResource(R.plurals.candidates_count, report.candidates.size, report.candidates.size),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            report.candidates.isNotEmpty() -> {
+                Text(
+                    pluralStringResource(R.plurals.candidates_count, report.candidates.size, report.candidates.size),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                // What to do next, before the pictures: the core's own sentences.
+                for (code in listOf("lookalike", "do_not_approach", "do_not_share")) {
+                    Text(text(words(code)), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             else -> report.facesLine?.let { Text(text(it), style = MaterialTheme.typography.bodyLarge) }
         }
         report.perceptionNote?.let { note ->

@@ -82,6 +82,7 @@ private fun Screens(model: ScanViewModel, state: UiState, snackbar: SnackbarHost
             )
             is ScanState.Scanning -> ScanningScreen(scan = shown, snackbar = snackbar, onStop = { model.stop() })
             is ScanState.Done -> ResultScreen(
+                words = model::words,
                 done = shown,
                 snackbar = snackbar,
                 onBack = model::back,

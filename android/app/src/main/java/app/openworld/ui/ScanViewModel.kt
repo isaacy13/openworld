@@ -60,6 +60,9 @@ class ScanViewModel(private val env: AppEnv) : ViewModel() {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     @Volatile private var copy = Copy.EMPTY
+
+    /** A core sentence by its code, for the lines a screen shows itself. */
+    fun words(code: String): Line = copy.line(code)
     @Volatile private var bundles: List<BundleRow> = emptyList()
     @Volatile private var bundleNote: Line? = null
     /** The disclosure from the core's last estimate, for a new review. */
