@@ -3,8 +3,7 @@ name: windows-store
 # same MSYS2 UCRT64 GTK toolchain as ci.yml's desktop-windows job, assembles the runnable
 # folder with desktop/packaging/windows-bundle.sh, lays it out as an MSIX root, packs it
 # with makeappx, and validates it. It does NOT sign: the Store re-signs every package it
-# accepts, so no code-signing certificate is used here. The Identity/Publisher in
-# AppxManifest.xml are placeholders the owner fills from Partner Center before submitting.
+# accepts, so no code-signing certificate is used here.
 # See desktop/packaging/windows-store.md.
 on:
   workflow_dispatch:
@@ -158,8 +157,7 @@ jobs:
           Write-Output "WACK exit code: $LASTEXITCODE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          # Unsigned, with placeholder identity and placeholder logos unless real icons were
-          # committed. Not submittable as-is: see desktop/packaging/windows-store.md.
+          # Unsigned: the Store signs it. See desktop/packaging/windows-store.md.
           name: openworld-msix-unsigned
           path: |
             openworld.msix
