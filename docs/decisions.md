@@ -252,9 +252,9 @@ The owner chose a published security review by Claude in place of an outside aud
 
 The evaluation makes face templates of test photos and FBI poster photos. Anyone signed in to GitHub can download a public repository's workflow artifacts.
 
-- `apple-curves` and `windows-curves` encrypt a device's vectors before they leave it (`eval/seal.py`). The key is the repository secret `VECTORS_KEY`; a run without it stops before it measures anything. `coreml` no longer uploads the engines' raw outputs, which held the templates of 300 LFW faces; the printed SHA-256s still compare two Macs.
-- `real_faces.py` deletes cached vectors over 21 days old at every start, and workflow `forget-templates` does so weekly on the owner's Mac and Windows machine, so none is kept past 30 days. The schedule starts once the workflow is on the default branch.
-- A photo whose caption credits someone other than the FBI is left out of new copies on `posters` (§15) and `poster-snapshots` (§24). Existing copies are unchanged. The next snapshot therefore holds a few photos fewer than `dd3c6f2`, and a phone cannot fall back to the saved copy for those posters.
+- `apple-curves` and `windows-curves` encrypt a device's vectors before they leave it (`eval/seal.py`). The key is the repository secret `VECTORS_KEY`; a run without it stops before it measures anything. `coreml` no longer uploads the engines' raw outputs, which held the templates of 300 LFW faces; the printed SHA-256s still compare two Macs. Artifacts uploaded before this change stay until they expire or are deleted.
+- `real_faces.py` deletes cached vectors over 21 days old at every start, and workflow `forget-templates` does so daily on the owner's Mac and Windows machine. The goal is that none is kept past 30 days; it holds once the workflow is on the default branch and while a machine is on at least once in nine days.
+- A photo whose caption credits someone other than the FBI is left out of new copies on `posters` (§15) and `poster-snapshots` (§24). Existing copies are unchanged. The next snapshot therefore holds a few photos fewer than `dd3c6f2`, and a phone cannot fall back to the saved copy for a poster whose lead photo is credited (none on 2026-12-06). A photo with no credit in its caption is still copied; the rule does not show who took it.
 
 ## Still open
 

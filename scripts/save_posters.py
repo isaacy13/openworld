@@ -50,12 +50,9 @@ def core_fbi_url(url):
 
 
 def lead_photo(item):
-    """`update::lead_photo`: the first image only, `original` then `large`, on an FBI host.
-    None when its caption credits someone else: OneX does not republish that photo."""
+    """`update::lead_photo`: the first image only, `original` then `large`, on an FBI host."""
     images = item.get("images") if isinstance(item, dict) else None
     if not isinstance(images, list) or not images or not isinstance(images[0], dict):
-        return None
-    if posters.photo_refs(item)[0][0]["credited"]:
         return None
     for size in ("original", "large"):
         url = images[0].get(size)
@@ -104,13 +101,15 @@ def save(out: Path, pause=PAUSE_SECONDS, fetch=get, sleep=time.sleep, now=None):
         raise SystemExit(f"the FBI list was read only in part: {len(items)} of {total}")
     images = out / "images"
     images.mkdir(parents=True, exist_ok=True)
+    # A photo credited to someone else is not republished.
+    credited = posters.credited_urls(items)
     kept, saved, refused = 0, [], 0
     for item in items:
         if posters.classify_item(item) is None:
             continue
         kept += 1
         url = lead_photo(item)
-        if url is None:
+        if url is None or url in credited:
             continue
         sleep(pause)
         try:

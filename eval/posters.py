@@ -211,9 +211,19 @@ def photo_refs(item, per_poster=PHOTOS_PER_POSTER):
         url = image.get("original") or image.get("large")
         caption = image.get("caption") if isinstance(image.get("caption"), str) else ""
         refs.append({"url": url if isinstance(url, str) else None, "age_progressed": bool(AGE_PROGRESSED.search(caption)),
-                     "credited": bool(CREDITED.search(caption)),
                      "caption": caption.strip()[:200]})
     return refs[:per_poster], max(0, len(refs) - per_poster)
+
+
+def credited_urls(items):
+    """Photos a caption credits to someone else, on any poster of the list."""
+    urls = set()
+    for item in items:
+        images = item.get("images") if isinstance(item, dict) else None
+        for image in images if isinstance(images, list) else []:
+            if CREDITED.search(text_field(image, "caption") or ""):
+                urls.update(filter(None, (text_field(image, "original"), text_field(image, "large"))))
+    return urls
 
 
 def summarize_list(items, total):
@@ -298,8 +308,8 @@ def download_photos(kept, folder, get, pause=PAUSE_SECONDS, workers=DOWNLOAD_WOR
         sleep(pause)
         try:
             body = get(image["url"])
-        except OSError:
-            image["outcome"] = "download_failed"
+        except OSError as error:
+            image["outcome"] = getattr(error, "outcome", "download_failed")
             return
         digest = hashlib.sha256(body).hexdigest()
         path = folder / f"{digest}{extension(body)}"
@@ -342,7 +352,9 @@ def read_snapshot(folder: Path):
     def get(url):
         entry = photos["photos"].get(url) or {}
         if "file" not in entry:
-            raise OSError(f"the snapshot has no photo for {url}")
+            error = OSError(f"the snapshot has no photo for {url}")
+            error.outcome = entry.get("outcome", "download_failed")
+            raise error
         body = (folder / entry["file"]).read_bytes()
         if hashlib.sha256(body).hexdigest() != entry["sha256"]:
             raise SystemExit(f"{entry['file']} is not the photo the snapshot names. Refusing.")

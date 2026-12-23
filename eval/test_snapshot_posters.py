@@ -50,6 +50,10 @@ class Snapshot(unittest.TestCase):
         self.assertEqual((kept, saved, planned), (3, 2, 2))
         entry = json.loads((out / "photos.json").read_text())["photos"]["https://www.fbi.gov/wanted/a/@@images/image"]
         self.assertEqual(entry, {"outcome": "credited"})
+        listed, total, _, get = snap.posters.read_snapshot(out)
+        read, _ = snap.posters.summarize_list(listed, total)
+        snap.posters.download_photos(read, out / "read", get, pause=0, sleep=lambda _: None)
+        self.assertEqual([image.get("outcome") for image in read[0]["images"]], ["credited"])
         self.assertEqual(len(list((out / "images").iterdir())), 2)
 
 

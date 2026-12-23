@@ -42,15 +42,16 @@ def snapshot(out: Path, pause=sp.PAUSE_SECONDS, fetch=sp.get, sleep=time.sleep, 
             raise OSError("not a picture (a challenge or error page)")
         return body
 
-    credited = {image["url"] for poster in kept for image in poster["images"] if image["credited"] and image["url"]}
+    credited = posters.credited_urls(items)
+    left_out = [{"url": image["url"], "outcome": "credited"} for poster in kept for image in poster["images"] if image["url"] in credited]
     for poster in kept:
-        poster["images"] = [image for image in poster["images"] if not image["credited"] and image["url"] not in credited]
+        poster["images"] = [image for image in poster["images"] if image["url"] not in credited]
     planned = posters.download_photos(kept, out / "images", photo, pause=pause, sleep=sleep)
     saved = sum(1 for image in planned if image.get("path"))
     if planned and saved < sp.MIN_SAVED_SHARE * len(planned):
         raise SystemExit(f"fbi.gov gave {saved} of {len(planned)} photos; not saving a thin snapshot")
     fetched_at = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    posters.write_snapshot(out, items, total, fetched_at, planned + [{"url": url, "outcome": "credited"} for url in credited])
+    posters.write_snapshot(out, items, total, fetched_at, planned + left_out)
     (out / "README.md").write_text(README.format(fetched_at=fetched_at, kept=len(kept), saved=saved))
     return len(kept), saved, len(planned)
 

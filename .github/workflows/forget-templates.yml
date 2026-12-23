@@ -1,10 +1,15 @@
 name: forget-templates
-# The face templates the evaluation cached on the owner's machines, deleted within 30 days
-# (eval/forget.py). The schedule runs from the default branch. Never for pull requests.
+# The face templates the evaluation cached on the owner's machines, deleted
+# once they are 21 days old (eval/forget.py). Daily, so a machine that was off for a week still
+# keeps none past 30 days. The runner itself empties its temporary folder, where the other
+# workflows keep theirs. Never for pull requests.
 on:
   schedule:
-    - cron: "43 8 * * 1"
+    - cron: "43 8 * * *"
   workflow_dispatch:
+  # The schedule runs only from the default branch. Until then, a change to it or its script runs it.
+  push:
+    paths: [".github/workflows/forget-templates.yml", "eval/forget.py"]
 
 permissions:
   contents: read
