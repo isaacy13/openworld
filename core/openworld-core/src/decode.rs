@@ -174,6 +174,14 @@ pub struct Probe {
     pub pages: bool,
 }
 
+impl Probe {
+    /// Frames that follow one another in time. One picture decides like a still even when
+    /// FFmpeg reads it (a BMP, an AVIF), and pages each decide alone.
+    pub fn moving(&self) -> bool {
+        self.video && !self.pages && !(self.frames_exact && self.frames == 1)
+    }
+}
+
 #[derive(Debug)]
 pub struct DecodeStats {
     pub frames_decoded: u64,

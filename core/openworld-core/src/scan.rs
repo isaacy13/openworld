@@ -327,9 +327,7 @@ pub fn scan_path(req: &ScanRequest, stop: Option<&StopFlag>, events: &mut dyn Fn
     };
     let mut warnings = media_warnings(mtime_of(req), probed.container_created, now);
     warnings.extend(probed.other_videos.then(|| Line::of(copy::OTHER_VIDEO_UNREAD)));
-    // TIFF pages are separate pictures: each decides like a still.
-    let video = probed.video && !probed.pages;
-    let mut job = match open_job(req, probed.fps, video, warnings, now) {
+    let mut job = match open_job(req, probed.fps, probed.moving(), warnings, now) {
         Ok(job) => job,
         Err(report) => return report,
     };

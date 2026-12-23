@@ -85,6 +85,17 @@ fn a_one_frame_gif_is_not_repeated_into_extra_frames() {
 }
 
 #[test]
+fn one_picture_that_ffmpeg_reads_decides_like_a_still() {
+    // A BMP reached the scan as a one-frame video, and the video rule called its face too brief.
+    let lab = Lab::new();
+    let (shown, _) = scene(MISSING_ID, &[0]);
+    let still = lab.png("still.png", &shown);
+    let bmp = lab.path("still.bmp");
+    ffmpeg(["-i".as_ref(), still.as_os_str(), bmp.as_os_str()]);
+    assert_candidate(&lab.scan(&bmp), MISSING_POSTER);
+}
+
+#[test]
 fn a_later_gif_image_is_scanned_once() {
     // FFmpeg's GIF decoder repeats each image until the next one. Stopping after
     // the container's count kept two copies of the first image, and a face on the
