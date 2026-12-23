@@ -83,7 +83,7 @@ It fails unless the score at FMR 1e-4 is within 0.01 of the published one, every
 
 A licensed set with identities and group labels (decisions §25) is measured on the machine that holds it, never on a GitHub runner: add `--group-set /path/to/set.csv --group-set-name "<name>, <license>, <version>"` to the full run above.
 
-`casual_conversations.py` turns one such set, Meta's Casual Conversations v2, into that CSV (one of Meta's own frames a video, age and skin tone) and measures it alone, without the full run. Its frames and vectors stay on that machine.
+`casual_conversations.py` turns one such set, Meta's Casual Conversations v2, into that CSV (one of Meta's own frames a video, age and skin tone) and measures it alone, without the full run. Its frames and vectors stay on that machine. Its result gives the rates as labeled, and beside them an estimate without the pairs of people who may be one person enrolled twice (`if_enrolled_twice`); the numbers are in [decisions §28](../docs/decisions.md).
 
 `python3 -m unittest discover -s eval -p 'test_*.py'` tests the counting on synthetic numbers.
 

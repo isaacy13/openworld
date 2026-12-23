@@ -257,6 +257,34 @@ The evaluation makes face templates of test photos and FBI poster photos. Anyone
 - `real_faces.py` deletes cached vectors over 21 days old at every start, and workflow `forget-templates` does so daily on the owner's Mac and Windows machine. The goal is that none is kept past 30 days; it holds once the workflow is on the default branch while GitHub keeps the schedule enabled, and while a machine is on at least once in nine days.
 - A photo whose caption credits someone other than the FBI is left out of new copies on `posters` (§15) and `poster-snapshots` (§24). Existing copies are unchanged. The next snapshot therefore holds a few photos fewer than `dd3c6f2`, and a phone cannot fall back to the saved copy for a poster whose lead photo is credited (none on 2026-12-06). A photo with no credit in its caption is still copied; the rule does not show who took it.
 
+## 28. Errors by age and skin tone, measured on Casual Conversations v2 (2026-12-23)
+
+The owner accepted Meta's Casual Conversations V2 Dataset License Agreement on 2026-12-23 (§25's open item). The set is 26,467 videos of 5,567 paid adults. Each gave their own age; annotators labeled apparent skin tone on the Monk scale. It has no race labels and nobody under 18. Meta publishes ten frames of each video; `eval/casual_conversations.py` takes the middle one and counts as `real_faces.py --group-set` does. Measured on the owner's Mac (Apple M2 Pro) on Core ML at 0.60. The numbers are the CPU path's; the GPU path agrees (767 false matches for 763, misses 9.97% for 9.99%).
+
+- Every video was read. 23,757 of the 26,467 frames (90%) have a compared face, from 5,553 people; 1,769 fail the exposure gate.
+- **False matches as labeled: 763 in 282,141,022 different-person pairs (2.7e-6).** LFW's rate is 3.6e-7. This is the measurement.
+- They are clustered. 33 pairs of people, at least half of whose photo pairs match, hold 635 of the 763. In the 13 pairs where every photo pair matches, the pairs score 0.75 at the median, as one person's own photos do (0.755): probably one person enrolled twice. Without the 33 pairs the count is 128 in 282,140,303 (4.5e-7). That is an estimate, and it can only be too low: the pairs are picked by the score being measured, and nobody looked at a photo to confirm one. Of the 33, all agree on country and 32 on gender, but 10 differ in labeled skin tone and 10 in age by more than a year. The result file carries it as `if_enrolled_twice`.
+- Within one skin tone, as labeled and by that estimate:
+
+  | Monk scale | People | Different-person pairs | False matches | Without the 33 pairs |
+  | --- | --- | --- | --- | --- |
+  | 1 | 30 | 12,052 | 0 | 0 |
+  | 2 | 299 | 1,228,126 | 20 | 0 |
+  | 3 | 740 | 7,535,947 | 36 | 0 |
+  | 4 | 962 | 10,854,935 | 3 | 3 |
+  | 5 | 2,500 | 40,526,786 | 93 | 12 |
+  | 6 | 720 | 4,502,201 | 0 | 0 |
+  | 7 | 166 | 307,695 | 0 | 0 |
+  | 8 | 91 | 110,558 | 286 | 0 |
+  | 9 | 39 | 15,903 | 27 | 0 |
+  | 10 | 6 | 452 | 6 | 6 |
+
+  As labeled, scales 8 to 10 run hundreds to thousands of times the overall rate; by the estimate, only scale 10 does, on one pair of people. Neither settles it. A group under a million pairs cannot show a rate near 1e-6 either way, and that is scale 1 and every scale from 7 up. By age: 601 in 191,388,296 pairs for 20 to 39 (107 by the estimate), 118 in 6,798,365 for 40 to 59 (16), and none in about 20,000 pairs each for 18 and 19 and for 60 and over.
+- **Misses: 4,456 of 44,624 same-person pairs (10.0%)**; one pair a person, 390 of 5,518 (7.1%). They are higher in the oldest and the darkest-skinned groups, which are small. With Wilson intervals, which are too narrow because one person gives several pairs: 60 and over (40 people) 88 of 470, 18.7% (15.5 to 22.5); 40 to 59 (749 people) 1,005 of 7,840, 12.8% (12.1 to 13.6); 20 to 39 (4,707 people) 3,298 of 35,665, 9.2% (9.0 to 9.6); 18 and 19 (38 people) 64 of 426, 15.0% (11.9 to 18.7). Scale 9 (39 people) 70 of 387, 18.1% (14.6 to 22.2); scale 10 (6 people) 21 of 76, 27.6% (18.8 to 38.6); scales 1 to 8, 8.6% to 13.6%. A person's videos may be from one day, so misses against an old poster photo are likely higher than any of these.
+- Nothing is a gate, and the threshold and the cutoff rule (§1) are unchanged. The license allows these labels for measuring only, so no cutoff is fitted to this set; §25's threshold that holds for every group waits on data whose license allows it. The disclosure line `groups_unmeasured` and the Terms are unchanged: race and children are still not measured at the cutoff.
+- The set stays on the owner's Mac, outside the repository and off GitHub's runners, and CI never reads it. Only counts and rates are written here. Its frames and vectors are deleted once these numbers are in (§27). Linux's, Windows's, and Android's paths were not measured on it.
+- Still open: whether the 33 pairs are one person each, the rates for the small groups, and the same by race and for children.
+
 ## Still open
 
-Legal review, measured phone heat and battery on named devices, signed release binaries, false match and miss rates by group at the cutoff on a set with identities (§25: FairFace shows children and some races score closer together, by an amount not measured at the cutoff), and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
+Legal review, measured phone heat and battery on named devices, signed release binaries, false match and miss rates at the cutoff by race and for children (§25: FairFace shows children and some races score closer together, by an amount not measured at the cutoff; §28 measured age and skin tone among adults), and the FBI's answer on photo access ([fbi-access-request.md](fbi-access-request.md)): www.fbi.gov gave poster photos to the evaluation's honest client from a GitHub runner on 2026-12-04 and a browser challenge to the same client from another datacenter address, and OpenWorld will not pose as a browser.
