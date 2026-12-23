@@ -143,8 +143,9 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android APK
+    name: Android APK and app bundle
     runs-on: ubuntu-24.04
+    environment: release
     timeout-minutes: 75
     env:
       NDK_VERSION: 27.2.12479018
@@ -173,19 +174,21 @@ jobs:
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: platform-tools
-      - run: sdkmanager --install "platforms;android-35" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_VERSION}" "cmake;3.22.1"
+      - run: sdkmanager --install "platforms;android-36" "build-tools;${BUILD_TOOLS}" "ndk;${NDK_VERSION}" "cmake;3.22.1"
       - name: Fast weights, kept only when the pinned SHA-256 matches
         run: python3 scripts/fetch_weights.py fast
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           validate-wrappers: true
           cache-disabled: true
-      - name: release APK (dependency verification enforced)
+      - name: release APK and app bundle (dependency verification enforced)
         working-directory: android
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          ./gradlew assembleRelease --stacktrace
-      - name: sign (when the owner's upload key is in the secrets)
+          ./gradlew assembleRelease bundleRelease --stacktrace
+      # The APK is for people who download it here. The app bundle is for Google Play, which checks
+      # this signature on upload and then signs with its own key.
+      - name: sign (when the owner's key is in the secrets)
         env:
           TAG: ${{ github.ref_name }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -196,11 +199,13 @@ jobs:
           mkdir -p dist
           tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
           unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          bundle=android/app/build/outputs/bundle/release/app-release.aab
           # Native libraries stay uncompressed and 16 KB aligned for Android 15 devices.
           "$tools/zipalign" -f -P 16 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::notice::No Android signing key in the repository secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). The APK is not signed."
+            echo "::notice::No Android signing key in the release environment's secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). The APK and the app bundle are not signed."
             cp "$RUNNER_TEMP/aligned.apk" "dist/openworld-android-$TAG-unsigned.apk"
+            cp "$bundle" "dist/openworld-android-$TAG-unsigned.aab"
             exit 0
           fi
           keystore="$RUNNER_TEMP/release.jks"
@@ -209,7 +214,11 @@ jobs:
           "$tools/apksigner" sign --ks "$keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
             --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEY_PASSWORD \
             --out "dist/openworld-android-$TAG.apk" "$RUNNER_TEMP/aligned.apk"
-          "$tools/apksigner" verify --verbose "dist/openworld-android-$TAG.apk"
+          "$tools/apksigner" verify --verbose --print-certs "dist/openworld-android-$TAG.apk"
+          jarsigner -keystore "$keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
+            -signedjar "dist/openworld-android-$TAG.aab" "$bundle" "$ANDROID_KEY_ALIAS"
+          # jarsigner exits 0 for an unsigned file too, so read its answer.
+          jarsigner -verify "dist/openworld-android-$TAG.aab" | grep -q '^jar verified'
       - name: SBOM of the Gradle build
         env:
           TAG: ${{ github.ref_name }}
@@ -406,6 +415,7 @@ jobs:
             echo
             echo "SHA256SUMS lists every file and is attested too. A checksum file that ships beside a binary is not the check on its own; the attestation is."
             echo "Files named \`-unsigned\` were built without the owner's signing key. Linux files are never signed with a key; their attestation is the check."
+            echo "The \`.aab\` file is for Google Play and cannot be installed. On a phone, use the \`.apk\`."
           } > "$RUNNER_TEMP/notes.md"
       - name: draft GitHub release
         env:

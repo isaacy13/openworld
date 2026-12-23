@@ -224,7 +224,7 @@ jobs:
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: platform-tools
-      - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;${NDK_VERSION}" "cmake;3.22.1"
+      - run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "ndk;${NDK_VERSION}" "cmake;3.22.1"
       - name: Fast weights, kept only when the pinned SHA-256 matches
         run: python3 scripts/fetch_weights.py fast
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
@@ -250,7 +250,7 @@ jobs:
           rm -f "$committed"
           if [ -f gradle/verification-metadata.xml ]; then cp gradle/verification-metadata.xml "$committed"; fi
           rm -f gradle/verification-metadata.xml
-          ./gradlew-ci --write-verification-metadata sha256 assembleDebug assembleRelease testDebugUnitTest --stacktrace
+          ./gradlew-ci --write-verification-metadata sha256 assembleDebug assembleRelease bundleRelease testDebugUnitTest --stacktrace
           cp gradle/verification-metadata.xml "$RUNNER_TEMP/verification-metadata.xml"
           if [ ! -f "$committed" ]; then
             echo "::error::android/gradle/verification-metadata.xml is not committed. Review the generated file below (also uploaded as the gradle-verification-metadata artifact) and commit it."
@@ -317,7 +317,7 @@ jobs:
         with:
           packages: platform-tools
       # The JNI shim is still compiled here (CMake and the NDK); the core is the android job's.
-      - run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;${NDK_VERSION}" "cmake;3.22.1"
+      - run: sdkmanager --install "platforms;android-36" "build-tools;35.0.0" "ndk;${NDK_VERSION}" "cmake;3.22.1"
       - name: Fast weights, kept only when the pinned SHA-256 matches
         run: python3 scripts/fetch_weights.py fast
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
