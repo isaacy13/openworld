@@ -50,9 +50,12 @@ def core_fbi_url(url):
 
 
 def lead_photo(item):
-    """`update::lead_photo`: the first image only, `original` then `large`, on an FBI host."""
+    """`update::lead_photo`: the first image only, `original` then `large`, on an FBI host.
+    None when its caption credits someone else: OneX does not republish that photo."""
     images = item.get("images") if isinstance(item, dict) else None
     if not isinstance(images, list) or not images or not isinstance(images[0], dict):
+        return None
+    if posters.photo_refs(item)[0][0]["credited"]:
         return None
     for size in ("original", "large"):
         url = images[0].get(size)
@@ -149,8 +152,9 @@ README = """# FBI poster photos, saved {fetched_at}
 as fbi.gov served it. Written by `.github/workflows/posters.yml` on the main branch; each run replaces
 this branch with one new commit, so a poster the FBI closes leaves here at the next run.
 
-These are the FBI's public posters. The FBI's own page for each poster is the authority. To ask for a
-photo to be removed, open an issue in this repository.
+These are the FBI's public posters. The FBI's own page for each poster is the authority. A photo whose
+caption credits someone other than the FBI is left out. To ask for a photo to be removed, email
+support@onexengineering.com or open an issue in this repository.
 """
 
 

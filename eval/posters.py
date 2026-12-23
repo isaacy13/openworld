@@ -44,6 +44,8 @@ SAME_PHOTOGRAPH_SCREEN = 0.5
 # The poster's own words. They are what the FBI wrote, not how a person describes themselves.
 DEMOGRAPHIC_FIELDS = ("sex", "race", "race_raw")
 IMPOSTOR_SETS = ("poster_x_poster", "poster_x_lfw")
+# A caption that credits someone else: the FBI's permission to copy does not cover that photo.
+CREDITED = re.compile(r"\bcourtesy\b|photo credit|credit:|copyright|©", re.IGNORECASE)
 AGE_PROGRESSED = re.compile(r"progress|enhanced", re.IGNORECASE)
 # "AMINA AND BELEL KANDIL": one poster, two people. Its photos are not a same-person pair.
 MORE_THAN_ONE_PERSON = re.compile(r"\bAND\b|&|/")
@@ -209,6 +211,7 @@ def photo_refs(item, per_poster=PHOTOS_PER_POSTER):
         url = image.get("original") or image.get("large")
         caption = image.get("caption") if isinstance(image.get("caption"), str) else ""
         refs.append({"url": url if isinstance(url, str) else None, "age_progressed": bool(AGE_PROGRESSED.search(caption)),
+                     "credited": bool(CREDITED.search(caption)),
                      "caption": caption.strip()[:200]})
     return refs[:per_poster], max(0, len(refs) - per_poster)
 

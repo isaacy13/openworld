@@ -1,0 +1,33 @@
+name: forget-templates
+# The face templates the evaluation cached on the owner's machines, deleted within 30 days
+# (eval/forget.py). The schedule runs from the default branch. Never for pull requests.
+on:
+  schedule:
+    - cron: "43 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    # The owner's Macs (workflow coreml): APPLE_RUNNER names one when set.
+    runs-on: ${{ vars.APPLE_RUNNER != '' && fromJSON(format('["{0}"]', vars.APPLE_RUNNER)) || fromJSON('["self-hosted","macOS","ARM64"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 eval/forget.py
+
+  windows:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: py -3.12 eval/forget.py
