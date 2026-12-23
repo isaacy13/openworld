@@ -51,6 +51,10 @@ pub const PAGE_PAUSE: Duration = Duration::from_secs(1);
 pub const IMAGE_PAUSE: Duration = Duration::from_millis(250);
 /// A progress event every this many poster photos.
 const CHECKED_EVERY: u64 = 10;
+/// An update works in a folder with this name beside the pack.
+const WORK_PREFIX: &str = ".posters-update-";
+/// A working folder this old is not a running update's.
+const WORK_STALE: Duration = Duration::from_secs(86_400);
 const HOSTS: [&str; 3] = ["api.fbi.gov", "www.fbi.gov", "fbi.gov"];
 
 /// The saved copy of the poster photos: this repository's `posters` branch.
@@ -241,7 +245,8 @@ pub fn update_posters(
         _ => Path::new("."),
     };
     fs::create_dir_all(parent).map_err(unwritten)?;
-    let work = tempfile::Builder::new().prefix(".posters-update-").tempdir_in(parent).map_err(unwritten)?;
+    sweep_work(parent, SystemTime::now());
+    let work = tempfile::Builder::new().prefix(WORK_PREFIX).tempdir_in(parent).map_err(unwritten)?;
     let staged = work.path().join("new");
     fs::create_dir_all(staged.join("images")).map_err(unwritten)?;
     let total = listing.posters.len() as u64;
@@ -287,6 +292,19 @@ pub fn update_posters(
     commit(work.path(), dest)?;
     let pack = load_pack(dest, now).map_err(|_| Line::of(copy::R_POSTERS_UNWRITTEN))?;
     Ok(Updated { pack, kept, skipped, list_sha256: listing.list_sha256, from_saved_copy: saved.used })
+}
+
+/// Remove working folders beside the pack that an update left when it was killed.
+fn sweep_work(parent: &Path, now: SystemTime) {
+    let Ok(entries) = fs::read_dir(parent) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let stale = entry.metadata().and_then(|m| m.modified()).ok().and_then(|at| now.duration_since(at).ok()) > Some(WORK_STALE);
+        if stale && entry.file_name().to_string_lossy().starts_with(WORK_PREFIX) {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 fn count(skipped: &mut Vec<(Copy, u64)>, why: Copy, n: u64) {
@@ -1048,6 +1066,20 @@ mod pack_tests {
         assert_eq!(load_pack(&dest, now()).unwrap().id, done.pack.id);
         assert!(!dest.join("images/fixture-missing-a.png").exists());
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_killed_updates_working_folder_is_removed_once_it_is_stale() {
+        let root = tempfile::tempdir().unwrap();
+        let left = root.path().join(format!("{WORK_PREFIX}killed"));
+        let other = root.path().join("posters");
+        for dir in [&left, &other] {
+            fs::create_dir_all(dir.join("new/images")).unwrap();
+        }
+        sweep_work(root.path(), SystemTime::now());
+        assert!(left.exists(), "it may be an update still running");
+        sweep_work(root.path(), SystemTime::now() + WORK_STALE * 2);
+        assert!(!left.exists() && other.exists());
     }
 
     #[test]
