@@ -3,7 +3,7 @@
 """Delete the face templates the evaluation cached, once they are KEEP_DAYS old.
 
 real_faces.py calls this at every start; workflow forget-templates runs it every day on the
-owner's machines, so a template is gone within 30 days even where nothing is measured again.
+owner's machines, so a template goes even where nothing is measured again. The goal is within 30 days (decisions §27).
 Only the standard library, so it runs before anything is installed.
 """
 

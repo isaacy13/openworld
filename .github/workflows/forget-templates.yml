@@ -1,7 +1,7 @@
 name: forget-templates
 # The face templates the evaluation cached on the owner's machines, deleted
-# once they are 21 days old (eval/forget.py). Daily, so a machine that was off for a week still
-# keeps none past 30 days. The runner itself empties its temporary folder, where the other
+# once they are 21 days old (eval/forget.py). Daily, so a machine can be off for a week and
+# still meet the goal of 30 days (decisions §27). The runner itself empties its temporary folder, where the other
 # workflows keep theirs. Never for pull requests.
 on:
   schedule:
