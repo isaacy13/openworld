@@ -31,8 +31,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import demographics  # noqa: E402
 import real_faces  # noqa: E402
+from stats import rate  # noqa: E402
 
 NAME = "Casual Conversations v2, Casual Conversations V2 Dataset License Agreement, 2023"
 FIELDS = ("age", "skin_tone")
@@ -115,14 +119,50 @@ def frames(args):
         raise SystemExit("No frame was saved. Refusing.")
 
 
+TWICE_WHAT = ("An estimate, not the measurement. Pairs of people at least half of whose photo pairs score the threshold or "
+              "more may be one person enrolled twice. They are picked by the score being measured, and nobody looked at "
+              "a photo to confirm one, so the rates without them can only be too low. The rates as labeled stand.")
+
+
+def enrolled_twice(items, faces, threshold, section):
+    """What the false matches would be without the pairs of people TWICE_WHAT describes.
+    `items` and `faces` are as in demographics.measure_labeled, and `section` is its result."""
+    kept = [k for k, face in enumerate(faces) if face is not None]
+    persons = [items[k][1] for k in kept]
+    labels = {person: group for _, person, group in items}
+    photos = Counter(persons)
+    i, j, _ = demographics.high_pairs(np.asarray([faces[k]["embedding"] for k in kept], dtype=np.float32), threshold)
+    matches = Counter(tuple(sorted((persons[a], persons[b]))) for a, b in zip(i, j) if persons[a] != persons[b])
+    twice = {pair: k for pair, k in matches.items() if 2 * k >= photos[pair[0]] * photos[pair[1]]}
+
+    def without(entry, pairs):
+        return rate(entry["false_match"]["count"] - sum(twice[p] for p in pairs),
+                    entry["different_person_pairs"] - sum(photos[a] * photos[b] for a, b in pairs))
+
+    return {
+        "what": TWICE_WHAT,
+        "pairs_of_people": len(twice),
+        "people": len({person for pair in twice for person in pair}),
+        "false_matches_between_them": sum(twice.values()),
+        "false_match_without_them": without(section["all_pairs"], twice),
+        "by": {field: {value: without(entry, [p for p in twice if labels[p[0]][field] == labels[p[1]][field] == value])
+                       for value, entry in section["by"][field].items()} for field in FIELDS},
+    }
+
+
 def measure(args):
     out = Path(args.out)
     threshold, _ = real_faces.manifest_threshold(args.bundles, args.bundle)
     vectors = real_faces.Vectors(args.eval_bin, args.bundles, args.bundle, out / "cache", args.jobs, out, args.unit)
     named = SimpleNamespace(group_set=out / "set.csv", group_set_name=NAME)
     section, quality = real_faces.measure_group_set(named, vectors, threshold)
+    # The same photos and faces again, from the cache measure_group_set filled.
+    _, items = demographics.read_labeled(named.group_set)
+    rows = vectors.rows([str(p) for p, _, _ in items])
+    faces = [f if real_faces.is_compared(f) else None for f in (real_faces.center_face(rows[str(p)]) for p, _, _ in items)]
     result = {"bundle": args.bundle, "unit": args.unit, "providers": sorted(vectors.providers), "limits": LIMITS,
-              "coverage": json.loads((out / "coverage.json").read_text()), "groups_with_identities": section, "quality": quality}
+              "coverage": json.loads((out / "coverage.json").read_text()), "groups_with_identities": section,
+              "if_enrolled_twice": enrolled_twice(items, faces, threshold, section), "quality": quality}
     path = out / f"result-{args.unit}.json"
     path.write_text(json.dumps(result, indent=2) + "\n")
     print(path, file=sys.stderr)

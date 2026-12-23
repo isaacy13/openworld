@@ -72,20 +72,27 @@ class FrameTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             # Person 1's b does not match their a: a miss. Person 2's c matches b: a false match.
-            people = {"a.jpg": "1", "b.jpg": "1", "c.jpg": "2"}
+            # Persons 3 and 4 match in every photo, as one person enrolled twice would.
+            people = {"a.jpg": "1", "b.jpg": "1", "c.jpg": "2", "d.jpg": "3", "e.jpg": "3", "f.jpg": "4"}
             (tmp / "coverage.json").write_text('{"frames_saved": 3}')
             (tmp / "set.csv").write_text("path,person,age,skin_tone\n" + "".join(f"{p},{who},20 to 39,scale 5\n" for p, who in people.items()))
             tool = tmp / "tool"
             tool.write_text(f"#!{sys.executable}\n" + """import json, sys
 for path in open(sys.argv[sys.argv.index("--list") + 1]).read().split():
-    v = [1, 0] if path.endswith("a.jpg") else [0, 1]
+    v = {"a": [1, 0, 0], "b": [0, 1, 0], "c": [0, 1, 0]}.get(path[-5], [0, 0, 1])
     print(json.dumps({"path": path, "width": 10, "height": 10, "provider": "test", "faces": [{"rect": [0, 0, 10, 10], "embedding": v}]}))
 """)
             tool.chmod(0o755)
             cc.measure(SimpleNamespace(out=tmp, bundles=real_faces.ROOT / "bundles", bundle="fast", eval_bin=tool, jobs=1, unit="cpu"))
-            group = json.loads((tmp / "result-cpu.json").read_text())["groups_with_identities"]["by"]["skin_tone"]["scale 5"]
-            self.assertEqual((group["people"], group["different_person_pairs"], group["same_person_pairs"]), (2, 2, 1))
-            self.assertEqual((group["false_match"]["count"], group["false_non_match"]["count"]), (1, 1))
+            result = json.loads((tmp / "result-cpu.json").read_text())
+            group = result["groups_with_identities"]["by"]["skin_tone"]["scale 5"]
+            self.assertEqual((group["people"], group["different_person_pairs"], group["same_person_pairs"]), (4, 13, 2))
+            self.assertEqual((group["false_match"]["count"], group["false_non_match"]["count"]), (3, 1))
+            # b and c match in one of person 1's two photos against person 2's one: half, so they count as twice too.
+            twice = result["if_enrolled_twice"]
+            self.assertEqual((twice["pairs_of_people"], twice["people"], twice["false_matches_between_them"]), (2, 4, 3))
+            for without in (twice["false_match_without_them"], twice["by"]["skin_tone"]["scale 5"], twice["by"]["age"]["20 to 39"]):
+                self.assertEqual((without["count"], without["trials"]), (0, 9))
 
     def test_refuses_a_run_that_saves_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:
