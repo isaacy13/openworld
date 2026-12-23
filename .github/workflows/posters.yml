@@ -10,6 +10,7 @@ on:
   # A change to the job or its script saves a fresh copy at once, only when the pushed commit's
   # message has [posters]: a run replaces the public branch.
   push:
+    branches: ["**"] # not tags: GitHub ignores `paths` for a tag push, so a release tag would start this
     paths: [".github/workflows/posters.yml", "scripts/save_posters.py", "eval/posters.py"]
 
 permissions:

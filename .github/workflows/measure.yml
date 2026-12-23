@@ -5,6 +5,7 @@ on:
   # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
   # its script runs it, and only when the pushed commit's message has [measure]: a run takes hours.
   push:
+    branches: ["**"] # not tags: GitHub ignores `paths` for a tag push, so a release tag would start this
     paths: [".github/workflows/measure.yml", "eval/real_faces.py", "eval/demographics.py", "eval/posters.py", "eval/poster_snapshot.txt"]
 
 permissions:

@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
   # A manual run needs this file on the default branch. Until then, a change to it runs it.
   push:
+    branches: ["**"] # not tags: GitHub ignores `paths` for a tag push, so a release tag would start this
     paths: [".github/workflows/directml.yml"]
 
 permissions:

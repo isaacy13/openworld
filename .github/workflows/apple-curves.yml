@@ -7,6 +7,7 @@ on:
   # A manual dispatch needs this file on the default branch. Until then, a push that changes it or
   # its scripts runs it, and only when the pushed commit's message has [apple-curves]: a run takes hours.
   push:
+    branches: ["**"] # not tags: GitHub ignores `paths` for a tag push, so a release tag would start this
     paths: [".github/workflows/apple-curves.yml", ".github/workflows/count-curve.yml", "eval/real_faces.py", "eval/demographics.py", "eval/real/**"]
 
 permissions:

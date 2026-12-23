@@ -7,6 +7,7 @@ on:
   # A manual run needs this file on the default branch. Until then, a push that changes it or its
   # script runs it, only when the pushed commit's message has [snapshot].
   push:
+    branches: ["**"] # not tags: GitHub ignores `paths` for a tag push, so a release tag would start this
     paths: [".github/workflows/poster-snapshot.yml", "scripts/snapshot_posters.py"]
 
 permissions:
