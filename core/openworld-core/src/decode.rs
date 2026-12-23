@@ -176,9 +176,10 @@ pub struct Probe {
 
 impl Probe {
     /// Frames that follow one another in time. One picture decides like a still even when
-    /// FFmpeg reads it (a BMP, an AVIF), and pages each decide alone.
+    /// FFmpeg reads it (a BMP, an AVIF), and pages each decide alone. A video cut down to
+    /// one picture, whose header counts more, is still a video.
     pub fn moving(&self) -> bool {
-        self.video && !self.pages && !(self.frames_exact && self.frames == 1)
+        self.video && !self.pages && !(self.frames_exact && self.frames == 1 && self.header_frames.is_none())
     }
 }
 
