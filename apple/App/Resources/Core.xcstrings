@@ -62,13 +62,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bad codec or unreadable file. Refusing."
+            "value": "OpenWorld can't read this file's format."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Códec incorrecto o archivo ilegible. Se rechaza."
+            "value": "Códec incorrecto o archivo ilegible."
           }
         }
       }
@@ -80,13 +80,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack hash does not match. Refusing."
+            "value": "The installed posters failed their integrity check."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El hash del paquete de carteles no coincide. Se rechaza."
+            "value": "El hash del paquete de carteles no coincide."
           }
         }
       }
@@ -98,13 +98,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The scan request was not understood. Refusing."
+            "value": "The scan request was not understood."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se entendió la solicitud de análisis. Se rechaza."
+            "value": "No se entendió la solicitud de análisis."
           }
         }
       }
@@ -116,13 +116,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack vectors are not valid for this bundle. Refusing."
+            "value": "The installed posters do not work with this bundle."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los vectores del paquete de carteles no son válidos para este paquete de modelos. Se rechaza."
+            "value": "Los vectores del paquete de carteles no son válidos para este paquete de modelos."
           }
         }
       }
@@ -134,13 +134,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clearly past the locked cutoff."
+            "value": "Clearly over the minimum likeness OpenWorld needs. Looking alike is not proof."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claramente por encima del umbral fijado."
+            "value": "Claramente por encima del parecido mínimo que exige OpenWorld. Parecerse no es una prueba."
           }
         }
       }
@@ -152,13 +152,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Just past the locked cutoff."
+            "value": "Just over the minimum likeness OpenWorld needs. Looking alike is not proof."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apenas por encima del umbral fijado."
+            "value": "Apenas por encima del parecido mínimo que exige OpenWorld. Parecerse no es una prueba."
           }
         }
       }
@@ -170,13 +170,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Far past the locked cutoff."
+            "value": "Far over the minimum likeness OpenWorld needs. Looking alike is not proof."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muy por encima del umbral fijado."
+            "value": "Muy por encima del parecido mínimo que exige OpenWorld. Parecerse no es una prueba."
           }
         }
       }
@@ -206,13 +206,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Below the locked cutoff. Not a candidate."
+            "value": "Under the minimum likeness OpenWorld needs. Not a candidate."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por debajo del umbral fijado. No es un candidato."
+            "value": "Por debajo del parecido mínimo que exige OpenWorld. No es un candidato."
           }
         }
       }
@@ -242,13 +242,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That bundle is not in the catalog. Refusing."
+            "value": "That bundle is not in the catalog."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ese paquete de modelos no está en el catálogo. Se rechaza."
+            "value": "Ese paquete de modelos no está en el catálogo."
           }
         }
       }
@@ -296,13 +296,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The bundle catalog could not be read. Refusing."
+            "value": "The bundle catalog could not be read."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer el catálogo de paquetes de modelos. Se rechaza."
+            "value": "No se pudo leer el catálogo de paquetes de modelos."
           }
         }
       }
@@ -638,13 +638,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack was made with another embedder. Refusing."
+            "value": "The installed posters were made with a different face model."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El paquete de carteles se creó con otro codificador. Se rechaza."
+            "value": "El paquete de carteles se creó con otro codificador."
           }
         }
       }
@@ -692,13 +692,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack is expired. Refusing."
+            "value": "The installed posters have expired."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El paquete de carteles ha caducado. Se rechaza."
+            "value": "El paquete de carteles ha caducado."
           }
         }
       }
@@ -746,13 +746,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This build does not read demo posters. Refusing."
+            "value": "This build does not read demo posters."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta versión no lee carteles de demostración. Se rechaza."
+            "value": "Esta versión no lee carteles de demostración."
           }
         }
       }
@@ -764,13 +764,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack is dated in the future. Check this device's clock. Refusing."
+            "value": "The posters are dated in the future. Check this device's clock."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El paquete de carteles tiene una fecha futura. Revisa el reloj de este dispositivo. Se rechaza."
+            "value": "El paquete de carteles tiene una fecha futura. Revisa el reloj de este dispositivo."
           }
         }
       }
@@ -854,13 +854,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The scan library failed. Refusing."
+            "value": "The scan failed because of a problem inside OpenWorld."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La biblioteca de análisis falló. Se rechaza."
+            "value": "La biblioteca de análisis falló."
           }
         }
       }
@@ -962,13 +962,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack is missing. Refusing."
+            "value": "No posters are installed, so there is nothing to compare with."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta el paquete de carteles. Se rechaza."
+            "value": "Falta el paquete de carteles."
           }
         }
       }
@@ -980,13 +980,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The scan program is not on this device. Refusing."
+            "value": "The scan program is not on this device."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El programa de análisis no está en este dispositivo. Se rechaza."
+            "value": "El programa de análisis no está en este dispositivo."
           }
         }
       }
@@ -998,13 +998,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The bundle weights are not installed, or their SHA-256 is not pinned. Refusing."
+            "value": "The face models are not installed, or could not be verified."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los pesos del paquete de modelos no están instalados, o su SHA-256 no está fijado. Se rechaza."
+            "value": "Los pesos del paquete de modelos no están instalados, o su SHA-256 no está fijado."
           }
         }
       }
@@ -1142,13 +1142,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That document is not in this build. Refusing."
+            "value": "That document is not in this build."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ese documento no está en esta versión. Se rechaza."
+            "value": "Ese documento no está en esta versión."
           }
         }
       }
@@ -1160,13 +1160,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The decoder did not report a frame rate. Refusing."
+            "value": "OpenWorld can't tell how many frames a second this video has."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El decodificador no informó una velocidad de fotogramas. Se rechaza."
+            "value": "El decodificador no informó una velocidad de fotogramas."
           }
         }
       }
@@ -1178,13 +1178,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack has no posters in the classes you chose. Refusing."
+            "value": "There are no posters in the classes you chose."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El paquete de carteles no tiene carteles de las clases que elegiste. Se rechaza."
+            "value": "El paquete de carteles no tiene carteles de las clases que elegiste."
           }
         }
       }
@@ -1394,13 +1394,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The posters are more than 7 days old. Update the posters. Refusing."
+            "value": "The posters are more than 7 days old. Update the posters."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los carteles tienen más de 7 días. Actualiza los carteles. Se rechaza."
+            "value": "Los carteles tienen más de 7 días. Actualiza los carteles."
           }
         }
       }
@@ -1466,13 +1466,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The output directory could not be created. Refusing."
+            "value": "The output directory could not be created."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo crear el directorio de salida. Se rechaza."
+            "value": "No se pudo crear el directorio de salida."
           }
         }
       }
@@ -1484,13 +1484,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That folder is not empty and is not an OpenWorld result. Choose an empty folder. Refusing."
+            "value": "That folder is not empty and is not an OpenWorld result. Choose an empty folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esa carpeta no está vacía y no es un resultado de OpenWorld. Elige una carpeta vacía. Se rechaza."
+            "value": "Esa carpeta no está vacía y no es un resultado de OpenWorld. Elige una carpeta vacía."
           }
         }
       }
@@ -1502,13 +1502,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The result folder cannot hold the file, the posters, or the bundles. Refusing."
+            "value": "The result folder cannot hold the file, the posters, or the bundles."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta de resultados no puede contener el archivo, los carteles ni los paquetes de modelos. Se rechaza."
+            "value": "La carpeta de resultados no puede contener el archivo, los carteles ni los paquetes de modelos."
           }
         }
       }
@@ -1520,13 +1520,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The output directory could not be replaced. Refusing."
+            "value": "The output directory could not be replaced."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo reemplazar el directorio de salida. Se rechaza."
+            "value": "No se pudo reemplazar el directorio de salida."
           }
         }
       }
@@ -1592,13 +1592,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That folder is not empty and is not a poster pack. Choose an empty folder. Refusing."
+            "value": "That folder is not empty and is not a poster pack. Choose an empty folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esa carpeta no está vacía y no es un paquete de carteles. Elige una carpeta vacía. Se rechaza."
+            "value": "Esa carpeta no está vacía y no es un paquete de carteles. Elige una carpeta vacía."
           }
         }
       }
@@ -1718,13 +1718,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The face models did not load. Refusing."
+            "value": "The face models did not load."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los modelos de rostros no se cargaron. Se rechaza."
+            "value": "Los modelos de rostros no se cargaron."
           }
         }
       }
@@ -2006,13 +2006,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This picture is too large to scan safely. Refusing."
+            "value": "This picture is too large to scan safely."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta imagen es demasiado grande para analizarla de forma segura. Se rechaza."
+            "value": "Esta imagen es demasiado grande para analizarla de forma segura."
           }
         }
       }
@@ -2042,13 +2042,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack perception is not recognized. Refusing."
+            "value": "The installed posters are of a kind this version does not recognize."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se reconoce la percepción del paquete de carteles. Se rechaza."
+            "value": "No se reconoce la percepción del paquete de carteles."
           }
         }
       }
@@ -2060,13 +2060,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The file could not be read. Refusing."
+            "value": "OpenWorld can't read this file."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer el archivo. Se rechaza."
+            "value": "No se pudo leer el archivo."
           }
         }
       }
@@ -2078,13 +2078,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The poster pack could not be read. Refusing."
+            "value": "The installed posters could not be read."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer el paquete de carteles. Se rechaza."
+            "value": "No se pudo leer el paquete de carteles."
           }
         }
       }

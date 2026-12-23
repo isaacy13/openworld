@@ -50,7 +50,7 @@ public final class NativeCore: Core {
         return String(cString: pointer)
     }
 
-    static let internalRefusal = #"{"ok":false,"status":"refused","refusal":"internal","headline":{"code":"internal","text":"The scan library failed. Refusing."}}"#
+    static let internalRefusal = #"{"ok":false,"status":"refused","refusal":"internal","headline":{"code":"internal","text":"The scan failed because of a problem inside OpenWorld."}}"#
 }
 
 private final class EventBox: Sendable {

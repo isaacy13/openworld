@@ -51,7 +51,7 @@ public struct Line: Codable, Hashable, Sendable {
     }
 
     /// What a shell shows when the library answer could not be read. Same code as the core's.
-    public static let internalFailure = Line(code: "internal", text: "The scan library failed. Refusing.")
+    public static let internalFailure = Line(code: "internal", text: "The scan failed because of a problem inside OpenWorld.")
 }
 
 /// A JSON value inside a line's `args`.

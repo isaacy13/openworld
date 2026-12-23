@@ -142,7 +142,7 @@ fn the_poster_pack_must_be_whole_fresh_and_valid() {
         // Vectors are checked once the result folder is open; see the ignored test below.
         let report = if code == copy::R_PACK_VECTORS { run(&req) } else { assert_refused_early(&req, code) };
         assert_refused(&report, code);
-        assert!(report.headline.text.ends_with("Refusing."), "{name}: {}", report.headline.text);
+        assert_eq!(report.headline.text, code.1, "{name}");
     }
 }
 

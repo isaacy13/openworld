@@ -251,13 +251,9 @@ fn every_sentence_has_a_code_and_the_class_lines_read_naturally() {
     assert_eq!(PosterClass::Wanted.label(), "Wanted");
     assert!(Coverage::parse("sometimes").is_none());
     assert_eq!(Coverage::parse("measured"), Some(Coverage::Measured));
-    // Refusals say so.
+    // Every sentence is plain words: none names a refusal the way a log would.
     for (code, text) in table.as_object().unwrap() {
-        if ["unreadable", "bad_codec", "too_large", "missing_pack", "bad_hash", "expired_pack", "bad_vectors", "out_foreign"]
-            .contains(&code.as_str())
-        {
-            assert!(text.as_str().unwrap().ends_with("Refusing."), "{code}");
-        }
+        assert!(!text.as_str().unwrap().ends_with("Refusing."), "{code}");
     }
 }
 

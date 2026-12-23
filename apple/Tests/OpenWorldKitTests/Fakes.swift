@@ -46,7 +46,7 @@ final class FakeCore: Core, @unchecked Sendable {
     func call(_ request: String) -> String {
         lock.withLock { _requests.append(request) }
         let op = (try? JSONSerialization.jsonObject(with: Data(request.utf8)) as? [String: Any])?["op"] as? String ?? ""
-        return answers[op] ?? #"{"ok":false,"refusal":"internal","headline":{"code":"internal","text":"The scan library failed. Refusing."}}"#
+        return answers[op] ?? #"{"ok":false,"refusal":"internal","headline":{"code":"internal","text":"The scan failed because of a problem inside OpenWorld."}}"#
     }
 
     func call(_ request: String, onEvent: @escaping @Sendable (String) -> Void) -> String {

@@ -153,9 +153,9 @@
 
     <!-- Shell refusals and notices, by code. -->
     <string name="refuse_animated">This picture is animated. OpenWorld on Android cannot read every frame of it yet, so it is refused rather than scanned in part.</string>
-    <string name="refuse_hdr">This video is 10-bit or HDR. OpenWorld on Android cannot read it yet. Refusing.</string>
+    <string name="refuse_hdr">This video is 10-bit or HDR. OpenWorld on Android cannot read it yet.</string>
     <string name="scan_killed">The system closed OpenWorld before the scan finished.</string>
-    <string name="import_failed">The file could not be read. Refusing.</string>
+    <string name="import_failed">The file could not be read.</string>
     <string name="import_type">Only photos and videos can be scanned.</string>
     <string name="import_space">There is not enough free space on this phone to copy the file.</string>
     <string name="share_not_file">That share was not a photo or video file.</string>
@@ -163,5 +163,5 @@
     <string name="open_failed">No app on this phone can open that page.</string>
 
     <!-- The library's words, for when the library itself did not load. -->
-    <string name="core_missing_program">The scan program is not on this device. Refusing.</string>
+    <string name="core_missing_program">The scan program is not on this device.</string>
 </resources>

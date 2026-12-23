@@ -85,7 +85,7 @@ final class AppServices {
 
 /// Refuses everything, so a build without the core can never look like a scan ran.
 private final class UnlinkedCore: Core {
-    private static let refusal = #"{"ok":false,"status":"refused","refusal":"internal","headline":{"code":"internal","text":"The scan library failed. Refusing."}}"#
+    private static let refusal = #"{"ok":false,"status":"refused","refusal":"internal","headline":{"code":"internal","text":"The scan failed because of a problem inside OpenWorld."}}"#
 
     func call(_ request: String) -> String { Self.refusal }
 

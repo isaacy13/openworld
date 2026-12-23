@@ -41,7 +41,7 @@ pub const POSSIBLE_CANDIDATE: Copy = ("possible_candidate", "Possible candidate.
 pub const NO_CLEARANCE: Copy = ("no_clearance", "No candidate is not a clearance.");
 pub const INCOMPLETE: Copy = ("incomplete", "Incomplete.");
 pub const NOT_COMPARED: Copy = ("not_compared", "Not compared.");
-pub const BELOW_CUTOFF: Copy = ("below_cutoff", "Below the locked cutoff. Not a candidate.");
+pub const BELOW_CUTOFF: Copy = ("below_cutoff", "Under the minimum likeness OpenWorld needs. Not a candidate.");
 pub const FACE_UNSCORED: Copy = ("face_unscored", "This face could not be scored.");
 pub const TOO_BRIEF: Copy = ("too_brief", "On screen too briefly to be a candidate. Not a clearance.");
 pub const FIXTURE_MARKERS: Copy = ("fixture_markers", "Demo posters. These are synthetic markers, not faces.");
@@ -65,10 +65,10 @@ pub const WHY_POSE: Copy = ("why_pose", "The face is turned too far from the cam
 pub const WHY_BLUR: Copy = ("why_blur", "The face is too blurred.");
 pub const WHY_EXPOSURE: Copy = ("why_exposure", "The face is too dark or too bright.");
 
-// Bands. A score is never shown; the band says how far past the locked cutoff it is.
-pub const BAND_NEAR: Copy = ("band_near", "Just past the locked cutoff.");
-pub const BAND_ABOVE: Copy = ("band_above", "Clearly past the locked cutoff.");
-pub const BAND_WELL: Copy = ("band_well", "Far past the locked cutoff.");
+// Bands. A score is never shown; the band says how far past the locked cutoff it is, and that likeness is not proof.
+pub const BAND_NEAR: Copy = ("band_near", "Just over the minimum likeness OpenWorld needs. Looking alike is not proof.");
+pub const BAND_ABOVE: Copy = ("band_above", "Clearly over the minimum likeness OpenWorld needs. Looking alike is not proof.");
+pub const BAND_WELL: Copy = ("band_well", "Far over the minimum likeness OpenWorld needs. Looking alike is not proof.");
 
 // Leaving.
 pub const LEAVING: Copy = ("leaving", "You are leaving OpenWorld.");
@@ -153,38 +153,37 @@ pub const BUNDLE_NOTE: Copy = ("bundle_note", "Scores are not comparable across 
 pub const NO_CAMERA: Copy = ("no_camera", "Import a file you already have. There is no camera.");
 
 // Refusals.
-pub const R_UNREADABLE: Copy = ("unreadable", "The file could not be read. Refusing.");
-pub const R_BAD_CODEC: Copy = ("bad_codec", "Bad codec or unreadable file. Refusing.");
-pub const R_NO_FPS: Copy = ("no_fps", "The decoder did not report a frame rate. Refusing.");
-pub const R_TOO_LARGE: Copy = ("too_large", "This picture is too large to scan safely. Refusing.");
-pub const R_NO_PROGRAM: Copy = ("missing_program", "The scan program is not on this device. Refusing.");
-pub const R_CATALOG: Copy = ("catalog", "The bundle catalog could not be read. Refusing.");
-pub const R_NO_BUNDLE: Copy = ("bundle_not_found", "That bundle is not in the catalog. Refusing.");
-pub const R_NO_WEIGHTS: Copy = ("missing_weights", "The bundle weights are not installed, or their SHA-256 is not pinned. Refusing.");
-pub const R_RUNTIME: Copy = ("runtime", "The face models did not load. Refusing.");
-pub const R_PACK_MISSING: Copy = ("missing_pack", "The poster pack is missing. Refusing.");
-pub const R_PACK_HASH: Copy = ("bad_hash", "The poster pack hash does not match. Refusing.");
-pub const R_PACK_EXPIRED: Copy = ("expired_pack", "The poster pack is expired. Refusing.");
-pub const R_PACK_OLD: Copy = ("old_pack", "The posters are more than 7 days old. Update the posters. Refusing.");
-pub const R_PACK_FUTURE: Copy = ("future_pack", "The poster pack is dated in the future. Check this device's clock. Refusing.");
-pub const R_PACK_UNREADABLE: Copy = ("unreadable_pack", "The poster pack could not be read. Refusing.");
-pub const R_PACK_VECTORS: Copy = ("bad_vectors", "The poster pack vectors are not valid for this bundle. Refusing.");
-pub const R_PACK_EMBEDDER: Copy = ("embedder_mismatch", "The poster pack was made with another embedder. Refusing.");
-pub const R_PACK_PERCEPTION: Copy = ("unknown_perception", "The poster pack perception is not recognized. Refusing.");
-pub const R_PACK_NO_CLASS: Copy = ("no_posters_in_class", "The poster pack has no posters in the classes you chose. Refusing.");
-pub const R_INTERNAL: Copy = ("internal", "The scan library failed. Refusing.");
-pub const R_FIXTURE_OFF: Copy = ("fixture_off", "This build does not read demo posters. Refusing.");
-pub const R_OUT_CREATE: Copy = ("out_create", "The output directory could not be created. Refusing.");
-pub const R_OUT_FOREIGN: Copy =
-    ("out_foreign", "That folder is not empty and is not an OpenWorld result. Choose an empty folder. Refusing.");
-pub const R_OUT_OVERLAP: Copy = ("out_overlap", "The result folder cannot hold the file, the posters, or the bundles. Refusing.");
-pub const R_OUT_REPLACE: Copy = ("out_replace", "The output directory could not be replaced. Refusing.");
-pub const R_BAD_REQUEST: Copy = ("bad_request", "The scan request was not understood. Refusing.");
+pub const R_UNREADABLE: Copy = ("unreadable", "OpenWorld can't read this file.");
+pub const R_BAD_CODEC: Copy = ("bad_codec", "OpenWorld can't read this file's format.");
+pub const R_NO_FPS: Copy = ("no_fps", "OpenWorld can't tell how many frames a second this video has.");
+pub const R_TOO_LARGE: Copy = ("too_large", "This picture is too large to scan safely.");
+pub const R_NO_PROGRAM: Copy = ("missing_program", "The scan program is not on this device.");
+pub const R_CATALOG: Copy = ("catalog", "The bundle catalog could not be read.");
+pub const R_NO_BUNDLE: Copy = ("bundle_not_found", "That bundle is not in the catalog.");
+pub const R_NO_WEIGHTS: Copy = ("missing_weights", "The face models are not installed, or could not be verified.");
+pub const R_RUNTIME: Copy = ("runtime", "The face models did not load.");
+pub const R_PACK_MISSING: Copy = ("missing_pack", "No posters are installed, so there is nothing to compare with.");
+pub const R_PACK_HASH: Copy = ("bad_hash", "The installed posters failed their integrity check.");
+pub const R_PACK_EXPIRED: Copy = ("expired_pack", "The installed posters have expired.");
+pub const R_PACK_OLD: Copy = ("old_pack", "The posters are more than 7 days old. Update the posters.");
+pub const R_PACK_FUTURE: Copy = ("future_pack", "The posters are dated in the future. Check this device's clock.");
+pub const R_PACK_UNREADABLE: Copy = ("unreadable_pack", "The installed posters could not be read.");
+pub const R_PACK_VECTORS: Copy = ("bad_vectors", "The installed posters do not work with this bundle.");
+pub const R_PACK_EMBEDDER: Copy = ("embedder_mismatch", "The installed posters were made with a different face model.");
+pub const R_PACK_PERCEPTION: Copy = ("unknown_perception", "The installed posters are of a kind this version does not recognize.");
+pub const R_PACK_NO_CLASS: Copy = ("no_posters_in_class", "There are no posters in the classes you chose.");
+pub const R_INTERNAL: Copy = ("internal", "The scan failed because of a problem inside OpenWorld.");
+pub const R_FIXTURE_OFF: Copy = ("fixture_off", "This build does not read demo posters.");
+pub const R_OUT_CREATE: Copy = ("out_create", "The output directory could not be created.");
+pub const R_OUT_FOREIGN: Copy = ("out_foreign", "That folder is not empty and is not an OpenWorld result. Choose an empty folder.");
+pub const R_OUT_OVERLAP: Copy = ("out_overlap", "The result folder cannot hold the file, the posters, or the bundles.");
+pub const R_OUT_REPLACE: Copy = ("out_replace", "The output directory could not be replaced.");
+pub const R_BAD_REQUEST: Copy = ("bad_request", "The scan request was not understood.");
 pub const R_REAL_POSTERS_OFF: Copy = ("real_posters_off", "Real FBI photos stay off for this bundle. Its curve does not allow them.");
 pub const R_DELETE_FOREIGN: Copy = ("delete_foreign", "Refusing to delete a directory that is not an OpenWorld result.");
 pub const R_DELETE_FAILED: Copy = ("delete_failed", "The result could not be deleted.");
 pub const DELETED: Copy = ("deleted", "Deleted.");
-pub const R_NO_DOCUMENT: Copy = ("no_document", "That document is not in this build. Refusing.");
+pub const R_NO_DOCUMENT: Copy = ("no_document", "That document is not in this build.");
 
 // Update posters. A failed update leaves the posters as they were.
 pub const R_NETWORK_OFF: Copy = ("network_off", "This build has no network code. The posters were not changed.");
@@ -194,8 +193,7 @@ pub const R_POSTERS_BAD_LIST: Copy =
 pub const R_POSTERS_RUNTIME: Copy =
     ("posters_runtime", "The face models stopped while checking poster photos. The posters were not changed.");
 pub const R_POSTERS_NONE: Copy = ("posters_none", "No poster photo passed the checks. The posters were not changed.");
-pub const R_POSTERS_FOREIGN: Copy =
-    ("posters_foreign", "That folder is not empty and is not a poster pack. Choose an empty folder. Refusing.");
+pub const R_POSTERS_FOREIGN: Copy = ("posters_foreign", "That folder is not empty and is not a poster pack. Choose an empty folder.");
 pub const R_POSTERS_UNWRITTEN: Copy = ("posters_unwritten", "The new posters could not be written. The posters were not changed.");
 // Why a poster was left out. A face on its photo that fails a gate uses the `why_*` line.
 pub const SKIP_NOT_OPEN: Copy = ("skip_not_open", "Not an open, named missing or wanted poster.");
