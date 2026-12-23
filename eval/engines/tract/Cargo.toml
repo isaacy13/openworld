@@ -1,0 +1,13 @@
+[package]
+name = "tract-bench"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+tract-onnx = "=0.23.11"
+tract-linalg = { version = "=0.23.11", features = ["multithread-mm"] }
+serde_json = "1"
+
+[profile.release]
+debug = false

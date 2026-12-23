@@ -117,7 +117,7 @@ v0 succeeds if a user can finish a disclosed local scan, inspect crops and the a
 
 ## 4. v1+ (not v0)
 
-Parked: in-app recorder / live camera (non-hideable indicator); opt-in watch folder as a *queue*; C2PA / deepfake detector; textual Jev/Laya/Clef *after* local CV; audio presence-of-speech only; extra sources after terms (NCMEC after FR notice; other federal HTML most-wanted first-party only, never OpenSanctions; INTERPOL only with written photo-reuse permission; Amber/Silver `alert` overlay per [record classes](record-classes.md)); NTOS TIPS partner only if we accept becoming a report channel; independent security/CV *claims* after the review. Map, if ever: agency-published last-seen city/text only — no user sightings, uploads, or scan crops.
+Never: an in-app recorder or a live camera (owner, 2026-12-04; [decisions §12](decisions.md)). Parked: opt-in watch folder as a *queue*; C2PA / deepfake detector; textual Jev/Laya/Clef *after* local CV; audio presence-of-speech only; extra sources after terms (NCMEC after FR notice; other federal HTML most-wanted first-party only, never OpenSanctions; INTERPOL only with written photo-reuse permission; Amber/Silver `alert` overlay per [record classes](record-classes.md)); NTOS TIPS partner only if we accept becoming a report channel; independent security/CV *claims* after the review. Map, if ever: agency-published last-seen city/text only — no user sightings, uploads, or scan crops.
 
 **Never:** KYC as cheat control; 30-day media hard-ban; LE cross-video pattern finding; user watchlists / “search this face”; auto-report, match certificates, hidden capture, scraping/POSTing tips.fbi.gov without NTOS; training on user or poster photos; ECAP, unidentified remains, sex-offender registries, “find my family.”
 

@@ -1,0 +1,41 @@
+[package]
+name = "openworld-cli"
+version = "0.2.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Laptop CLI for the OpenWorld scan library"
+publish = false
+
+[[bin]]
+name = "openworld"
+path = "src/main.rs"
+
+[features]
+default = ["fixture", "network"]
+fixture = ["openworld-core/fixture"]
+network = ["openworld-core/network"]
+eval = ["openworld-core/eval"]
+
+[dependencies]
+clap = { version = "4.5.23", features = ["derive"] }
+openworld-core = { path = "../openworld-core", default-features = false }
+serde_json = "1.0.157"
+tempfile = "3.14.0"
+
+# The engine (decisions §22): OpenCV DNN built in on Linux (scripts/build_opencv.py first),
+# Core ML on Apple (its packages from eval/coreml/convert.py), the pinned DirectML build of ONNX
+# Runtime on Windows, the pinned ONNX Runtime everywhere else, each loaded at run time.
+[target.'cfg(target_os = "linux")'.dependencies]
+openworld-core = { path = "../openworld-core", default-features = false, features = ["opencv"] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+openworld-core = { path = "../openworld-core", default-features = false, features = ["coreml"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+openworld-core = { path = "../openworld-core", default-features = false, features = ["ort-dynamic", "directml"] }
+
+[target.'cfg(not(any(target_os = "linux", target_vendor = "apple", target_os = "windows")))'.dependencies]
+openworld-core = { path = "../openworld-core", default-features = false, features = ["ort-dynamic"] }
+
+[dev-dependencies]
+tempfile = "3.14.0"

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# ./gradlew for CI runners. Maven Central answers busy runner addresses with
+# 429 Too Many Requests for minutes at a time, longer than Gradle's own retries.
+# When a build fails with a 429, wait and run it again (three tries in all). Any
+# other failure, a test failure included, fails at once.
+set -uo pipefail
+cd "$(dirname "$0")"
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+for attempt in 1 2 3; do
+  ./gradlew "$@" 2>&1 | tee "$log"
+  status=${PIPESTATUS[0]}
+  if [ "$status" -eq 0 ]; then exit 0; fi
+  if [ "$attempt" -eq 3 ] || ! grep -q 'Received status code 429' "$log"; then exit "$status"; fi
+  echo "::warning::Maven Central answered 429 Too Many Requests; running Gradle again in $((attempt * 120)) s."
+  sleep $((attempt * 120))
+done

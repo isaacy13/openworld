@@ -1,5 +1,7 @@
 # OpenWorld v0 handoff
 
+> Corrected on 2026-10-19 by [decisions.md](decisions.md): the cutoff, the Fast weights, the detection size (now automatic), plates (out of v0), and the fail-closed rules. Where they disagree, decisions.md wins.
+
 Paste this to an agent started **from** https://github.com/isaacy13/openworld. This project has no repo attached and cannot push. The GitHub repo is public and empty. Put the code there. Apache-2.0.
 
 ## Goal
@@ -118,7 +120,7 @@ Do not commit faces into git. Do not train on them.
 - The Luigi Mangione clip is **out**, including as a smoke test. The shooting video is masked. A viral “NYPD mugshot” was fake. One famous case cannot measure false matches. Do not put that video or a “found this person” demo in the repo.
 - NIST FRTE numbers are not our curve. Their images are not public.
 
-Until the three counts exist, v0 is not done, and real posters stay disabled. Legal review, phone thermal tables, signed store binaries, and an independent audit block a **public** release. They do not block the fixture CLI.
+Until the three counts exist, v0 is not done, and real posters stay disabled. Legal review, phone thermal tables, and signed store binaries block a **public** release. They do not block the fixture CLI.
 
 ## Screens
 

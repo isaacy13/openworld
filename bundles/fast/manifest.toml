@@ -1,0 +1,105 @@
+schema = "openworld.bundle.v1"
+id = "fast"
+name = "Fast"
+version = "0.2.0"
+official = true
+best_for = "Phones and long video."
+# Above the top of the uncertainty range of the measured cutoff: the lowest LFW
+# all-pairs score with a false match rate at or under one in a million, after
+# LFW's provable label mistakes are corrected (eval/real_faces.py,
+# eval/lfw_corrections.json). Measured 0.558, range 0.510 to 0.595. Strict on
+# purpose: a scan compares every face in a file with every poster.
+threshold = 0.60
+# The smallest face compared, in pixels across in the original file. The curve
+# measures the cutoff on faces shrunk to this size; the library compares small
+# faces only as far down as the curve says the cutoff held.
+compare_face_px = 48
+estimate_factor = 1.0
+# A curve describes only the path it was measured on (decisions §22): curve.json is Linux's,
+# OpenCV DNN on the CPU (workflow measure, run 47744347527). A curve covers one chip family
+# (onnx_exec::family): a build whose paths and family have no curve here reads Not measured yet.
+curve = "curve.json"
+curve_provider = "OpenCvCpu"
+curve_family = "linux-x86_64"
+
+# Apple's two paths, Core ML on the fast unit and on the CPU: vectors made on the owner's Mac
+# mini (an M2 Pro), counted on Linux (workflow apple-curves, run 47744347554). Each records the
+# fast path's load-time check.
+[[path_curve]]
+provider = "CoreMlGpu"
+family = "macos-aarch64"
+curve = "curve-coreml-gpu.json"
+
+[[path_curve]]
+provider = "CoreMlCpu"
+family = "macos-aarch64"
+curve = "curve-coreml-cpu.json"
+
+# Windows's two paths, DirectML on the graphics card and ONNX Runtime's CPU: vectors made on the
+# owner's Windows runner (an RTX 3060 and a Core i5-11400F), counted on Linux (workflow
+# windows-curves, run 47774185252). DirectML's curve covers NVIDIA cards only.
+[[path_curve]]
+provider = "DmlExecutionProvider"
+family = "windows-x86_64-nvidia"
+curve = "curve-directml-gpu.json"
+
+[[path_curve]]
+provider = "CPUExecutionProvider"
+family = "windows-x86_64"
+curve = "curve-windows-cpu.json"
+
+[models]
+detector = "YuNet"
+detector_version = "2023mar"
+embedder = "SFace"
+embedder_version = "2021dec"
+
+# The weights are not in the tree. scripts/fetch_weights.py downloads each
+# file from its url and keeps it only when the SHA-256 matches this pin.
+[[files]]
+role = "detector"
+name = "YuNet"
+version = "2023mar"
+sha256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+license = "MIT. OpenCV Zoo face_detection_yunet, Copyright (c) 2020 Shiqi Yu."
+url = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+path = "weights/face_detection_yunet_2023mar.onnx"
+
+[[files]]
+role = "embedder"
+name = "SFace"
+version = "2021dec"
+sha256 = "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
+license = "Apache-2.0. OpenCV Zoo face_recognition_sface."
+url = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"
+path = "weights/face_recognition_sface_2021dec.onnx"
+
+# Apple's engine, Core ML (decisions §22), reads packages made from the weights above by
+# eval/coreml/convert.py, in fp32. Like the weights, they are not in the tree; each is kept only
+# when its SHA-256 matches: the SHA-256 of its files' paths and SHA-256s in path order. These
+# are the bytes both of the owner's Macs made alike (workflow coreml, run 47767168629), without
+# the conversion date coremltools stamps on a model.
+[[coreml]]
+role = "detector"
+sizes = "fixed"
+sha256 = "054dbca85e76f245b1c875381f96f9d26b2a2b71711d7f7518b5f81c91c57dd4"
+path = "coreml/face_detection_yunet_2023mar-fp32.mlpackage"
+
+[[coreml]]
+role = "detector"
+sizes = "any"
+sha256 = "55bcfbf64a0b83803242d7e40f5a179404777c8f300fa3f250bb3bb413445e28"
+path = "coreml/face_detection_yunet_2023mar-any-fp32.mlpackage"
+
+# The GPU path's detector: Core ML's GPU takes a list of sizes, not a range.
+[[coreml]]
+role = "detector"
+sizes = "enum"
+sha256 = "076356fc5e2513e7f4398e08de00c80faac2de7fc474b1e58469cc0a6d314db9"
+path = "coreml/face_detection_yunet_2023mar-enum-fp32.mlpackage"
+
+[[coreml]]
+role = "embedder"
+sizes = "fixed"
+sha256 = "967e189db4ec6a1704e52ed7a2f30ddd1ae78a32a5e4824e6f2128a1c556f2ae"
+path = "coreml/face_recognition_sface_2021dec-fp32.mlpackage"

@@ -23,11 +23,11 @@ One Rust core loads the bundle the user picks before Analyze: Fast is the defaul
 
 ## Later (not v0)
 
+A recorder and a live camera were on this list. The owner removed both on 2026-12-04: OpenWorld never opens a camera ([decisions §12](decisions.md)).
+
 | When | Pattern | Guardrail |
 | --- | --- | --- |
-| Later | In-app recorder, then Analyze / Keep / Delete (default: no analysis) | Needs camera permission; not a shortcut around import |
 | Later, opt-in | Named watch folder or album as a **queue** | User picks the exact source; Analyze still explicit; never whole disk/library; notify “ready to review,” not a match |
-| Later, careful | Live camera with giant preview, non-hideable “LOCAL ANALYSIS ACTIVE,” obvious Stop, no background | Easy to read as surveillance |
 
 If a recorder or live camera happens later: foreground only; preview on the main screen; indicator that cannot hide; no mic unless a separately described audio feature (audio matching still out); visible Stop + delete; no lock-screen/auto-start/auto-report.
 

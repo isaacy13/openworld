@@ -1,0 +1,5722 @@
+{
+  "schema": "openworld.curve.v1",
+  "bundle": "fast",
+  "bundle_version": "0.2.0",
+  "models": {
+    "detector": "YuNet",
+    "detector_version": "2023mar",
+    "embedder": "SFace",
+    "embedder_version": "2021dec"
+  },
+  "weights": {
+    "detector": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    "embedder": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
+  },
+  "threshold": 0.6,
+  "picker_line": "LFW and poster-photo curves measured. Real FBI posters are on because the poster-photo check passed.",
+  "real_posters_allowed": true,
+  "cutoff_rule": "Lowest LFW all-pairs score with a false match rate at or under 1e-06, on faces enlarged 2x, after LFW's provable label mistakes are corrected (lfw.label_corrections). The manifest threshold may not be under it.",
+  "measured_cutoff": 0.5584,
+  "sample": null,
+  "chance": {
+    "fmr_at_cutoff": 3.5667094458617535e-07,
+    "fmr_upper95": 8.737532909140062e-07,
+    "source": "LFW all pairs, faces enlarged 2x",
+    "threshold": 0.6,
+    "what": "A scan compares every compared face with every enabled poster. Chance alone gives about FMR x posters x faces false candidates.",
+    "per_scan": [
+      {
+        "posters": 50,
+        "faces_compared": 10,
+        "comparisons": 500,
+        "expected_false_candidates": 0.00017833547229308767,
+        "expected_upper95": 0.0004368766454570031,
+        "chance_of_at_least_one": 0.0001783196032658668,
+        "chance_of_at_least_one_upper95": 0.00043678141952889607
+      },
+      {
+        "posters": 50,
+        "faces_compared": 100,
+        "comparisons": 5000,
+        "expected_false_candidates": 0.0017833547229308766,
+        "expected_upper95": 0.004368766454570031,
+        "chance_of_at_least_one": 0.0017817658082277422,
+        "chance_of_at_least_one_upper95": 0.004359239176664419
+      },
+      {
+        "posters": 50,
+        "faces_compared": 1000,
+        "comparisons": 50000,
+        "expected_false_candidates": 0.017833547229308768,
+        "expected_upper95": 0.04368766454570031,
+        "chance_of_at_least_one": 0.01767547373384934,
+        "chance_of_at_least_one_upper95": 0.042747123466223155
+      },
+      {
+        "posters": 200,
+        "faces_compared": 10,
+        "comparisons": 2000,
+        "expected_false_candidates": 0.0007133418891723507,
+        "expected_upper95": 0.0017475065818280124,
+        "chance_of_at_least_one": 0.0007130876484577448,
+        "chance_of_at_least_one_upper95": 0.0017459813433416712
+      },
+      {
+        "posters": 200,
+        "faces_compared": 100,
+        "comparisons": 20000,
+        "expected_false_candidates": 0.0071334188917235065,
+        "expected_upper95": 0.017475065818280126,
+        "chance_of_at_least_one": 0.0071080377126721645,
+        "chance_of_at_least_one_upper95": 0.017323269902247675
+      },
+      {
+        "posters": 200,
+        "faces_compared": 1000,
+        "comparisons": 200000,
+        "expected_false_candidates": 0.07133418891723507,
+        "expected_upper95": 0.17475065818280125,
+        "chance_of_at_least_one": 0.06884935195106355,
+        "chance_of_at_least_one_upper95": 0.16033370549844764
+      },
+      {
+        "posters": 1000,
+        "faces_compared": 10,
+        "comparisons": 10000,
+        "expected_false_candidates": 0.0035667094458617533,
+        "expected_upper95": 0.008737532909140063,
+        "chance_of_at_least_one": 0.003560356927060115,
+        "chance_of_at_least_one_upper95": 0.008699475387129472
+      },
+      {
+        "posters": 1000,
+        "faces_compared": 100,
+        "comparisons": 100000,
+        "expected_false_candidates": 0.035667094458617536,
+        "expected_upper95": 0.08737532909140062,
+        "chance_of_at_least_one": 0.03503852509598268,
+        "chance_of_at_least_one_upper95": 0.08366693036780978
+      },
+      {
+        "posters": 1000,
+        "faces_compared": 1000,
+        "comparisons": 1000000,
+        "expected_false_candidates": 0.3566709445861753,
+        "expected_upper95": 0.8737532909140062,
+        "chance_of_at_least_one": 0.2999972449727561,
+        "chance_of_at_least_one_upper95": 0.5826181098825364
+      }
+    ]
+  },
+  "lfw": {
+    "images": 13233,
+    "identities": 5733,
+    "label_corrections": {
+      "what": "LFW files one photograph under two names in places, and some people under two names. Those pairs are not different people. eval/lfw_corrections.json lists each with its evidence; twins, siblings, and lookalikes stay in.",
+      "names_merged": 16,
+      "photos_left_out": 6,
+      "as_labeled": {
+        "measured_cutoff": 0.586,
+        "false_match_at_manifest_threshold": {
+          "count": 74,
+          "trials": 81384109,
+          "rate": 9.092684174990476e-07,
+          "wilson95": [
+            7.243605001404296e-07,
+            1.1413778303429472e-06
+          ],
+          "identity_bootstrap95": [
+            5.664121675769853e-07,
+            6.667461024965976e-07
+          ]
+        }
+      }
+    },
+    "faces": "enlarged 2x; the center face of each photo",
+    "center_face_compared": {
+      "count": 12770,
+      "trials": 13233,
+      "rate": 0.965011713141389,
+      "wilson95": [
+        0.9617435721135912,
+        0.9680099524176655
+      ]
+    },
+    "photos_compared": 12770,
+    "identities_compared": 5576,
+    "genuine_pairs": 222629,
+    "impostor_pairs": 81307436,
+    "people_with_two_compared_photos": 1632,
+    "operating_points": [
+      {
+        "target_fmr": 0.001,
+        "threshold": 0.3723,
+        "false_match": {
+          "count": 81185,
+          "trials": 81307436,
+          "rate": 0.0009984941598699534,
+          "wilson95": [
+            0.000991652723045445,
+            0.0010053827484370304
+          ],
+          "identity_bootstrap95": [
+            0.0007691158178919887,
+            0.0014398040678310225
+          ]
+        },
+        "false_match_spread": {
+          "false_matches": 81185,
+          "distinct_images": 12343,
+          "distinct_identities": 5402,
+          "distinct_identity_pairs": 33500,
+          "share_from_top_10_identity_pairs": 0.12574983063373776
+        },
+        "false_non_match": {
+          "count": 285,
+          "trials": 222629,
+          "rate": 0.0012801566732096896,
+          "wilson95": [
+            0.0011399853501817033,
+            0.0014375385005698253
+          ],
+          "identity_bootstrap95": [
+            0.000449826038397444,
+            0.005181435839777742
+          ]
+        },
+        "false_non_match_one_pair_per_person": {
+          "count": 14,
+          "trials": 1632,
+          "rate": 0.00857843137254902,
+          "wilson95": [
+            0.005116844935132371,
+            0.014348035753029901
+          ],
+          "identity_bootstrap95": [
+            0.004804301909565067,
+            0.01348969421637809
+          ]
+        }
+      },
+      {
+        "target_fmr": 0.0001,
+        "threshold": 0.434,
+        "false_match": {
+          "count": 8106,
+          "trials": 81307436,
+          "rate": 9.96956785108806e-05,
+          "wilson95": [
+            9.754896980212476e-05,
+            0.00010188962389163716
+          ],
+          "identity_bootstrap95": [
+            5.299765275943047e-05,
+            0.00024074733876431844
+          ]
+        },
+        "false_match_spread": {
+          "false_matches": 8106,
+          "distinct_images": 5291,
+          "distinct_identities": 2620,
+          "distinct_identity_pairs": 2878,
+          "share_from_top_10_identity_pairs": 0.41401431038736736
+        },
+        "false_non_match": {
+          "count": 782,
+          "trials": 222629,
+          "rate": 0.003512570240175359,
+          "wilson95": [
+            0.003275232967931375,
+            0.003767040977580343
+          ],
+          "identity_bootstrap95": [
+            0.0015581825623168417,
+            0.012303598127271357
+          ]
+        },
+        "false_non_match_one_pair_per_person": {
+          "count": 36,
+          "trials": 1632,
+          "rate": 0.022058823529411766,
+          "wilson95": [
+            0.015975767976162195,
+            0.03038658481282356
+          ],
+          "identity_bootstrap95": [
+            0.015169682503419218,
+            0.029265255292652552
+          ]
+        }
+      },
+      {
+        "target_fmr": 1e-05,
+        "threshold": 0.5003,
+        "false_match": {
+          "count": 811,
+          "trials": 81307436,
+          "rate": 9.974487450323732e-06,
+          "wilson95": [
+            9.311226569488883e-06,
+            1.0684993481110651e-05
+          ],
+          "identity_bootstrap95": [
+            1.5585341178910219e-06,
+            4.121899823857509e-05
+          ]
+        },
+        "false_match_spread": {
+          "false_matches": 811,
+          "distinct_images": 596,
+          "distinct_identities": 230,
+          "distinct_identity_pairs": 125,
+          "share_from_top_10_identity_pairs": 0.8397040690505548
+        },
+        "false_non_match": {
+          "count": 2852,
+          "trials": 222629,
+          "rate": 0.012810550287698367,
+          "wilson95": [
+            0.012351751102314344,
+            0.013286162070870597
+          ],
+          "identity_bootstrap95": [
+            0.007381971225573098,
+            0.037264292690472045
+          ]
+        },
+        "false_non_match_one_pair_per_person": {
+          "count": 79,
+          "trials": 1632,
+          "rate": 0.04840686274509804,
+          "wilson95": [
+            0.03901285973531664,
+            0.059921824887096825
+          ],
+          "identity_bootstrap95": [
+            0.03756079360440845,
+            0.059779282754525376
+          ]
+        }
+      },
+      {
+        "target_fmr": 1e-06,
+        "threshold": 0.5584,
+        "false_match": {
+          "count": 81,
+          "trials": 81307436,
+          "rate": 9.962188452234553e-07,
+          "wilson95": [
+            8.016092921067303e-07,
+            1.2380743966684669e-06
+          ],
+          "identity_bootstrap95": [
+            1.4211551705823158e-07,
+            3.3240928400543625e-06
+          ]
+        },
+        "false_match_spread": {
+          "false_matches": 81,
+          "distinct_images": 101,
+          "distinct_identities": 44,
+          "distinct_identity_pairs": 22,
+          "share_from_top_10_identity_pairs": 0.8518518518518519
+        },
+        "false_non_match": {
+          "count": 8600,
+          "trials": 222629,
+          "rate": 0.03862928908632748,
+          "wilson95": [
+            0.037836717788323156,
+            0.03943778199387903
+          ],
+          "identity_bootstrap95": [
+            0.02684345682772542,
+            0.09203932049635921
+          ]
+        },
+        "false_non_match_one_pair_per_person": {
+          "count": 165,
+          "trials": 1632,
+          "rate": 0.10110294117647059,
+          "wilson95": [
+            0.08740087890652667,
+            0.1166784693827422
+          ],
+          "identity_bootstrap95": [
+            0.08510310764070853,
+            0.11659829545735995
+          ]
+        }
+      }
+    ],
+    "at_manifest_threshold": {
+      "threshold": 0.6,
+      "false_match": {
+        "count": 29,
+        "trials": 81307436,
+        "rate": 3.5667094458617535e-07,
+        "wilson95": [
+          2.483494783117381e-07,
+          5.122384696211772e-07
+        ],
+        "identity_bootstrap95": [
+          7.853732510217704e-08,
+          8.737532909140062e-07
+        ]
+      },
+      "false_match_spread": {
+        "false_matches": 29,
+        "distinct_images": 45,
+        "distinct_identities": 30,
+        "distinct_identity_pairs": 15,
+        "share_from_top_10_identity_pairs": 0.8275862068965517
+      },
+      "false_non_match": {
+        "count": 18337,
+        "trials": 222629,
+        "rate": 0.08236572953209151,
+        "wilson95": [
+          0.08123092488211528,
+          0.08351494647489568
+        ],
+        "identity_bootstrap95": [
+          0.0632006491814704,
+          0.16584609113655543
+        ]
+      },
+      "false_non_match_one_pair_per_person": {
+        "count": 288,
+        "trials": 1632,
+        "rate": 0.17647058823529413,
+        "wilson95": [
+          0.15874104756404467,
+          0.19571962201619186
+        ],
+        "identity_bootstrap95": [
+          0.15732757790795524,
+          0.19565544787847042
+        ]
+      }
+    },
+    "at_measured_cutoff": {
+      "threshold": 0.5584,
+      "false_match": {
+        "count": 81,
+        "trials": 81307436,
+        "rate": 9.962188452234553e-07,
+        "wilson95": [
+          8.016092921067303e-07,
+          1.2380743966684669e-06
+        ],
+        "identity_bootstrap95": [
+          1.4211551705823158e-07,
+          3.3240928400543625e-06
+        ]
+      },
+      "false_match_spread": {
+        "false_matches": 81,
+        "distinct_images": 101,
+        "distinct_identities": 44,
+        "distinct_identity_pairs": 22,
+        "share_from_top_10_identity_pairs": 0.8518518518518519
+      },
+      "false_non_match": {
+        "count": 8600,
+        "trials": 222629,
+        "rate": 0.03862928908632748,
+        "wilson95": [
+          0.037836717788323156,
+          0.03943778199387903
+        ],
+        "identity_bootstrap95": [
+          0.02684345682772542,
+          0.09203932049635921
+        ]
+      },
+      "false_non_match_one_pair_per_person": {
+        "count": 165,
+        "trials": 1632,
+        "rate": 0.10110294117647059,
+        "wilson95": [
+          0.08740087890652667,
+          0.1166784693827422
+        ],
+        "identity_bootstrap95": [
+          0.08510310764070853,
+          0.11659829545735995
+        ]
+      }
+    },
+    "measured_cutoff_identity_bootstrap95": [
+      0.510795,
+      0.5866075
+    ],
+    "at_thresholds": {},
+    "curve": [
+      {
+        "threshold": 0.2,
+        "false_match": {
+          "count": 10346840,
+          "trials": 81307436,
+          "rate": 0.12725576538903527,
+          "wilson95": [
+            0.1271833452103123,
+            0.1273282207891754
+          ]
+        },
+        "false_non_match": {
+          "count": 54,
+          "trials": 222629,
+          "rate": 0.00024255600123973068,
+          "wilson95": [
+            0.00018592143501072744,
+            0.00031643687873958643
+          ]
+        }
+      },
+      {
+        "threshold": 0.22,
+        "false_match": {
+          "count": 6968543,
+          "trials": 81307436,
+          "rate": 0.08570609704135794,
+          "wilson95": [
+            0.08564527065602029,
+            0.08576696257423172
+          ]
+        },
+        "false_non_match": {
+          "count": 59,
+          "trials": 222629,
+          "rate": 0.0002650148902434094,
+          "wilson95": [
+            0.0002054769081636096,
+            0.0003417984085520985
+          ]
+        }
+      },
+      {
+        "threshold": 0.24,
+        "false_match": {
+          "count": 4494191,
+          "trials": 81307436,
+          "rate": 0.05527404652140304,
+          "wilson95": [
+            0.055224397260798044,
+            0.05532373780513508
+          ]
+        },
+        "false_non_match": {
+          "count": 63,
+          "trials": 222629,
+          "rate": 0.00028298200144635246,
+          "wilson95": [
+            0.00022120751772261316,
+            0.0003620014013654104
+          ]
+        }
+      },
+      {
+        "threshold": 0.26,
+        "false_match": {
+          "count": 2772256,
+          "trials": 81307436,
+          "rate": 0.03409597124671352,
+          "wilson95": [
+            0.03405654738902997,
+            0.03413543912868672
+          ]
+        },
+        "false_non_match": {
+          "count": 68,
+          "trials": 222629,
+          "rate": 0.00030544089045003123,
+          "wilson95": [
+            0.0002409670261834743,
+            0.00038715889586994346
+          ]
+        }
+      },
+      {
+        "threshold": 0.28,
+        "false_match": {
+          "count": 1635269,
+          "trials": 81307436,
+          "rate": 0.02011217030629277,
+          "wilson95": [
+            0.020081678868345762,
+            0.020142707089889335
+          ]
+        },
+        "false_non_match": {
+          "count": 79,
+          "trials": 222629,
+          "rate": 0.0003548504462581245,
+          "wilson95": [
+            0.0002847634422234783,
+            0.0004421798863538068
+          ]
+        }
+      },
+      {
+        "threshold": 0.3,
+        "false_match": {
+          "count": 921754,
+          "trials": 81307436,
+          "rate": 0.011336650684692603,
+          "wilson95": [
+            0.011313662015820245,
+            0.011359685528432533
+          ]
+        },
+        "false_non_match": {
+          "count": 98,
+          "trials": 222629,
+          "rate": 0.0004401942244721038,
+          "wilson95": [
+            0.0003612561730370075,
+            0.0005363717668087759
+          ]
+        }
+      },
+      {
+        "threshold": 0.32,
+        "false_match": {
+          "count": 496848,
+          "trials": 81307436,
+          "rate": 0.00611073260261214,
+          "wilson95": [
+            0.006093816498848112,
+            0.006127695375052155
+          ]
+        },
+        "false_non_match": {
+          "count": 133,
+          "trials": 222629,
+          "rate": 0.0005974064474978552,
+          "wilson95": [
+            0.0005041600753643696,
+            0.0007078868852391735
+          ]
+        }
+      },
+      {
+        "threshold": 0.34,
+        "false_match": {
+          "count": 256551,
+          "trials": 81307436,
+          "rate": 0.0031553202587768234,
+          "wilson95": [
+            0.0031431532971735814,
+            0.0031675341683194236
+          ]
+        },
+        "false_non_match": {
+          "count": 173,
+          "trials": 222629,
+          "rate": 0.0007770775595272853,
+          "wilson95": [
+            0.0006696225188393037,
+            0.0009017604654873936
+          ]
+        }
+      },
+      {
+        "threshold": 0.36,
+        "false_match": {
+          "count": 126975,
+          "trials": 81307436,
+          "rate": 0.001561665282373435,
+          "wilson95": [
+            0.0015531058302274312,
+            0.0015702718330467375
+          ]
+        },
+        "false_non_match": {
+          "count": 240,
+          "trials": 222629,
+          "rate": 0.0010780266721765808,
+          "wilson95": [
+            0.0009500518656632092,
+            0.0012232189583997715
+          ]
+        }
+      },
+      {
+        "threshold": 0.38,
+        "false_match": {
+          "count": 60978,
+          "trials": 81307436,
+          "rate": 0.0007499683054819242,
+          "wilson95": [
+            0.0007440415103679097,
+            0.0007559422758222583
+          ]
+        },
+        "false_non_match": {
+          "count": 327,
+          "trials": 222629,
+          "rate": 0.0014688113408405912,
+          "wilson95": [
+            0.0013181003089087575,
+            0.001636726366752083
+          ]
+        }
+      },
+      {
+        "threshold": 0.4,
+        "false_match": {
+          "count": 28516,
+          "trials": 81307436,
+          "rate": 0.000350718229511013,
+          "wilson95": [
+            0.0003466718468297555,
+            0.00035481182514460186
+          ]
+        },
+        "false_non_match": {
+          "count": 448,
+          "trials": 222629,
+          "rate": 0.0020123164547296173,
+          "wilson95": [
+            0.001834560363909236,
+            0.0022072577835141457
+          ]
+        }
+      },
+      {
+        "threshold": 0.42,
+        "false_match": {
+          "count": 13532,
+          "trials": 81307436,
+          "rate": 0.00016643004214276293,
+          "wilson95": [
+            0.00016364965693905213,
+            0.00016925765771259865
+          ]
+        },
+        "false_non_match": {
+          "count": 616,
+          "trials": 222629,
+          "rate": 0.002766935125253224,
+          "wilson95": [
+            0.002557147844611561,
+            0.002993881602449068
+          ]
+        }
+      },
+      {
+        "threshold": 0.44,
+        "false_match": {
+          "count": 6603,
+          "trials": 81307436,
+          "rate": 8.121028438284537e-05,
+          "wilson95": [
+            7.927504808993834e-05,
+            8.31927590944784e-05
+          ]
+        },
+        "false_non_match": {
+          "count": 862,
+          "trials": 222629,
+          "rate": 0.003871912464234219,
+          "wilson95": [
+            0.0036223582490733396,
+            0.0041385877438846865
+          ]
+        }
+      },
+      {
+        "threshold": 0.46,
+        "false_match": {
+          "count": 3242,
+          "trials": 81307436,
+          "rate": 3.987335180511657e-05,
+          "wilson95": [
+            3.8524259264745204e-05,
+            4.126968667023099e-05
+          ]
+        },
+        "false_non_match": {
+          "count": 1292,
+          "trials": 222629,
+          "rate": 0.005803376918550593,
+          "wilson95": [
+            0.005496266655853569,
+            0.006127541592128364
+          ]
+        }
+      },
+      {
+        "threshold": 0.48,
+        "false_match": {
+          "count": 1681,
+          "trials": 81307436,
+          "rate": 2.0674615787908992e-05,
+          "wilson95": [
+            1.9709636513798544e-05,
+            2.1686839200893007e-05
+          ]
+        },
+        "false_non_match": {
+          "count": 1915,
+          "trials": 222629,
+          "rate": 0.008601754488408967,
+          "wilson95": [
+            0.008226546360420334,
+            0.008993920457049723
+          ]
+        }
+      },
+      {
+        "threshold": 0.5,
+        "false_match": {
+          "count": 826,
+          "trials": 81307436,
+          "rate": 1.015897242166141e-05,
+          "wilson95": [
+            9.489395954467185e-06,
+            1.0875794021375316e-05
+          ]
+        },
+        "false_non_match": {
+          "count": 2833,
+          "trials": 222629,
+          "rate": 0.012725206509484388,
+          "wilson95": [
+            0.01226794700380933,
+            0.013199281558107115
+          ]
+        }
+      },
+      {
+        "threshold": 0.52,
+        "false_match": {
+          "count": 401,
+          "trials": 81307436,
+          "rate": 4.931898233760563e-06,
+          "wilson95": [
+            4.4722304428086075e-06,
+            5.438811651149859e-06
+          ]
+        },
+        "false_non_match": {
+          "count": 4208,
+          "trials": 222629,
+          "rate": 0.018901400985496048,
+          "wilson95": [
+            0.018343979545114686,
+            0.019475424832285176
+          ]
+        }
+      },
+      {
+        "threshold": 0.54,
+        "false_match": {
+          "count": 187,
+          "trials": 81307436,
+          "rate": 2.299912642676372e-06,
+          "wilson95": [
+            1.993051573613826e-06,
+            2.654019586878329e-06
+          ]
+        },
+        "false_non_match": {
+          "count": 6117,
+          "trials": 222629,
+          "rate": 0.027476204807100602,
+          "wilson95": [
+            0.02680529004393453,
+            0.028163426065652867
+          ]
+        }
+      },
+      {
+        "threshold": 0.56,
+        "false_match": {
+          "count": 76,
+          "trials": 81307436,
+          "rate": 9.347238547775631e-07,
+          "wilson95": [
+            7.468756895031413e-07,
+            1.169818024191067e-06
+          ]
+        },
+        "false_non_match": {
+          "count": 8848,
+          "trials": 222629,
+          "rate": 0.039743249980909945,
+          "wilson95": [
+            0.03893967078188722,
+            0.04056271234739853
+          ]
+        }
+      },
+      {
+        "threshold": 0.58,
+        "false_match": {
+          "count": 41,
+          "trials": 81307436,
+          "rate": 5.042589216563169e-07,
+          "wilson95": [
+            3.717336209473898e-07,
+            6.840302671798981e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 12781,
+          "trials": 222629,
+          "rate": 0.05740941207120366,
+          "wilson95": [
+            0.05645073067789793,
+            0.058383366983966935
+          ]
+        }
+      },
+      {
+        "threshold": 0.6,
+        "false_match": {
+          "count": 29,
+          "trials": 81307436,
+          "rate": 3.5667094458617535e-07,
+          "wilson95": [
+            2.483494783117381e-07,
+            5.122384696211772e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 18337,
+          "trials": 222629,
+          "rate": 0.08236572953209151,
+          "wilson95": [
+            0.08123092488211528,
+            0.08351494647489568
+          ]
+        }
+      },
+      {
+        "threshold": 0.62,
+        "false_match": {
+          "count": 24,
+          "trials": 81307436,
+          "rate": 2.9517595414028307e-07,
+          "wilson95": [
+            1.9836662383146604e-07,
+            4.3923134902046084e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 25712,
+          "trials": 222629,
+          "rate": 0.11549259081251768,
+          "wilson95": [
+            0.11417156589249913,
+            0.11682688483846837
+          ]
+        }
+      },
+      {
+        "threshold": 0.64,
+        "false_match": {
+          "count": 21,
+          "trials": 81307436,
+          "rate": 2.582789598727477e-07,
+          "wilson95": [
+            1.6893865381082013e-07,
+            3.948653339925136e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 35850,
+          "trials": 222629,
+          "rate": 0.16103023415637674,
+          "wilson95": [
+            0.1595092781234264,
+            0.16256288782017447
+          ]
+        }
+      },
+      {
+        "threshold": 0.66,
+        "false_match": {
+          "count": 20,
+          "trials": 81307436,
+          "rate": 2.459799617835692e-07,
+          "wilson95": [
+            1.5924160403182402e-07,
+            3.7996438875531183e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 49367,
+          "trials": 222629,
+          "rate": 0.22174559468892194,
+          "wilson95": [
+            0.22002478269062717,
+            0.2234760090696206
+          ]
+        }
+      },
+      {
+        "threshold": 0.68,
+        "false_match": {
+          "count": 16,
+          "trials": 81307436,
+          "rate": 1.9678396942685536e-07,
+          "wilson95": [
+            1.211330437160822e-07,
+            3.1968096900626273e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 66352,
+          "trials": 222629,
+          "rate": 0.2980384406344187,
+          "wilson95": [
+            0.2961419542376842,
+            0.2999418965960079
+          ]
+        }
+      },
+      {
+        "threshold": 0.7,
+        "false_match": {
+          "count": 13,
+          "trials": 81307436,
+          "rate": 1.5988697515931999e-07,
+          "wilson95": [
+            9.34429190652272e-08,
+            2.7357710860852465e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 86923,
+          "trials": 222629,
+          "rate": 0.3904388017733539,
+          "wilson95": [
+            0.38841422861297276,
+            0.39246715582094444
+          ]
+        }
+      },
+      {
+        "threshold": 0.72,
+        "false_match": {
+          "count": 12,
+          "trials": 81307436,
+          "rate": 1.4758797707014153e-07,
+          "wilson95": [
+            8.442966945169469e-08,
+            2.579923632058594e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 110368,
+          "trials": 222629,
+          "rate": 0.4957485323116036,
+          "wilson95": [
+            0.49367174299731,
+            0.4978254683413409
+          ]
+        }
+      },
+      {
+        "threshold": 0.74,
+        "false_match": {
+          "count": 8,
+          "trials": 81307436,
+          "rate": 9.839198471342768e-08,
+          "wilson95": [
+            4.985766739482599e-08,
+            1.9417238519793722e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 135952,
+          "trials": 222629,
+          "rate": 0.6106661755656271,
+          "wilson95": [
+            0.60863883870639,
+            0.6126896934055902
+          ]
+        }
+      },
+      {
+        "threshold": 0.76,
+        "false_match": {
+          "count": 6,
+          "trials": 81307436,
+          "rate": 7.379398853507077e-08,
+          "wilson95": [
+            3.3820447277493474e-08,
+            1.610136152828743e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 161121,
+          "trials": 222629,
+          "rate": 0.7237197310323453,
+          "wilson95": [
+            0.7218584318372487,
+            0.7255733098019332
+          ]
+        }
+      },
+      {
+        "threshold": 0.78,
+        "false_match": {
+          "count": 2,
+          "trials": 81307436,
+          "rate": 2.459799617835692e-08,
+          "wilson95": [
+            6.7456578063151135e-09,
+            8.969642468926177e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 183268,
+          "trials": 222629,
+          "rate": 0.82319913398524,
+          "wilson95": [
+            0.8216088435889513,
+            0.8247782709851479
+          ]
+        }
+      },
+      {
+        "threshold": 0.8,
+        "false_match": {
+          "count": 2,
+          "trials": 81307436,
+          "rate": 2.459799617835692e-08,
+          "wilson95": [
+            6.7456578063151135e-09,
+            8.969642468926177e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 200378,
+          "trials": 222629,
+          "rate": 0.9000534521558288,
+          "wilson95": [
+            0.8988006636861099,
+            0.9012924350355684
+          ]
+        }
+      },
+      {
+        "threshold": 0.82,
+        "false_match": {
+          "count": 1,
+          "trials": 81307436,
+          "rate": 1.229899808917846e-08,
+          "wilson95": [
+            2.1710751671396588e-09,
+            6.96730123122395e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 211827,
+          "trials": 222629,
+          "rate": 0.9514798161964524,
+          "wilson95": [
+            0.9505794791937419,
+            0.9523645729180963
+          ]
+        }
+      },
+      {
+        "threshold": 0.84,
+        "false_match": {
+          "count": 1,
+          "trials": 81307436,
+          "rate": 1.229899808917846e-08,
+          "wilson95": [
+            2.1710751671396588e-09,
+            6.96730123122395e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 218008,
+          "trials": 222629,
+          "rate": 0.9792434947828,
+          "wilson95": [
+            0.9786429575811003,
+            0.9798274935965582
+          ]
+        }
+      },
+      {
+        "threshold": 0.86,
+        "false_match": {
+          "count": 1,
+          "trials": 81307436,
+          "rate": 1.229899808917846e-08,
+          "wilson95": [
+            2.1710751671396588e-09,
+            6.96730123122395e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 220937,
+          "trials": 222629,
+          "rate": 0.9923999119611551,
+          "wilson95": [
+            0.9920305658825742,
+            0.9927522656322122
+          ]
+        }
+      },
+      {
+        "threshold": 0.88,
+        "false_match": {
+          "count": 0,
+          "trials": 81307436,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            4.724609246318144e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 222080,
+          "trials": 222629,
+          "rate": 0.997534013987396,
+          "wilson95": [
+            0.997319228868501,
+            0.9977316295241746
+          ]
+        }
+      },
+      {
+        "threshold": 0.9,
+        "false_match": {
+          "count": 0,
+          "trials": 81307436,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            4.724609246318144e-08
+          ]
+        },
+        "false_non_match": {
+          "count": 222455,
+          "trials": 222629,
+          "rate": 0.999218430662672,
+          "wilson95": [
+            0.9990934149663695,
+            0.9993262186487109
+          ]
+        }
+      }
+    ],
+    "curve_note": "False matches in the table are counted in 0.0001 score bins; the operating points are exact.",
+    "intervals": "wilson95 treats pairs as independent. identity_bootstrap95 resamples the 5576 people 1000 times (seed 20261019), so a person's pairs move together.",
+    "miss_rate_headline": {
+      "what": "One poster against one photo: each person's first two compared photos, at the manifest threshold.",
+      "count": 288,
+      "trials": 1632,
+      "rate": 0.17647058823529413,
+      "wilson95": [
+        0.15874104756404467,
+        0.19571962201619186
+      ],
+      "identity_bootstrap95": [
+        0.15732757790795524,
+        0.19565544787847042
+      ]
+    },
+    "ten_fold": {
+      "pairs": 6000,
+      "pairs_without_a_compared_face": 402,
+      "accuracy_mean": 0.9648,
+      "accuracy_std": 0.0091
+    }
+  },
+  "small_faces": {
+    "what": "LFW photos shrunk until the face is this many pixels across, in a 1280x720 frame, against every full-detail LFW photo of the main measurement.",
+    "rule": "A size holds when its own cutoff at a false match rate of 1e-06 is not above the manifest threshold, it was measured on enough pairs to see that rate, and every larger size measured holds too. The cutoff of a size is one number with no interval. The manifest asks for a size; the scan compares faces no smaller than the size that holds.",
+    "manifest_compare_face_px": 48,
+    "sizes": {
+      "48": {
+        "photos": 12770,
+        "compared": {
+          "count": 9124,
+          "trials": 12770,
+          "rate": 0.714487079091621,
+          "wilson95": [
+            0.7065898652179388,
+            0.7222552881886968
+          ]
+        },
+        "center_face": {
+          "compared": 9124,
+          "no_face": 92,
+          "why_confidence": 121,
+          "why_pose": 26,
+          "why_small": 3407
+        },
+        "impostor_pairs": 116181558,
+        "genuine_pairs": 322798,
+        "false_match": {
+          "count": 38,
+          "trials": 116181558,
+          "rate": 3.2707428488779604e-07,
+          "wilson95": [
+            2.3830787795670878e-07,
+            4.489049426941761e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 37954,
+          "trials": 322798,
+          "rate": 0.11757817582512903,
+          "wilson95": [
+            0.11647154474921247,
+            0.1186939088174601
+          ]
+        },
+        "measured_cutoff": 0.5482,
+        "miss_one_pair_per_person": {
+          "count": 342,
+          "trials": 1541,
+          "rate": 0.22193380921479558,
+          "wilson95": [
+            0.20189198953236606,
+            0.2433585278545641
+          ]
+        },
+        "holds": true
+      },
+      "64": {
+        "photos": 12765,
+        "compared": {
+          "count": 12699,
+          "trials": 12765,
+          "rate": 0.9948296122209166,
+          "wilson95": [
+            0.9934279033227899,
+            0.9959335857943882
+          ]
+        },
+        "center_face": {
+          "compared": 12699,
+          "no_face": 3,
+          "why_confidence": 11,
+          "why_pose": 52
+        },
+        "impostor_pairs": 161710764,
+        "genuine_pairs": 442767,
+        "false_match": {
+          "count": 52,
+          "trials": 161710764,
+          "rate": 3.2156177309260627e-07,
+          "wilson95": [
+            2.4523608009941823e-07,
+            4.2164257158333096e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 46863,
+          "trials": 442767,
+          "rate": 0.1058412212292244,
+          "wilson95": [
+            0.10493849859770311,
+            0.1067507832664865
+          ]
+        },
+        "measured_cutoff": 0.5506,
+        "miss_one_pair_per_person": {
+          "count": 354,
+          "trials": 1632,
+          "rate": 0.21691176470588236,
+          "wilson95": [
+            0.19759335210920417,
+            0.23755973377350278
+          ]
+        },
+        "holds": true
+      },
+      "80": {
+        "photos": 12484,
+        "compared": {
+          "count": 12455,
+          "trials": 12484,
+          "rate": 0.9976770265940403,
+          "wilson95": [
+            0.9966658182954508,
+            0.9983820481413052
+          ]
+        },
+        "center_face": {
+          "compared": 12455,
+          "why_pose": 29
+        },
+        "impostor_pairs": 158598749,
+        "genuine_pairs": 439146,
+        "false_match": {
+          "count": 123,
+          "trials": 158598749,
+          "rate": 7.755420567661603e-07,
+          "wilson95": [
+            6.500618011840888e-07,
+            9.25243517076799e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 48573,
+          "trials": 439146,
+          "rate": 0.11060786162233062,
+          "wilson95": [
+            0.10968361751447073,
+            0.11153891813781752
+          ]
+        },
+        "measured_cutoff": 0.5901,
+        "miss_one_pair_per_person": {
+          "count": 370,
+          "trials": 1632,
+          "rate": 0.2267156862745098,
+          "wilson95": [
+            0.20705702338474,
+            0.24765786038947493
+          ]
+        },
+        "holds": true
+      },
+      "96": {
+        "photos": 4655,
+        "compared": {
+          "count": 4647,
+          "trials": 4655,
+          "rate": 0.99828141783029,
+          "wilson95": [
+            0.9966122141888748,
+            0.9991289032120775
+          ]
+        },
+        "center_face": {
+          "compared": 4647,
+          "why_pose": 8
+        },
+        "impostor_pairs": 59171250,
+        "genuine_pairs": 166293,
+        "false_match": {
+          "count": 21,
+          "trials": 59171250,
+          "rate": 3.5490208504974966e-07,
+          "wilson95": [
+            2.3213923931287743e-07,
+            5.425859159714769e-07
+          ]
+        },
+        "false_non_match": {
+          "count": 20277,
+          "trials": 166293,
+          "rate": 0.12193537911998702,
+          "wilson95": [
+            0.12037143050083199,
+            0.12351679433273377
+          ]
+        },
+        "measured_cutoff": 0.5464,
+        "miss_one_pair_per_person": {
+          "count": 288,
+          "trials": 1120,
+          "rate": 0.2571428571428571,
+          "wilson95": [
+            0.23240687803910193,
+            0.2835390805920666
+          ]
+        },
+        "holds": true
+      }
+    },
+    "compare_face_px": 48
+  },
+  "held_out_pairs": {
+    "calfw": {
+      "what": "Cross-age LFW: the two photos of a same-person pair are years apart.",
+      "source": "huggingface.co/datasets/marcelohaps/calfw at 4f3e4cda32f6bdd163a46c42c6cc313629397700",
+      "set_digest_verified": true,
+      "pairs": 6000,
+      "photos": 7156,
+      "at_manifest_threshold": {
+        "same_person_pairs": 3000,
+        "same_person_pairs_not_compared": 145,
+        "different_person_pairs": 3000,
+        "different_person_pairs_not_compared": {
+          "count": 115,
+          "trials": 3000,
+          "rate": 0.03833333333333333,
+          "wilson95": [
+            0.03203229760214456,
+            0.045815172720906405
+          ]
+        },
+        "threshold": 0.6,
+        "false_match": {
+          "count": 0,
+          "trials": 2885,
+          "rate": 0.0,
+          "wilson95": [
+            1.0842021724855044e-19,
+            0.0013297575777184798
+          ],
+          "identity_bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "false_non_match": {
+          "count": 1927,
+          "trials": 3000,
+          "rate": 0.6423333333333333,
+          "wilson95": [
+            0.6250096244564204,
+            0.6592929966064368
+          ],
+          "identity_bootstrap95": [
+            0.6248703980099503,
+            0.6583542239257675
+          ]
+        },
+        "notes": "A same-person pair with no compared face counts as a miss. A different-person pair with no compared face is not compared, never a true negative."
+      },
+      "ten_fold": {
+        "accuracy_mean": 0.913,
+        "accuracy_std": 0.012
+      }
+    },
+    "cplfw": {
+      "what": "Cross-pose LFW: one photo of a same-person pair is often turned toward profile.",
+      "source": "huggingface.co/datasets/marcelohaps/cplfw at 89b5236a99194f93382774d70b4bbcb18afa77ec",
+      "set_digest_verified": true,
+      "pairs": 6000,
+      "photos": 5984,
+      "at_manifest_threshold": {
+        "same_person_pairs": 3000,
+        "same_person_pairs_not_compared": 2693,
+        "different_person_pairs": 3000,
+        "different_person_pairs_not_compared": {
+          "count": 2474,
+          "trials": 3000,
+          "rate": 0.8246666666666667,
+          "wilson95": [
+            0.8106469414997779,
+            0.8378559927279103
+          ]
+        },
+        "threshold": 0.6,
+        "false_match": {
+          "count": 0,
+          "trials": 526,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.007250204295534619
+          ],
+          "identity_bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "false_non_match": {
+          "count": 2902,
+          "trials": 3000,
+          "rate": 0.9673333333333334,
+          "wilson95": [
+            0.960350683894041,
+            0.9731206854973544
+          ],
+          "identity_bootstrap95": [
+            0.9602133097183824,
+            0.973960136489418
+          ]
+        },
+        "notes": "A same-person pair with no compared face counts as a miss. A different-person pair with no compared face is not compared, never a true negative."
+      },
+      "ten_fold": {
+        "accuracy_mean": 0.5423,
+        "accuracy_std": 0.0104
+      }
+    }
+  },
+  "scans": {
+    "posters": 95,
+    "posters_left_out": [
+      {
+        "id": "Chok_Tong_Goh",
+        "reason": "why_pose"
+      },
+      {
+        "id": "Muhammad_Ali",
+        "reason": "why_pose"
+      },
+      {
+        "id": "Vaclav_Havel",
+        "reason": "why_pose"
+      },
+      {
+        "id": "Marcus_Gronholm",
+        "reason": "why_blur"
+      },
+      {
+        "id": "Bill_Belichick",
+        "reason": "why_pose"
+      }
+    ],
+    "stills": {
+      "enrolled_found": {
+        "count": 84,
+        "trials": 95,
+        "rate": 0.8842105263157894,
+        "wilson95": [
+          0.8044550567755693,
+          0.9341014241888357
+        ]
+      },
+      "enrolled_missed": {
+        "count": 11,
+        "trials": 95,
+        "rate": 0.11578947368421053,
+        "wilson95": [
+          0.06589857581116428,
+          0.19554494322443078
+        ]
+      },
+      "enrolled_without_a_compared_face": 1,
+      "enrolled_wrong_poster": {
+        "count": 0,
+        "trials": 95,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.038864853539472964
+        ]
+      },
+      "stranger_any_candidate": {
+        "count": 0,
+        "trials": 100,
+        "rate": 0.0,
+        "wilson95": [
+          3.469446951953614e-18,
+          0.03699349820698568
+        ]
+      },
+      "comparisons_with_other_posters": {
+        "count": 0,
+        "trials": 19467,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.00019729290225173424
+        ]
+      },
+      "not_complete": 0,
+      "face_count_differs_from_library": 0,
+      "largest_cosine_gap_vs_library": 4e-07,
+      "largest_card_score_gap_vs_track": 0.0
+    },
+    "video": {
+      "clips": 20,
+      "seconds_on_screen": 1.0,
+      "frames_per_second": 30,
+      "complete": {
+        "found": {
+          "count": 20,
+          "trials": 20,
+          "rate": 1.0,
+          "wilson95": [
+            0.8388748419471806,
+            1.0
+          ]
+        },
+        "wrong_poster": 0,
+        "not_complete": 0,
+        "card_on_the_shown_second": {
+          "count": 20,
+          "trials": 20,
+          "rate": 1.0,
+          "wilson95": [
+            0.8388748419471806,
+            1.0
+          ]
+        }
+      },
+      "measured": {
+        "found": {
+          "count": 20,
+          "trials": 20,
+          "rate": 1.0,
+          "wilson95": [
+            0.8388748419471806,
+            1.0
+          ]
+        },
+        "wrong_poster": 0,
+        "not_complete": 0,
+        "card_on_the_shown_second": {
+          "count": 20,
+          "trials": 20,
+          "rate": 1.0,
+          "wilson95": [
+            0.8388748419471806,
+            1.0
+          ]
+        }
+      },
+      "stranger_clips": {
+        "what": "A face that is on no poster, on screen for one second; every poster is a stranger to it.",
+        "clips": 20,
+        "any_candidate": {
+          "count": 0,
+          "trials": 20,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.16112515805281938
+          ]
+        },
+        "template_comparisons": {
+          "count": 0,
+          "trials": 1900,
+          "rate": 0.0,
+          "wilson95": [
+            2.168404344971009e-19,
+            0.002017740922121561
+          ]
+        },
+        "not_complete": 0
+      },
+      "two_frame_appearance": {
+        "what": "The enrolled face on screen for 2 frames (0.067 s), complete coverage.",
+        "clips": 20,
+        "outcomes": {
+          "too_brief": 20
+        },
+        "too_brief": {
+          "count": 20,
+          "trials": 20,
+          "rate": 1.0,
+          "wilson95": [
+            0.8388748419471806,
+            1.0
+          ]
+        },
+        "candidate": {
+          "count": 0,
+          "trials": 20,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            0.16112515805281938
+          ]
+        },
+        "held_back_when_over_the_cutoff": {
+          "count": 20,
+          "trials": 20,
+          "rate": 1.0,
+          "wilson95": [
+            0.8388748419471806,
+            1.0
+          ]
+        },
+        "not_complete": 0
+      }
+    },
+    "phone_files": {
+      "jpeg_stored_sideways_with_tag": {
+        "what": "A JPEG stored a quarter turn off, with the orientation tag that shows it upright.",
+        "complete": {
+          "found": {
+            "count": 83,
+            "trials": 84,
+            "rate": 0.9880952380952381,
+            "wilson95": [
+              0.935604562492286,
+              0.9978954169124508
+            ]
+          },
+          "wrong_poster": 0,
+          "not_complete": 0,
+          "detection_long_side": [
+            500
+          ],
+          "score_change_vs_plain_still": {
+            "compared": 84,
+            "mean": -0.0010194012096949986,
+            "median": -0.000794827938079834,
+            "worst": -0.01715242862701416
+          }
+        }
+      },
+      "photo_12mp_large_face": {
+        "what": "A 4032x3024 JPEG, the face about 560 px.",
+        "complete": {
+          "found": {
+            "count": 81,
+            "trials": 84,
+            "rate": 0.9642857142857143,
+            "wilson95": [
+              0.9001830642748655,
+              0.9877803307686647
+            ]
+          },
+          "wrong_poster": 0,
+          "not_complete": 0,
+          "detection_long_side": [
+            2016
+          ],
+          "score_change_vs_plain_still": {
+            "compared": 84,
+            "mean": -0.006427296570369175,
+            "median": -0.005283176898956299,
+            "worst": -0.08420884609222412
+          }
+        }
+      },
+      "photo_12mp_group_face": {
+        "what": "A 4032x3024 JPEG, the face about 190 px, as in a group photo.",
+        "complete": {
+          "found": {
+            "count": 84,
+            "trials": 84,
+            "rate": 1.0,
+            "wilson95": [
+              0.95626827158534,
+              0.9999999999999999
+            ]
+          },
+          "wrong_poster": 0,
+          "not_complete": 0,
+          "detection_long_side": [
+            2016
+          ],
+          "score_change_vs_plain_still": {
+            "compared": 84,
+            "mean": -0.0024792239779517764,
+            "median": -0.0020546317100524902,
+            "worst": -0.04293358325958252
+          }
+        }
+      },
+      "portrait_video_with_rotation": {
+        "what": "A 1080x1920 H.264 clip stored as 1920x1080 with a display rotation, the face moving on screen for one second.",
+        "complete": {
+          "found": {
+            "count": 82,
+            "trials": 84,
+            "rate": 0.9761904761904762,
+            "wilson95": [
+              0.9172855899143008,
+              0.9934460973098326
+            ]
+          },
+          "wrong_poster": 0,
+          "not_complete": 0,
+          "detection_long_side": [
+            960
+          ],
+          "score_change_vs_plain_still": {
+            "compared": 84,
+            "mean": 0.002827142675717672,
+            "median": 0.0038224458694458008,
+            "worst": -0.03721517324447632
+          }
+        },
+        "measured": {
+          "found": {
+            "count": 82,
+            "trials": 84,
+            "rate": 0.9761904761904762,
+            "wilson95": [
+              0.9172855899143008,
+              0.9934460973098326
+            ]
+          },
+          "wrong_poster": 0,
+          "not_complete": 0,
+          "detection_long_side": [
+            960
+          ],
+          "score_change_vs_plain_still": {
+            "compared": 84,
+            "mean": 0.002442130020686558,
+            "median": 0.00295335054397583,
+            "worst": -0.03278475999832153
+          }
+        }
+      }
+    }
+  },
+  "wider_face_val": {
+    "images": 3226,
+    "match_rule": "IoU at least 0.5 with a detection.",
+    "faces_112px_and_up": {
+      "what": "Labeled short side at least 112 px on the original image.",
+      "all": {
+        "count": 1388,
+        "trials": 1477,
+        "rate": 0.939742721733243,
+        "wilson95": [
+          0.9264284057975871,
+          0.9507755597332617
+        ]
+      },
+      "not_occluded": {
+        "count": 1268,
+        "trials": 1315,
+        "rate": 0.9642585551330799,
+        "wilson95": [
+          0.9527962046625171,
+          0.9730163650240744
+        ]
+      },
+      "occluded": {
+        "count": 120,
+        "trials": 162,
+        "rate": 0.7407407407407407,
+        "wilson95": [
+          0.6682353386442115,
+          0.8020933750240196
+        ]
+      },
+      "typical_pose": {
+        "count": 1312,
+        "trials": 1353,
+        "rate": 0.9696969696969697,
+        "wilson95": [
+          0.959149700988851,
+          0.9775846475508054
+        ]
+      }
+    },
+    "faces_64_to_112px": {
+      "what": "Labeled short side 64 to 111 px on the original image.",
+      "all": {
+        "count": 1889,
+        "trials": 2063,
+        "rate": 0.9156568104701891,
+        "wilson95": [
+          0.9028785816604492,
+          0.9268899488094937
+        ]
+      },
+      "not_occluded": {
+        "count": 1673,
+        "trials": 1753,
+        "rate": 0.9543639475185397,
+        "wilson95": [
+          0.9435612866553018,
+          0.9631796101979206
+        ]
+      },
+      "occluded": {
+        "count": 216,
+        "trials": 310,
+        "rate": 0.6967741935483871,
+        "wilson95": [
+          0.6434550079724886,
+          0.7452762975039553
+        ]
+      },
+      "typical_pose": {
+        "count": 1778,
+        "trials": 1883,
+        "rate": 0.9442379182156134,
+        "wilson95": [
+          0.9329404759066554,
+          0.9537264945369831
+        ]
+      }
+    },
+    "faces_48_to_64px": {
+      "what": "Labeled short side 48 to 63 px on the original image.",
+      "all": {
+        "count": 1724,
+        "trials": 1919,
+        "rate": 0.8983845752996352,
+        "wilson95": [
+          0.8840604751444217,
+          0.9111168874956357
+        ]
+      },
+      "not_occluded": {
+        "count": 1436,
+        "trials": 1508,
+        "rate": 0.9522546419098143,
+        "wilson95": [
+          0.9402960131469434,
+          0.9619149905544518
+        ]
+      },
+      "occluded": {
+        "count": 288,
+        "trials": 411,
+        "rate": 0.7007299270072993,
+        "wilson95": [
+          0.6547649188515342,
+          0.7429773908709797
+        ]
+      },
+      "typical_pose": {
+        "count": 1631,
+        "trials": 1760,
+        "rate": 0.9267045454545455,
+        "wilson95": [
+          0.9135771469097684,
+          0.937973309900697
+        ]
+      }
+    },
+    "faces_64px_and_up_on_the_detection_image": {
+      "what": "Labeled short side at least 64 px after the scan's resize for the detector.",
+      "all": {
+        "count": 2841,
+        "trials": 3070,
+        "rate": 0.9254071661237785,
+        "wilson95": [
+          0.9155723178753912,
+          0.9341787297931885
+        ]
+      },
+      "not_occluded": {
+        "count": 2543,
+        "trials": 2648,
+        "rate": 0.9603474320241692,
+        "wilson95": [
+          0.9522235115384634,
+          0.9671376334842137
+        ]
+      },
+      "occluded": {
+        "count": 298,
+        "trials": 422,
+        "rate": 0.7061611374407583,
+        "wilson95": [
+          0.6609970365289841,
+          0.7476057342812317
+        ]
+      },
+      "typical_pose": {
+        "count": 2681,
+        "trials": 2808,
+        "rate": 0.9547720797720798,
+        "wilson95": [
+          0.9464449065451027,
+          0.9618566593159986
+        ]
+      }
+    },
+    "detections": 26294,
+    "detections_off_every_labeled_face": 2379,
+    "compared_detections_off_every_labeled_face": 34
+  },
+  "poster_domain": {
+    "measured": true,
+    "source": "https://api.fbi.gov/wanted/v1/list and its photos on fbi.gov, read 2026-12-06T01:44:40Z, as saved at commit dd3c6f2e163bf4187d7bc3b630d2a2fd23f3e590 of the poster-snapshots branch.",
+    "snapshot": "dd3c6f2e163bf4187d7bc3b630d2a2fd23f3e590",
+    "fetched_on": "2026-12-06",
+    "sample": null,
+    "list": {
+      "total": 1287,
+      "items_read": 1287,
+      "complete": true,
+      "kept": {
+        "missing": 306,
+        "wanted": 556
+      },
+      "skipped": {
+        "ecap": 10,
+        "resolved": 41,
+        "seeking_information": 251,
+        "unidentified": 60,
+        "unnamed": 6,
+        "unnamed_seeking_information": 8,
+        "victim_or_series": 49
+      },
+      "poster_classification_kept": {
+        "crimes-against-children": 15,
+        "default": 609,
+        "fraudster": 12,
+        "information": 27,
+        "kidnapping": 12,
+        "law-enforcement-assistance": 12,
+        "missing": 143,
+        "ten": 9,
+        "terrorist": 23
+      },
+      "poster_classification_skipped": {
+        "default": 122,
+        "ecap": 12,
+        "fraudster": 6,
+        "information": 273,
+        "law-enforcement-assistance": 7,
+        "ten": 5
+      },
+      "photos_listed": 2028,
+      "photos_past_the_per_poster_limit": 133,
+      "per_poster_limit": 5
+    },
+    "faces": "Poster photos at their own size, the center face of each, through the scan's gates. The public: LFW faces as in the lfw section.",
+    "threshold": 0.6,
+    "posters": 862,
+    "posters_with_a_compared_face": {
+      "count": 773,
+      "trials": 862,
+      "rate": 0.8967517401392111,
+      "wilson95": [
+        0.8746473955314412,
+        0.9153355661664561
+      ]
+    },
+    "posters_without_a_compared_face": {
+      "count": 89,
+      "reasons": {
+        "download_failed": 46,
+        "no_face": 6,
+        "why_blur": 25,
+        "why_confidence": 5,
+        "why_pose": 7
+      }
+    },
+    "photos": {
+      "measured": 1895,
+      "compared": 1506,
+      "outcomes": {
+        "compared": 1506,
+        "download_failed": 130,
+        "no_face": 79,
+        "why_blur": 82,
+        "why_confidence": 30,
+        "why_exposure": 6,
+        "why_pose": 59,
+        "why_small": 3
+      },
+      "same_file_twice_on_a_poster": 0
+    },
+    "people": {
+      "posters_compared": 773,
+      "people_after_merging": 709,
+      "posters_joined_by_the_same_photograph": 33,
+      "rule": "Posters with the same name, the same photo file, or the same photograph (one picture resized, recompressed, or cropped; eval/same_photo.py, which reads pixels, not faces) are one person. Their pairs are neither different-person nor same-person pairs."
+    },
+    "public": {
+      "lfw_faces": 12770,
+      "lfw_people": 5576
+    },
+    "impostor": {
+      "poster_x_poster": {
+        "what": "Every pair of compared poster photos of different people.",
+        "false_match": {
+          "count": 5,
+          "trials": 1129380,
+          "rate": 4.427207848554074e-06,
+          "wilson95": [
+            1.8910400031200616e-06,
+            1.0364721335571633e-05
+          ],
+          "identity_bootstrap95": [
+            0.0,
+            1.7360213217966154e-05
+          ]
+        },
+        "false_match_spread": {
+          "false_matches": 5,
+          "distinct_images": 8,
+          "distinct_identities": 5,
+          "distinct_identity_pairs": 3,
+          "share_from_top_10_identity_pairs": 1.0
+        },
+        "false_matches_at_or_above_near_duplicate": 0,
+        "by_group": {
+          "sex": {
+            "Female": {
+              "count": 0,
+              "trials": 96630,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                3.975272805781104e-05
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 441,
+              "posters": 209
+            },
+            "Male": {
+              "count": 0,
+              "trials": 455430,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                8.43472414871362e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 956,
+              "posters": 523
+            },
+            "unknown": {
+              "count": 2,
+              "trials": 4780,
+              "rate": 0.00041841004184100416,
+              "wilson95": [
+                0.00011475062510066421,
+                0.0015244046203633421
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0013411343444535745
+              ],
+              "photos": 109,
+              "posters": 41
+            }
+          },
+          "race": {
+            "asian": {
+              "count": 0,
+              "trials": 8301,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00046255655086757316
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 130,
+              "posters": 82
+            },
+            "black": {
+              "count": 0,
+              "trials": 12438,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0003087532366819148
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 159,
+              "posters": 81
+            },
+            "hispanic": {
+              "count": 0,
+              "trials": 31697,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00012117844965358947
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 253,
+              "posters": 140
+            },
+            "native": {
+              "count": 0,
+              "trials": 629,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.006070175661140658
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 37,
+              "posters": 16
+            },
+            "unknown": {
+              "count": 2,
+              "trials": 45287,
+              "rate": 4.416278402190474e-05,
+              "wilson95": [
+                1.2111111835661113e-05,
+                0.0001610245281330449
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.00018485973328514338
+              ],
+              "photos": 306,
+              "posters": 140
+            },
+            "white": {
+              "count": 0,
+              "trials": 191756,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                2.0032655385351143e-05
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 621,
+              "posters": 314
+            }
+          },
+          "race_raw": {
+            "American Indian / Alaska Native": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "Asian": {
+              "count": 0,
+              "trials": 6593,
+              "rate": 0.0,
+              "wilson95": [
+                5.421010862427522e-20,
+                0.0005823178932938698
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 116,
+              "posters": 74
+            },
+            "Asian (Pacific Islander)": {
+              "count": 0,
+              "trials": 4,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.4898908364545973
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 4,
+              "posters": 2
+            },
+            "Asian (Vietnamese Descent)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 2,
+              "posters": 1
+            },
+            "Asian/Pacific Islander": {
+              "count": 0,
+              "trials": 11,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.2588329669680317
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 6,
+              "posters": 3
+            },
+            "Biracial (Native American and White)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 2,
+              "posters": 1
+            },
+            "Black": {
+              "count": 0,
+              "trials": 12280,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0003127245522967636
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 158,
+              "posters": 80
+            },
+            "Black (Hispanic)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "Hispanic": {
+              "count": 0,
+              "trials": 1,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.7934506856227626
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 2,
+              "posters": 2
+            },
+            "Native American": {
+              "count": 0,
+              "trials": 525,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0072639138944599795
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 34,
+              "posters": 14
+            },
+            "White": {
+              "count": 0,
+              "trials": 186830,
+              "rate": 0.0,
+              "wilson95": [
+                1.6940658945086007e-21,
+                2.056082982986145e-05
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 613,
+              "posters": 310
+            },
+            "White (Central Asian)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White (Hispanic Descent)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White (Hispanic)": {
+              "count": 0,
+              "trials": 30448,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.0001261486542903765
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 248,
+              "posters": 136
+            },
+            "White (Indian)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White (Middle Eastern)": {
+              "count": 0,
+              "trials": 9,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.2991450484195441
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 6,
+              "posters": 2
+            },
+            "White (Persian)": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White/Asian": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White/Hispanic or Latino": {
+              "count": 0,
+              "trials": 0,
+              "rate": null,
+              "wilson95": [
+                0.0,
+                1.0
+              ],
+              "photos": 2,
+              "posters": 1
+            },
+            "unknown": {
+              "count": 2,
+              "trials": 45287,
+              "rate": 4.416278402190474e-05,
+              "wilson95": [
+                1.2111111835661113e-05,
+                0.0001610245281330449
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.00018485973328514338
+              ],
+              "photos": 306,
+              "posters": 140
+            }
+          }
+        },
+        "by_group_rule": "Both posters in the group."
+      },
+      "poster_x_lfw": {
+        "what": "Every compared poster photo against every compared LFW face (enlarged 2x), the public.",
+        "false_match": {
+          "count": 0,
+          "trials": 19231620,
+          "rate": 0.0,
+          "wilson95": [
+            0.0,
+            1.9974698196898232e-07
+          ],
+          "identity_bootstrap95": [
+            0.0,
+            0.0
+          ]
+        },
+        "false_match_spread": {
+          "false_matches": 0,
+          "distinct_images": 0,
+          "distinct_identities": 0,
+          "distinct_identity_pairs": 0,
+          "share_from_top_10_identity_pairs": null
+        },
+        "false_matches_at_or_above_near_duplicate": 0,
+        "by_group": {
+          "sex": {
+            "Female": {
+              "count": 0,
+              "trials": 5631570,
+              "rate": 0.0,
+              "wilson95": [
+                5.293955920339377e-23,
+                6.821288202622629e-07
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 441,
+              "posters": 209
+            },
+            "Male": {
+              "count": 0,
+              "trials": 12208120,
+              "rate": 0.0,
+              "wilson95": [
+                2.6469779601696886e-23,
+                3.146641425481384e-07
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 956,
+              "posters": 523
+            },
+            "unknown": {
+              "count": 0,
+              "trials": 1391930,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                2.7597998599330494e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 109,
+              "posters": 41
+            }
+          },
+          "race": {
+            "asian": {
+              "count": 0,
+              "trials": 1660100,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                2.3139870680128257e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 130,
+              "posters": 82
+            },
+            "black": {
+              "count": 0,
+              "trials": 2030430,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                1.891939910701116e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 159,
+              "posters": 81
+            },
+            "hispanic": {
+              "count": 0,
+              "trials": 3230810,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                1.1890065504237094e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 253,
+              "posters": 140
+            },
+            "native": {
+              "count": 0,
+              "trials": 472490,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                8.13017754651289e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 37,
+              "posters": 16
+            },
+            "unknown": {
+              "count": 0,
+              "trials": 3907620,
+              "rate": 0.0,
+              "wilson95": [
+                1.0587911840678754e-22,
+                9.830677098284889e-07
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 306,
+              "posters": 140
+            },
+            "white": {
+              "count": 0,
+              "trials": 7930170,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                4.844104174124205e-07
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 621,
+              "posters": 314
+            }
+          },
+          "race_raw": {
+            "American Indian / Alaska Native": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "Asian": {
+              "count": 0,
+              "trials": 1481320,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                2.5932606450936633e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 116,
+              "posters": 74
+            },
+            "Asian (Pacific Islander)": {
+              "count": 0,
+              "trials": 51080,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                7.519909840356802e-05
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 4,
+              "posters": 2
+            },
+            "Asian (Vietnamese Descent)": {
+              "count": 0,
+              "trials": 25540,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00015038688784875813
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 2,
+              "posters": 1
+            },
+            "Asian/Pacific Islander": {
+              "count": 0,
+              "trials": 76620,
+              "rate": 0.0,
+              "wilson95": [
+                3.3881317890172014e-21,
+                5.013398894596806e-05
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 6,
+              "posters": 3
+            },
+            "Biracial (Native American and White)": {
+              "count": 0,
+              "trials": 25540,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00015038688784875813
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 2,
+              "posters": 1
+            },
+            "Black": {
+              "count": 0,
+              "trials": 2017660,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                1.9039141911353557e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 158,
+              "posters": 80
+            },
+            "Black (Hispanic)": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "Hispanic": {
+              "count": 0,
+              "trials": 25540,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00015038688784875813
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 2,
+              "posters": 2
+            },
+            "Native American": {
+              "count": 0,
+              "trials": 434180,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                8.847539806610839e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 34,
+              "posters": 14
+            },
+            "White": {
+              "count": 0,
+              "trials": 7828010,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                4.907322468374986e-07
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 613,
+              "posters": 310
+            },
+            "White (Central Asian)": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White (Hispanic Descent)": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White (Hispanic)": {
+              "count": 0,
+              "trials": 3166960,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                1.2129784276048466e-06
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 248,
+              "posters": 136
+            },
+            "White (Indian)": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White (Middle Eastern)": {
+              "count": 0,
+              "trials": 76620,
+              "rate": 0.0,
+              "wilson95": [
+                3.3881317890172014e-21,
+                5.013398894596806e-05
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 6,
+              "posters": 2
+            },
+            "White (Persian)": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White/Asian": {
+              "count": 0,
+              "trials": 12770,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00030072855006678444
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 1,
+              "posters": 1
+            },
+            "White/Hispanic or Latino": {
+              "count": 0,
+              "trials": 25540,
+              "rate": 0.0,
+              "wilson95": [
+                0.0,
+                0.00015038688784875813
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 2,
+              "posters": 1
+            },
+            "unknown": {
+              "count": 0,
+              "trials": 3907620,
+              "rate": 0.0,
+              "wilson95": [
+                1.0587911840678754e-22,
+                9.830677098284889e-07
+              ],
+              "identity_bootstrap95": [
+                0.0,
+                0.0
+              ],
+              "photos": 306,
+              "posters": 140
+            }
+          }
+        },
+        "by_group_rule": "The poster in the group, against every LFW face."
+      }
+    },
+    "genuine": {
+      "what": "Pairs of different photos on one poster, which names one person. These include age-progressions and photos taken years apart, so a miss here is often an old or drawn face.",
+      "posters_with_two_or_more_compared_photos": 395,
+      "posters_left_out_naming_more_than_one_person": 2,
+      "pairs_left_out_as_the_same_picture": 0,
+      "near_duplicate_score": 0.99,
+      "false_non_match": {
+        "count": 751,
+        "trials": 1207,
+        "rate": 0.6222038111019056,
+        "wilson95": [
+          0.5945047527250044,
+          0.6491274733199454
+        ],
+        "identity_bootstrap95": [
+          0.5668820942081142,
+          0.675170669188432
+        ]
+      },
+      "false_non_match_one_pair_per_poster": {
+        "count": 217,
+        "trials": 395,
+        "rate": 0.549367088607595,
+        "wilson95": [
+          0.5000588436844797,
+          0.5977243710177138
+        ],
+        "identity_bootstrap95": [
+          0.4985903427813735,
+          0.6048826798394566
+        ]
+      },
+      "false_non_match_with_an_age_progressed_photo": {
+        "count": 182,
+        "trials": 218,
+        "rate": 0.8348623853211009,
+        "wilson95": [
+          0.77986053926295,
+          0.8782671199046997
+        ],
+        "identity_bootstrap95": [
+          0.757569418029669,
+          0.9085965045592705
+        ]
+      },
+      "false_non_match_without_one": {
+        "count": 569,
+        "trials": 989,
+        "rate": 0.5753286147623863,
+        "wilson95": [
+          0.5442894917811442,
+          0.6057848213695008
+        ],
+        "identity_bootstrap95": [
+          0.5088811135462036,
+          0.6352773909866137
+        ]
+      },
+      "age_progressed_rule": "A photo whose caption says age-progressed or enhanced."
+    },
+    "chance": {
+      "fmr": 4.427207848554074e-06,
+      "fmr_upper95": 1.7360213217966154e-05,
+      "source": "The higher of the poster x poster and poster x LFW rates, and the higher upper bound.",
+      "posters": 773,
+      "what": "Expected false candidates in one scan against every poster with a compared face, one vector per poster: FMR x posters x compared faces.",
+      "per_scan": [
+        {
+          "posters": 773,
+          "faces_compared": 10,
+          "comparisons": 7730,
+          "expected_false_candidates": 0.034222316669322995,
+          "expected_upper95": 0.13419444817487838,
+          "chance_of_at_least_one": 0.03364342964180978,
+          "chance_of_at_least_one_upper95": 0.12558099986037263
+        },
+        {
+          "posters": 773,
+          "faces_compared": 100,
+          "comparisons": 77300,
+          "expected_false_candidates": 0.34222316669322994,
+          "expected_upper95": 1.3419444817487838,
+          "chance_of_at_least_one": 0.28981084166629173,
+          "chance_of_at_least_one_upper95": 0.738666034972256
+        },
+        {
+          "posters": 773,
+          "faces_compared": 1000,
+          "comparisons": 773000,
+          "expected_false_candidates": 3.422231666932299,
+          "expected_upper95": 13.419444817487838,
+          "chance_of_at_least_one": 0.9673607341806885,
+          "chance_of_at_least_one_upper95": 0.9999985142060781
+        }
+      ]
+    },
+    "intervals": "wilson95 treats pairs as independent. identity_bootstrap95 resamples the 709 poster people and the 5576 LFW people 1000 times (seed 20261019), so a person's pairs move together.",
+    "quality": {
+      "photos": 1711,
+      "not_decoded": 0,
+      "face_seen": {
+        "count": 1648,
+        "trials": 1711,
+        "rate": 0.9631794272355347,
+        "wilson95": [
+          0.9531684318386422,
+          0.9711152632208491
+        ]
+      },
+      "center_face_compared": {
+        "count": 1469,
+        "trials": 1711,
+        "rate": 0.858562244301578,
+        "wilson95": [
+          0.8412462825787704,
+          0.8742717576975677
+        ]
+      },
+      "center_face": {
+        "compared": 1469,
+        "no_face": 63,
+        "why_blur": 81,
+        "why_confidence": 30,
+        "why_exposure": 6,
+        "why_pose": 59,
+        "why_small": 3
+      },
+      "every_face": {
+        "compared": 1530,
+        "why_blur": 83,
+        "why_confidence": 47,
+        "why_exposure": 6,
+        "why_pose": 61,
+        "why_small": 17
+      }
+    },
+    "not": [
+      "Sex and race are the words on the FBI poster, as the API returns them. They are not self-described, and many posters leave them out (unknown).",
+      "The public here is LFW: celebrity press photos, enlarged 2x. A scan reads the user's own photos and video, which this does not measure.",
+      "A poster's photos include age-progressions, drawings, and photos taken years apart. The miss rate between them is not the miss rate for a current photo.",
+      "The same person can be on two posters. Posters with the same name, the same photo file, or the same photograph are merged; a person under two names with different photographs is still counted as two, which only raises the false match rate.",
+      "The FBI list changes every day. This is the list in the saved snapshot, on the day it was read."
+    ],
+    "gate": {
+      "allowed": true,
+      "rule": "A full run, the FBI list read to its total, every kept poster measured. The upper 95% bound of the false match rate (the wider of Wilson and the identity bootstrap) at or under 2e-06 for poster x LFW, and for poster x poster with at least 1,920,730 comparisons; at or under 1e-05 for every sex and race group with at least 384,146 comparisons. Smaller sets and groups are listed under not_enough_data; only poster x LFW must have enough.",
+      "gate_fmr": 2e-06,
+      "gate_group_fmr": 1e-05,
+      "min_comparisons": 1920730,
+      "min_group_comparisons": 384146,
+      "failures": [],
+      "not_enough_data": [
+        "poster_x_poster: 1129380 comparisons",
+        "poster_x_poster race=asian: 8301 comparisons",
+        "poster_x_poster race=black: 12438 comparisons",
+        "poster_x_poster race=hispanic: 31697 comparisons",
+        "poster_x_poster race=native: 629 comparisons",
+        "poster_x_poster race=unknown: 45287 comparisons",
+        "poster_x_poster race=white: 191756 comparisons",
+        "poster_x_poster race_raw=American Indian / Alaska Native: 0 comparisons",
+        "poster_x_poster race_raw=Asian: 6593 comparisons",
+        "poster_x_poster race_raw=Asian (Pacific Islander): 4 comparisons",
+        "poster_x_poster race_raw=Asian (Vietnamese Descent): 0 comparisons",
+        "poster_x_poster race_raw=Asian/Pacific Islander: 11 comparisons",
+        "poster_x_poster race_raw=Biracial (Native American and White): 0 comparisons",
+        "poster_x_poster race_raw=Black: 12280 comparisons",
+        "poster_x_poster race_raw=Black (Hispanic): 0 comparisons",
+        "poster_x_poster race_raw=Hispanic: 1 comparisons",
+        "poster_x_poster race_raw=Native American: 525 comparisons",
+        "poster_x_poster race_raw=White: 186830 comparisons",
+        "poster_x_poster race_raw=White (Central Asian): 0 comparisons",
+        "poster_x_poster race_raw=White (Hispanic Descent): 0 comparisons",
+        "poster_x_poster race_raw=White (Hispanic): 30448 comparisons",
+        "poster_x_poster race_raw=White (Indian): 0 comparisons",
+        "poster_x_poster race_raw=White (Middle Eastern): 9 comparisons",
+        "poster_x_poster race_raw=White (Persian): 0 comparisons",
+        "poster_x_poster race_raw=White/Asian: 0 comparisons",
+        "poster_x_poster race_raw=White/Hispanic or Latino: 0 comparisons",
+        "poster_x_poster race_raw=unknown: 45287 comparisons",
+        "poster_x_poster sex=Female: 96630 comparisons",
+        "poster_x_poster sex=unknown: 4780 comparisons",
+        "poster_x_lfw race_raw=American Indian / Alaska Native: 12770 comparisons",
+        "poster_x_lfw race_raw=Asian (Pacific Islander): 51080 comparisons",
+        "poster_x_lfw race_raw=Asian (Vietnamese Descent): 25540 comparisons",
+        "poster_x_lfw race_raw=Asian/Pacific Islander: 76620 comparisons",
+        "poster_x_lfw race_raw=Biracial (Native American and White): 25540 comparisons",
+        "poster_x_lfw race_raw=Black (Hispanic): 12770 comparisons",
+        "poster_x_lfw race_raw=Hispanic: 25540 comparisons",
+        "poster_x_lfw race_raw=White (Central Asian): 12770 comparisons",
+        "poster_x_lfw race_raw=White (Hispanic Descent): 12770 comparisons",
+        "poster_x_lfw race_raw=White (Indian): 12770 comparisons",
+        "poster_x_lfw race_raw=White (Middle Eastern): 76620 comparisons",
+        "poster_x_lfw race_raw=White (Persian): 12770 comparisons",
+        "poster_x_lfw race_raw=White/Asian: 12770 comparisons",
+        "poster_x_lfw race_raw=White/Hispanic or Latino: 25540 comparisons"
+      ]
+    }
+  },
+  "quality": {
+    "lfw_enlarged_2x": {
+      "photos": 13233,
+      "not_decoded": 0,
+      "face_seen": {
+        "count": 13233,
+        "trials": 13233,
+        "rate": 1.0,
+        "wilson95": [
+          0.9997097903731308,
+          1.0
+        ]
+      },
+      "center_face_compared": {
+        "count": 12776,
+        "trials": 13233,
+        "rate": 0.9654651250661226,
+        "wilson95": [
+          0.962216446658018,
+          0.9684436385536949
+        ]
+      },
+      "center_face": {
+        "compared": 12776,
+        "why_blur": 113,
+        "why_pose": 344
+      },
+      "every_face": {
+        "compared": 14326,
+        "why_blur": 662,
+        "why_confidence": 515,
+        "why_exposure": 46,
+        "why_pose": 873,
+        "why_small": 459,
+        "why_unaligned": 13
+      }
+    },
+    "lfw_native_size": {
+      "photos": 13233,
+      "not_decoded": 0,
+      "face_seen": {
+        "count": 13233,
+        "trials": 13233,
+        "rate": 1.0,
+        "wilson95": [
+          0.9997097903731308,
+          1.0
+        ]
+      },
+      "center_face_compared": {
+        "count": 12966,
+        "trials": 13233,
+        "rate": 0.9798231693493539,
+        "wilson95": [
+          0.9772845961376261,
+          0.9820832439552013
+        ]
+      },
+      "center_face": {
+        "compared": 12966,
+        "why_blur": 4,
+        "why_pose": 263
+      },
+      "every_face": {
+        "compared": 14434,
+        "why_blur": 45,
+        "why_confidence": 273,
+        "why_exposure": 16,
+        "why_pose": 501,
+        "why_small": 1427,
+        "why_unaligned": 1
+      }
+    },
+    "wider_face_val": {
+      "found_faces_112px_and_up": 1388,
+      "outcome": {
+        "compared": 1113,
+        "why_blur": 10,
+        "why_confidence": 36,
+        "why_exposure": 9,
+        "why_pose": 219,
+        "why_unaligned": 1
+      }
+    },
+    "calfw": {
+      "photos": 7156,
+      "not_decoded": 0,
+      "face_seen": {
+        "count": 7155,
+        "trials": 7156,
+        "rate": 0.9998602571268865,
+        "wilson95": [
+          0.9992088042050259,
+          0.999975331525592
+        ]
+      },
+      "center_face_compared": {
+        "count": 6984,
+        "trials": 7156,
+        "rate": 0.975964225824483,
+        "wilson95": [
+          0.9721520150618618,
+          0.9792656998664256
+        ]
+      },
+      "center_face": {
+        "compared": 6984,
+        "no_face": 1,
+        "why_blur": 5,
+        "why_exposure": 2,
+        "why_pose": 164
+      },
+      "every_face": {
+        "compared": 7043,
+        "why_blur": 31,
+        "why_confidence": 54,
+        "why_exposure": 6,
+        "why_pose": 199,
+        "why_small": 83
+      }
+    },
+    "cplfw": {
+      "photos": 5984,
+      "not_decoded": 0,
+      "face_seen": {
+        "count": 5934,
+        "trials": 5984,
+        "rate": 0.991644385026738,
+        "wilson95": [
+          0.9890019196197821,
+          0.9936560282342437
+        ]
+      },
+      "center_face_compared": {
+        "count": 2473,
+        "trials": 5984,
+        "rate": 0.4132687165775401,
+        "wilson95": [
+          0.4008518687301433,
+          0.4257968481508086
+        ]
+      },
+      "center_face": {
+        "compared": 2473,
+        "no_face": 50,
+        "why_blur": 60,
+        "why_confidence": 30,
+        "why_exposure": 2,
+        "why_pose": 3317,
+        "why_small": 2,
+        "why_unaligned": 50
+      },
+      "every_face": {
+        "compared": 2693,
+        "why_blur": 96,
+        "why_confidence": 139,
+        "why_exposure": 9,
+        "why_pose": 3397,
+        "why_small": 163,
+        "why_unaligned": 51
+      }
+    }
+  },
+  "hardware": {
+    "measured_on": "The library's vectors: Core ML on the CPU. Every scan: OpenCV DNN on the CPU.",
+    "vectors_made_on": {
+      "key": "0c02ae5a66755d0d",
+      "unit": "cpu",
+      "providers": [
+        "CoreMlCpu"
+      ],
+      "check": {
+        "detector": [
+          0.40461403131484985,
+          0.3932185769081116,
+          -0.8268778324127197,
+          -0.5929265022277832,
+          0.49654653668403625,
+          0.6298141479492188,
+          -0.7429772615432739,
+          -0.783050000667572,
+          0.4468335211277008,
+          0.48620936274528503,
+          -0.7668166160583496,
+          -0.6221912503242493,
+          0.5552718639373779,
+          0.5108423233032227,
+          -0.9764826893806458,
+          -0.5579922795295715,
+          0.5023137331008911,
+          0.4910372495651245,
+          -0.9198446273803711,
+          -0.665673553943634,
+          0.5709988474845886,
+          0.5042978525161743,
+          -0.8707643747329712,
+          -0.5399240851402283,
+          0.6029059290885925,
+          0.6640843152999878,
+          -0.8854779005050659,
+          -0.5381515026092529,
+          0.4630487859249115,
+          0.5350477695465088,
+          -0.8826894760131836,
+          -0.553095281124115,
+          0.48205339908599854,
+          0.5046506524085999,
+          -0.8566083908081055,
+          -0.5702549815177917,
+          0.5108815431594849,
+          0.5031371116638184,
+          -0.765087902545929,
+          -0.5722598433494568,
+          0.5235459804534912,
+          0.5006411075592041,
+          -0.8507757782936096,
+          -0.5489863753318787,
+          0.5874125957489014,
+          0.5551567077636719,
+          -0.8176047205924988,
+          -0.614992618560791,
+          0.5090992450714111,
+          0.46404096484184265,
+          -0.8917586803436279,
+          -0.5659266710281372,
+          0.5174674987792969,
+          0.4223802387714386,
+          -0.8794412016868591,
+          -0.6202203631401062,
+          0.4690631926059723,
+          0.4295012354850769,
+          -0.9896805882453918,
+          -0.7219231128692627,
+          0.5107823610305786,
+          0.4577552378177643,
+          -0.8509404063224792,
+          -0.4729694724082947,
+          0.5346871018409729,
+          0.4915213882923126,
+          0.8001125454902649,
+          1.5359430313110352,
+          0.9668775796890259,
+          0.20668068528175354,
+          1.3453803062438965,
+          1.6003210544586182,
+          0.5065575838088989,
+          0.1748879998922348,
+          1.4837660789489746,
+          1.8777540922164917,
+          0.9804047346115112,
+          0.006321847438812256,
+          2.3807969093322754,
+          2.136969804763794,
+          0.9456485509872437,
+          -1.0385013818740845,
+          1.4891483783721924,
+          0.15295308828353882,
+          0.12694159150123596,
+          0.0021738968789577484,
+          0.10807710140943527,
+          -0.09998025000095367,
+          0.47954803705215454,
+          0.4561319351196289,
+          -0.029519787058234215,
+          0.14738145470619202,
+          0.31695613265037537,
+          0.6209613680839539,
+          -0.20167523622512817,
+          -0.05086766928434372,
+          0.5394947528839111,
+          0.6120778322219849,
+          -0.14343895018100739,
+          0.5838183164596558,
+          0.5166268348693848,
+          0.6351558566093445,
+          -0.26202258467674255,
+          0.004546793177723885,
+          0.5856538414955139,
+          0.3886955678462982,
+          -0.2682158946990967,
+          0.15694305300712585,
+          0.4549326002597809,
+          0.22898942232131958,
+          -0.1914582997560501,
+          0.16819852590560913,
+          0.6215975880622864,
+          0.6066892743110657,
+          -0.22421619296073914,
+          -0.17468394339084625,
+          0.44978684186935425,
+          0.6342378854751587,
+          -0.3054622709751129,
+          0.060931894928216934,
+          0.5108140110969543,
+          0.6565542817115784,
+          -0.20990853011608124,
+          -0.09712906926870346,
+          0.4546315371990204,
+          0.47772565484046936,
+          -0.3697187304496765,
+          -0.007401724345982075,
+          0.5112156867980957,
+          0.47653287649154663,
+          -0.305890828371048,
+          -0.01290582399815321,
+          0.5825408697128296,
+          0.5637944936752319,
+          -0.26538747549057007,
+          -0.03479955345392227,
+          0.5121124386787415,
+          0.8558842539787292,
+          -0.32304462790489197,
+          0.030654391273856163,
+          0.43967771530151367,
+          0.504240870475769,
+          -0.10808193683624268,
+          -0.06485453993082047,
+          0.5069237351417542,
+          0.3885094225406647,
+          -0.29198595881462097,
+          -0.07211721688508987,
+          0.5012596845626831,
+          0.28233999013900757,
+          -0.3261473476886749,
+          -0.07873139530420303,
+          0.5045688152313232,
+          0.5258970260620117,
+          -0.28372299671173096,
+          0.21742914617061615,
+          0.5678556561470032,
+          0.5030938386917114,
+          -0.3147749900817871,
+          -0.030496099963784218,
+          0.48243609070777893,
+          0.5722468495368958,
+          -0.17588679492473602,
+          -0.0829773098230362,
+          0.5479592084884644,
+          0.2666054964065552,
+          -0.31231939792633057,
+          -0.04608377814292908,
+          0.6518037915229797,
+          0.440584659576416,
+          -0.37468773126602173,
+          -0.09345844388008118,
+          0.401633083820343,
+          0.5556378960609436,
+          -0.31060755252838135,
+          0.22374743223190308,
+          0.5218925476074219,
+          0.4763040244579315,
+          -0.08019629865884781,
+          -0.11126803606748581,
+          0.5362882614135742,
+          0.6766286492347717,
+          -0.2085835486650467,
+          -0.06820771843194962,
+          0.5428609251976013,
+          0.5148143768310547,
+          -0.2420482188463211,
+          -0.039085134863853455,
+          0.4448958933353424,
+          0.5755404829978943,
+          -0.2674126923084259,
+          0.1430836170911789,
+          0.49016499519348145,
+          0.4190315008163452,
+          -0.2671195864677429,
+          0.1728978306055069,
+          0.4686088562011719,
+          0.5352293252944946,
+          -0.07896540313959122,
+          -0.0005020046373829246,
+          0.6814423203468323,
+          0.3622782826423645,
+          -0.2514640688896179,
+          0.03558681160211563,
+          0.31271910667419434,
+          0.5824350118637085,
+          -0.30662068724632263,
+          -0.0836004838347435,
+          0.41057562828063965,
+          0.495085209608078,
+          -0.2802730202674866,
+          0.33135923743247986,
+          0.5164939165115356,
+          0.515085756778717,
+          -0.14121434092521667,
+          0.061359506100416183,
+          0.49673572182655334,
+          0.5915592312812805,
+          -0.11843861639499664,
+          0.024553559720516205,
+          0.559139609336853,
+          0.7932336330413818,
+          -0.15055133402347565,
+          0.03989783674478531,
+          0.5212899446487427,
+          0.5058830380439758,
+          -0.16005857288837433,
+          -0.09010546654462814,
+          0.5524948239326477,
+          0.5346886515617371,
+          -0.24090835452079773,
+          0.2775234282016754,
+          0.5363344550132751,
+          0.5369836688041687,
+          -0.2066388577222824,
+          0.17666305601596832,
+          0.44123709201812744,
+          0.4477228820323944,
+          -0.1392333209514618,
+          0.05167774111032486,
+          0.46625593304634094,
+          0.4753596782684326,
+          -0.20825208723545074,
+          0.10078497231006622,
+          0.5161750316619873,
+          0.5205754041671753,
+          -0.1110519990324974,
+          -0.04749112203717232,
+          0.4125092029571533,
+          0.47887086868286133,
+          -0.21004249155521393,
+          0.06865020841360092,
+          0.45450544357299805,
+          0.44646745920181274,
+          0.020032335072755814,
+          0.04897606372833252,
+          0.6012380123138428,
+          0.24990734457969666,
+          -0.1597619205713272,
+          0.017819790169596672,
+          0.6639717817306519,
+          0.5262551307678223,
+          -0.21222998201847076,
+          0.06219414621591568,
+          0.5494757890701294,
+          0.45573946833610535,
+          -0.1809130609035492,
+          -0.024510063230991364,
+          0.5072205662727356,
+          0.6046335101127625,
+          -0.09576335549354553,
+          0.14249393343925476,
+          0.31634223461151123,
+          0.6048635840415955,
+          -0.1402949094772339,
+          -0.009752525947988033,
+          0.4959667921066284,
+          0.467588871717453,
+          -0.2904140055179596,
+          -0.002805351745337248,
+          0.4889744222164154,
+          0.6277907490730286,
+          -0.090616375207901,
+          0.03675751015543938,
+          0.4293936491012573,
+          0.5652342438697815,
+          -0.28543177247047424,
+          0.5172412395477295,
+          0.44557511806488037,
+          0.42352601885795593,
+          -0.03645912930369377,
+          0.010805615223944187,
+          0.5212223529815674,
+          0.553361713886261,
+          -0.25786280632019043,
+          -0.08030998706817627,
+          0.4624478816986084,
+          0.6503759622573853,
+          -0.323535680770874,
+          -0.010115648619830608,
+          0.5126519203186035,
+          0.38902971148490906,
+          -0.17175322771072388,
+          0.017097000032663345,
+          0.586813747882843,
+          0.5325221419334412,
+          -0.3695320785045624,
+          -0.02760305069386959,
+          0.49688050150871277,
+          0.5803766250610352,
+          -0.07627810537815094,
+          -0.010346474125981331,
+          0.4476966857910156,
+          0.37595662474632263,
+          -0.40422067046165466,
+          -0.15738704800605774,
+          0.5452874898910522,
+          0.5185626149177551,
+          -0.41077688336372375,
+          -0.2043934464454651,
+          0.4632069170475006,
+          0.4219721555709839,
+          -0.34219542145729065,
+          0.04282325506210327,
+          0.47331899404525757,
+          0.3797243535518646,
+          -0.3315502405166626,
+          -0.06704729795455933,
+          0.4768441319465637,
+          0.472369909286499,
+          -0.07738231867551804,
+          0.024215849116444588,
+          0.5455856323242188,
+          0.48038655519485474,
+          -0.06965876370668411,
+          -0.03682297468185425,
+          0.3376874029636383,
+          0.24114108085632324,
+          -0.15603378415107727,
+          0.07846643775701523,
+          0.4766012728214264,
+          0.1545768678188324,
+          -0.025005267933011055,
+          0.2838004231452942,
+          0.47462937235832214,
+          0.19184128940105438,
+          0.3956232964992523,
+          0.3949839770793915,
+          0.37781015038490295,
+          0.41034066677093506,
+          0.4113430678844452,
+          0.44639280438423157,
+          0.4561617374420166,
+          0.4376891255378723,
+          0.4463675320148468,
+          0.39731723070144653,
+          0.41065365076065063,
+          0.40315771102905273,
+          0.41563841700553894,
+          0.42114901542663574,
+          0.4569816291332245,
+          0.37862008810043335,
+          0.33827295899391174,
+          0.6180241703987122,
+          0.7150804400444031,
+          0.7242684364318848,
+          0.5449297428131104,
+          0.5181792974472046,
+          0.3182195723056793,
+          0.3235337436199188,
+          0.297418475151062,
+          0.3050793707370758,
+          0.291291743516922,
+          0.3345441520214081,
+          0.32158538699150085,
+          0.30959782004356384,
+          0.30042165517807007,
+          0.320133239030838,
+          0.31233474612236023,
+          0.307817667722702,
+          0.3296392858028412,
+          0.31840598583221436,
+          0.39667385816574097,
+          0.3200126588344574,
+          0.3259564936161041,
+          0.2981839179992676,
+          0.30796799063682556,
+          0.32275229692459106,
+          0.3038460314273834,
+          0.32149696350097656,
+          0.2839389741420746,
+          0.33893123269081116,
+          0.3173157274723053,
+          0.33461618423461914,
+          0.30315735936164856,
+          0.2821252644062042,
+          0.31659385561943054,
+          0.30114033818244934,
+          0.3613474369049072,
+          0.31853777170181274,
+          0.42858996987342834,
+          0.30289191007614136,
+          0.3092893958091736,
+          0.3191380798816681,
+          0.2741073966026306,
+          0.29776307940483093,
+          0.3258841633796692,
+          0.3352745473384857,
+          0.2926754951477051,
+          0.3201724588871002,
+          0.32429689168930054,
+          0.28883096575737,
+          0.3024037182331085,
+          0.2963717579841614,
+          0.346606969833374,
+          0.32578885555267334,
+          0.3143067955970764,
+          0.3249768316745758,
+          0.29067522287368774,
+          0.31707262992858887,
+          0.28327712416648865,
+          0.29704874753952026,
+          0.3041451573371887,
+          0.28260770440101624,
+          0.25886595249176025,
+          0.29038286209106445,
+          0.3123619854450226,
+          0.27090588212013245,
+          0.2555912733078003,
+          0.26563891768455505,
+          0.2866669297218323,
+          0.30273163318634033,
+          0.28996047377586365,
+          -0.022196561098098755,
+          0.5026052594184875,
+          0.14671659469604492,
+          0.6106595396995544,
+          0.3180190622806549,
+          0.4138607978820801,
+          0.32721543312072754,
+          0.22897671163082123,
+          0.8185443878173828,
+          0.5339512825012207,
+          0.37857261300086975,
+          0.6268521547317505,
+          0.5640632510185242,
+          0.6202101707458496,
+          0.6452961564064026,
+          0.23831750452518463,
+          0.45423850417137146,
+          0.2864660620689392,
+          0.6727758049964905,
+          0.49149683117866516,
+          0.3862428069114685,
+          0.5814782381057739,
+          0.4989241659641266,
+          0.5991863012313843,
+          0.6495784521102905,
+          0.25558462738990784,
+          0.34127599000930786,
+          0.2919832766056061,
+          0.6445536613464355,
+          0.5382510423660278,
+          0.33565661311149597,
+          0.5605834722518921,
+          0.5466809272766113,
+          0.2967025935649872,
+          0.6237946152687073,
+          0.4424947500228882,
+          0.2529960870742798,
+          0.30526500940322876,
+          0.6094205379486084,
+          0.46459171175956726,
+          0.183757483959198,
+          0.5370039939880371,
+          0.47237104177474976,
+          0.6299372911453247,
+          0.6389946341514587,
+          0.4352347254753113,
+          0.35467010736465454,
+          0.3465513288974762,
+          0.6585089564323425,
+          0.49694257974624634,
+          0.36896681785583496,
+          0.4843095541000366,
+          0.5358964800834656,
+          0.6561750173568726,
+          0.6993057131767273,
+          0.4015697240829468,
+          0.3268030881881714,
+          0.32123133540153503,
+          0.41230741143226624,
+          0.5006163120269775,
+          0.29432767629623413,
+          0.5472911596298218,
+          0.6154837012290955,
+          0.5502862930297852,
+          0.5873300433158875,
+          0.39360129833221436,
+          0.17322668433189392,
+          0.3682419955730438,
+          0.657940149307251,
+          0.47508251667022705,
+          0.348453164100647,
+          0.6159002780914307,
+          0.4713905453681946,
+          0.5518838167190552,
+          0.572021484375,
+          0.3741193413734436,
+          0.37122777104377747,
+          0.3128882050514221,
+          0.6818007230758667,
+          0.4461318850517273,
+          0.3023946285247803,
+          0.553846001625061,
+          0.5233690738677979,
+          0.6849844455718994,
+          0.5246373414993286,
+          0.3211476504802704,
+          0.3415095806121826,
+          0.28921863436698914,
+          0.5661249160766602,
+          0.5270556211471558,
+          0.3866131901741028,
+          0.5155208110809326,
+          0.5103209614753723,
+          0.5725500583648682,
+          0.6465747356414795,
+          0.4078184962272644,
+          0.30674585700035095,
+          0.27325522899627686,
+          0.627303421497345,
+          0.24244289100170135,
+          0.35259929299354553,
+          0.5302317142486572,
+          0.5599566698074341,
+          0.499860942363739,
+          0.6032813787460327,
+          0.36599433422088623,
+          0.43038687109947205,
+          0.28193074464797974,
+          0.6637966632843018,
+          0.5440390110015869,
+          0.31945469975471497,
+          0.49550777673721313,
+          0.3855147361755371,
+          0.6254031658172607,
+          0.6294434070587158,
+          0.4410441517829895,
+          0.43297410011291504,
+          0.29443421959877014,
+          0.5591163635253906,
+          0.5064318180084229,
+          0.3566531836986542,
+          0.558983325958252,
+          0.5088247060775757,
+          0.6316049695014954,
+          0.6217161417007446,
+          0.38823366165161133,
+          0.3492507338523865,
+          0.3017295002937317,
+          0.5968664884567261,
+          0.5079849362373352,
+          0.3139422535896301,
+          0.6404960751533508,
+          0.5018587112426758,
+          0.6815949082374573,
+          0.634171724319458,
+          0.4349745512008667,
+          0.34180861711502075,
+          0.27141857147216797,
+          0.5823640823364258,
+          0.5474982261657715,
+          0.37727150321006775,
+          0.5702346563339233,
+          0.5105704069137573,
+          0.6572539210319519,
+          0.8648638725280762,
+          0.46561723947525024,
+          0.37661758065223694,
+          0.2886398434638977,
+          0.6039236783981323,
+          0.5136541128158569,
+          0.2660009264945984,
+          0.5845934152603149,
+          0.556964635848999,
+          0.5442777872085571,
+          0.8519631624221802,
+          0.3814287781715393,
+          0.3616394102573395,
+          0.24628089368343353,
+          0.6801385879516602,
+          0.5481558442115784,
+          0.30451178550720215,
+          0.48039156198501587,
+          0.4351886808872223,
+          0.4524086117744446,
+          0.5313640832901001,
+          -0.17136496305465698,
+          -0.5490033626556396,
+          -0.47830912470817566,
+          1.3991814851760864,
+          0.9247404932975769,
+          -3.9488108158111572,
+          1.5766867399215698,
+          -0.6415135860443115,
+          2.261167526245117,
+          3.269531488418579,
+          -0.4919344484806061,
+          -5.282716274261475,
+          -0.5257359147071838,
+          2.9258058071136475,
+          0.6575890779495239,
+          -5.807949066162109,
+          1.364747166633606,
+          -0.11402906477451324,
+          2.803788185119629,
+          3.3879497051239014,
+          -3.539557933807373,
+          -5.2910966873168945,
+          -2.7354273796081543,
+          1.6619236469268799,
+          -1.670841932296753,
+          -5.914114475250244,
+          0.5616684556007385,
+          -1.1483662128448486,
+          2.563434600830078,
+          1.9069472551345825,
+          -4.654536247253418,
+          -3.1459696292877197,
+          -3.6130573749542236,
+          0.9705349206924438,
+          -0.2178572118282318,
+          -1.208121418952942,
+          2.5277671813964844,
+          0.7293724417686462,
+          3.293242931365967,
+          2.7744290828704834,
+          -0.7485188245773315,
+          -0.7478170990943909,
+          0.03710918873548508,
+          0.5844190716743469,
+          0.601386547088623,
+          0.5162109732627869,
+          0.8400111198425293,
+          0.6397955417633057,
+          0.7815621495246887,
+          0.9747445583343506,
+          0.267547607421875,
+          0.6835616230964661,
+          0.33202701807022095,
+          1.3795263767242432,
+          0.5823362469673157,
+          0.73251873254776,
+          0.5046979784965515,
+          0.4673170745372772,
+          1.2094988822937012,
+          0.8557062149047852,
+          0.13258342444896698,
+          0.6017317771911621,
+          0.26990431547164917,
+          0.7940446138381958,
+          0.5005428791046143,
+          0.8331500887870789,
+          0.17537520825862885,
+          0.7128950953483582,
+          0.9732306599617004,
+          0.9664589166641235,
+          0.34408503770828247,
+          0.7411589622497559,
+          0.08342044055461884,
+          0.6695311665534973,
+          0.5032558441162109,
+          0.5840311646461487,
+          0.7349919676780701,
+          1.083580493927002,
+          0.9947786927223206,
+          1.0123461484909058,
+          0.2644733190536499,
+          0.6589312553405762,
+          0.24415697157382965,
+          0.720834493637085,
+          0.5007438659667969,
+          0.6393510103225708,
+          0.7570997476577759,
+          1.047764778137207,
+          0.9174095392227173,
+          0.9724609851837158,
+          0.27927345037460327,
+          0.7018073797225952,
+          0.35394102334976196,
+          0.7372923493385315,
+          0.3093510866165161,
+          0.6068287491798401,
+          0.5048624873161316,
+          0.9088765382766724,
+          0.7397076487541199,
+          0.8505218029022217,
+          0.21037618815898895,
+          0.6922960877418518,
+          0.21079857647418976,
+          0.4805596172809601,
+          0.5716002583503723,
+          0.7846538424491882,
+          0.6756487488746643,
+          0.4586597681045532,
+          0.9045788049697876,
+          0.9565547704696655,
+          -0.0116259241476655,
+          0.5929826498031616,
+          0.11403149366378784,
+          0.4484698474407196,
+          0.5277177691459656,
+          0.6041949391365051,
+          0.851437509059906,
+          0.9887370467185974,
+          0.7949360013008118,
+          1.031936764717102,
+          0.14978671073913574,
+          0.4655596911907196,
+          0.13712826371192932,
+          0.5348792672157288,
+          0.2025500386953354,
+          0.9163637161254883,
+          0.6752488613128662,
+          0.9894217848777771,
+          0.9931249618530273,
+          1.1521611213684082,
+          0.273797869682312,
+          0.6721944808959961,
+          -0.5366473197937012,
+          0.3104260265827179,
+          0.46514761447906494,
+          0.937516987323761,
+          0.586269199848175,
+          0.8996116518974304,
+          1.0254207849502563,
+          1.0930719375610352,
+          0.6761259436607361,
+          0.7443866729736328,
+          0.28845468163490295,
+          0.5008976459503174,
+          0.5644804239273071,
+          0.783060610294342,
+          0.7667308449745178,
+          0.7502744793891907,
+          1.0385444164276123,
+          1.1259188652038574,
+          0.3464885652065277,
+          0.7568271160125732,
+          0.24400624632835388,
+          0.4620632827281952,
+          0.6027544736862183,
+          0.8019753098487854,
+          1.211883783340454,
+          0.8196362257003784,
+          0.924959123134613,
+          0.9314002990722656,
+          0.27706974744796753,
+          0.7341369986534119,
+          0.35396090149879456,
+          0.33794909715652466,
+          0.5366731286048889,
+          0.13324840366840363,
+          0.7159614562988281,
+          0.9618673920631409,
+          0.9844523072242737,
+          1.0159906148910522,
+          0.29673317074775696,
+          0.6943919658660889,
+          0.24335062503814697,
+          0.9894627332687378,
+          0.2553853988647461,
+          0.7677145600318909,
+          0.8395695686340332,
+          0.9572320580482483,
+          0.8590076565742493,
+          1.1604512929916382,
+          0.38299286365509033,
+          0.3734009563922882,
+          0.2687193751335144,
+          0.3400328755378723,
+          0.5506779551506042,
+          0.7498689889907837,
+          0.6877404451370239,
+          0.8245888352394104,
+          0.888508677482605,
+          0.8616212010383606,
+          -0.21526861190795898,
+          0.8621231317520142,
+          0.30232569575309753,
+          0.45591866970062256,
+          0.40854695439338684,
+          0.7440216541290283,
+          0.8036448955535889,
+          0.9049161672592163,
+          1.2110425233840942,
+          0.8821861147880554,
+          0.1593935489654541,
+          0.6899835467338562,
+          0.273907870054245,
+          0.34976857900619507,
+          0.47924211621284485,
+          0.8536925911903381,
+          0.8008665442466736,
+          0.8226149678230286,
+          0.844327986240387,
+          0.9571738243103027,
+          0.1886812299489975,
+          0.7556774616241455,
+          0.09899109601974487,
+          0.3780544102191925,
+          0.6135099530220032,
+          0.6653357744216919,
+          0.6804141998291016,
+          0.758285641670227,
+          0.9083810448646545,
+          1.198378324508667,
+          0.32649731636047363,
+          0.7751268744468689,
+          0.32410895824432373,
+          0.6393147706985474,
+          0.43456560373306274,
+          0.7355709671974182,
+          0.9637150168418884,
+          0.9684996008872986,
+          0.9319788217544556,
+          0.9649988412857056,
+          0.24583080410957336,
+          0.46236610412597656,
+          -0.14506332576274872,
+          0.4043557941913605,
+          0.48007676005363464,
+          0.8578935861587524,
+          0.8495538234710693,
+          0.9666950702667236,
+          0.9032226204872131,
+          0.761115312576294,
+          0.2035578191280365,
+          0.9903705716133118,
+          0.3420708179473877,
+          0.3760417103767395,
+          0.3893991708755493,
+          0.943729817867279,
+          0.569455623626709,
+          0.8745012283325195,
+          0.9093287587165833,
+          0.945155143737793,
+          0.0719846710562706,
+          0.8129033446311951,
+          0.280090868473053,
+          0.42985039949417114,
+          0.45972591638565063,
+          0.5570591688156128,
+          0.9279686808586121,
+          1.0127840042114258,
+          0.8776309490203857,
+          0.9985091090202332,
+          0.100951187312603,
+          0.825857937335968,
+          0.0528942309319973,
+          0.5096096396446228,
+          0.43271371722221375,
+          0.611446738243103,
+          0.8286832571029663,
+          0.8751259446144104,
+          0.9535714387893677,
+          1.0536781549453735,
+          0.19103744626045227,
+          0.7138344645500183,
+          0.5858233571052551,
+          0.42202094197273254,
+          0.562099277973175,
+          0.7892420887947083,
+          0.789369523525238,
+          0.9053020477294922,
+          0.9519893527030945,
+          1.0086842775344849,
+          0.3916415274143219,
+          0.3239232897758484,
+          0.346349835395813,
+          0.2187708020210266,
+          0.1970134824514389,
+          0.7967742681503296,
+          0.8227910995483398,
+          0.9751219749450684,
+          1.087504267692566,
+          1.0109409093856812,
+          0.11847397685050964,
+          0.7527359127998352,
+          0.1624143123626709,
+          0.2674383223056793,
+          0.3964468240737915,
+          0.5914008021354675,
+          0.5845964550971985,
+          0.6970900297164917,
+          0.6487976312637329,
+          0.9805625081062317,
+          0.10784474015235901,
+          0.6756716370582581,
+          0.3007124662399292,
+          0.21802224218845367,
+          0.42932358384132385,
+          -0.12296265363693237,
+          1.0248875617980957,
+          0.9465498924255371,
+          0.8133768439292908,
+          1.0882618427276611,
+          0.27551743388175964,
+          0.7423480153083801,
+          0.2953733503818512,
+          0.7139397859573364,
+          0.547782301902771,
+          0.7408624887466431,
+          0.6350967884063721,
+          0.9542574882507324,
+          0.9096798300743103,
+          0.9766134023666382,
+          0.18572400510311127,
+          0.5747833847999573,
+          0.02810068242251873,
+          0.4487166106700897,
+          0.21252936124801636,
+          0.7479712963104248,
+          0.9251039028167725,
+          1.0133718252182007,
+          0.8337382078170776,
+          1.1734752655029297,
+          -0.12685933709144592,
+          0.4696711003780365,
+          0.39338311553001404,
+          0.49922141432762146,
+          0.536034345626831,
+          0.6776100993156433,
+          0.785140335559845,
+          0.9585951566696167,
+          0.822986364364624,
+          0.8938158750534058,
+          0.20904867351055145,
+          0.605699360370636,
+          0.17034339904785156,
+          0.350254625082016,
+          0.46363088488578796,
+          0.6865289211273193,
+          1.0095466375350952,
+          0.864061176776886,
+          0.9594478011131287,
+          1.150270700454712,
+          0.35794323682785034,
+          0.6810505390167236,
+          0.21459268033504486,
+          0.2948083281517029,
+          0.40684330463409424,
+          0.579067587852478,
+          0.6376348733901978,
+          0.8900527954101562,
+          0.8035793304443359,
+          1.117804765701294,
+          0.2433384358882904,
+          0.7396504282951355,
+          0.09485787898302078,
+          1.1702739000320435,
+          0.19500577449798584,
+          0.8104298114776611,
+          0.7665300965309143,
+          0.9533182382583618,
+          0.9134364128112793,
+          0.9648721218109131,
+          0.231022447347641,
+          -0.29690825939178467,
+          -0.23162239789962769,
+          0.1325390487909317,
+          0.1620686948299408,
+          0.7723832130432129,
+          0.8865352272987366,
+          0.7543540000915527,
+          0.8922732472419739,
+          1.084498405456543,
+          0.17589806020259857,
+          0.7164705395698547,
+          -0.04325176030397415,
+          0.3903964161872864,
+          0.21896421909332275,
+          1.0256493091583252,
+          0.6958459615707397,
+          0.7397860288619995,
+          0.8711089491844177,
+          0.8550145626068115,
+          -0.0745898112654686,
+          0.6497628688812256,
+          0.11937544494867325,
+          0.4319233000278473,
+          0.4780215919017792,
+          0.6272905468940735,
+          0.6593577265739441,
+          0.8022524118423462,
+          1.1078715324401855,
+          1.095428228378296,
+          0.07057251036167145,
+          0.8148789405822754,
+          0.03807394579052925,
+          0.48058491945266724,
+          0.48217570781707764,
+          0.6689897775650024,
+          0.7178993821144104,
+          0.8683968782424927,
+          0.9496663808822632,
+          1.1173232793807983,
+          0.15516109764575958,
+          0.7399985194206238,
+          -0.00042175580165348947,
+          0.49898263812065125,
+          0.5132776498794556,
+          0.5991172790527344,
+          0.8825879096984863,
+          0.9972652792930603,
+          0.9903048872947693,
+          1.0009212493896484,
+          0.3944424092769623,
+          0.5669109225273132,
+          0.07610782235860825,
+          0.2335449606180191,
+          0.48056966066360474,
+          0.6533554196357727,
+          0.824288547039032,
+          0.8804386854171753,
+          0.8199463486671448,
+          1.0389900207519531,
+          0.03042607195675373,
+          0.5920367240905762,
+          0.11881638318300247,
+          0.23746532201766968,
+          0.20065630972385406,
+          0.7089434266090393,
+          0.8102848529815674,
+          0.46123719215393066,
+          1.091715693473816,
+          1.2696763277053833,
+          0.1983598917722702,
+          0.698136568069458,
+          0.05080563575029373,
+          0.40847066044807434,
+          0.41655629873275757,
+          0.4020092785358429,
+          0.7794613838195801,
+          0.8227788805961609,
+          0.9092164635658264,
+          1.1052404642105103,
+          -0.11904824525117874,
+          0.7041231393814087,
+          -0.03336935490369797,
+          0.6145804524421692,
+          0.4207220673561096,
+          0.6922128200531006,
+          0.8730929493904114,
+          0.9283705353736877,
+          0.9842005968093872,
+          1.0863690376281738,
+          0.15529362857341766,
+          0.9166362881660461,
+          0.0222986601293087,
+          0.2691984176635742,
+          0.3628831207752228,
+          0.8113019466400146,
+          0.8846865892410278,
+          1.0440385341644287,
+          1.0914626121520996,
+          1.3199405670166016,
+          0.854438066482544,
+          0.6243396997451782,
+          -0.002795110223814845,
+          0.33936208486557007,
+          0.43272361159324646,
+          0.682957112789154,
+          0.7270155549049377,
+          1.0084308385849,
+          0.9501394033432007,
+          0.986994743347168,
+          0.2937580347061157,
+          0.6562489867210388,
+          0.10971250385046005,
+          0.4788719117641449,
+          0.38714146614074707,
+          0.5339189767837524,
+          0.9185099601745605,
+          0.9672968983650208,
+          0.7308546304702759,
+          1.2438116073608398,
+          0.22102424502372742,
+          0.8241588473320007,
+          -0.14544428884983063,
+          0.5997762084007263,
+          0.39652663469314575,
+          0.3799374997615814,
+          0.7774031162261963,
+          0.9510385394096375,
+          0.8662467002868652,
+          1.168156623840332,
+          0.208161398768425,
+          0.5727409720420837,
+          0.08263956010341644,
+          1.2228246927261353,
+          0.2924003601074219,
+          0.5538117289543152,
+          0.8892956376075745,
+          0.9178168177604675,
+          0.9457993507385254,
+          1.200952410697937,
+          -0.20509526133537292,
+          0.3643544018268585,
+          0.03768113628029823,
+          0.3912784159183502,
+          0.23201915621757507,
+          0.7691675424575806,
+          0.8130533695220947,
+          0.8675515651702881,
+          1.0394264459609985,
+          0.9532068371772766,
+          0.19618180394172668,
+          0.6710161566734314,
+          0.11433576792478561,
+          0.2410915493965149,
+          0.3120831847190857,
+          0.6532475352287292,
+          0.9278455972671509,
+          0.9220137596130371,
+          0.9683722257614136,
+          0.8966220617294312,
+          0.42395392060279846,
+          0.7234493494033813,
+          -0.012729543261229992,
+          0.4669748544692993,
+          0.5417557954788208,
+          0.5160776376724243,
+          0.8107673525810242,
+          0.9437242150306702,
+          0.9625763297080994,
+          1.0577706098556519,
+          -0.02759654074907303,
+          0.9701698422431946,
+          0.1983254998922348,
+          0.5339698791503906,
+          0.39097359776496887,
+          0.7293838858604431,
+          0.900221049785614,
+          0.9648720622062683,
+          0.8928899765014648,
+          1.0611523389816284,
+          0.12196244299411774,
+          0.5894079804420471,
+          0.165079727768898,
+          0.5587429404258728,
+          0.36837372183799744,
+          0.7978549003601074,
+          0.7194498777389526,
+          0.9077072739601135,
+          0.8412286639213562,
+          1.076030969619751,
+          0.3391052782535553,
+          0.27686822414398193,
+          0.09838869422674179,
+          0.4559454619884491,
+          0.43090546131134033,
+          0.6967691779136658,
+          0.7070438861846924,
+          0.8616323471069336,
+          0.9469879865646362,
+          0.8266203999519348,
+          0.06817304342985153,
+          0.688884973526001,
+          0.13799959421157837,
+          0.4686528146266937,
+          0.43880364298820496,
+          0.7321988940238953,
+          0.6967830061912537,
+          0.4729495644569397,
+          0.7724168300628662,
+          0.8882691860198975,
+          0.3293992280960083,
+          0.678623378276825,
+          0.19158419966697693,
+          0.184512197971344,
+          0.45145800709724426,
+          0.35134318470954895,
+          0.8137781023979187,
+          0.7442384958267212,
+          0.8681806921958923,
+          1.0607081651687622,
+          0.1604069322347641,
+          0.7042028307914734,
+          0.10673819482326508,
+          0.5639691948890686,
+          0.4785423278808594,
+          0.8356079459190369,
+          0.9444543123245239,
+          0.9319204688072205,
+          0.8721975088119507,
+          1.0942388772964478,
+          0.34914839267730713,
+          0.43840208649635315,
+          -0.3374665379524231,
+          0.44970032572746277,
+          0.2137041687965393,
+          0.8966130018234253,
+          0.8489995002746582,
+          1.0034586191177368,
+          0.9143446683883667,
+          1.1499806642532349,
+          0.17393362522125244,
+          0.5299208760261536,
+          0.2799464762210846,
+          0.3042069375514984,
+          0.3950873017311096,
+          0.783524215221405,
+          0.843194305896759,
+          0.9681242108345032,
+          1.1510108709335327,
+          0.8170835971832275,
+          0.3519449830055237,
+          0.7042310237884521,
+          0.12069115787744522,
+          0.3694053292274475,
+          0.3397889733314514,
+          0.766033947467804,
+          0.7870227694511414,
+          0.8071528077125549,
+          0.8831729292869568,
+          0.905824601650238,
+          0.09895962476730347,
+          0.6917102336883545,
+          0.12282097339630127,
+          0.29959484934806824,
+          0.37122929096221924,
+          0.15168319642543793,
+          0.8475720286369324,
+          0.9886225461959839,
+          1.0362308025360107,
+          0.9705447554588318,
+          0.2875578701496124,
+          0.8555232882499695,
+          -0.020649829879403114,
+          0.8109179139137268,
+          0.35850995779037476,
+          0.7412920594215393,
+          0.7366556525230408,
+          1.0148993730545044,
+          0.9325144290924072,
+          0.9752171039581299,
+          0.13936540484428406,
+          0.3982272446155548,
+          -0.07040916383266449,
+          0.4765245318412781,
+          0.4119887351989746,
+          0.8153203725814819,
+          0.7924384474754333,
+          0.8465414047241211,
+          0.990023136138916,
+          1.0638701915740967,
+          0.18199335038661957,
+          0.4230648875236511,
+          0.018488872796297073,
+          0.3705248534679413,
+          0.7798888087272644,
+          0.6267364025115967,
+          0.8081499934196472,
+          0.843966007232666,
+          0.7025438547134399,
+          0.8084666728973389,
+          0.07257667928934097,
+          0.47760555148124695,
+          0.18191833794116974,
+          0.40067142248153687,
+          0.3686145842075348,
+          0.6654885411262512,
+          0.9726557731628418,
+          0.9519051313400269,
+          1.0203925371170044,
+          1.06117582321167,
+          0.3375836908817291,
+          0.6195195913314819,
+          0.16230230033397675,
+          0.27797144651412964,
+          0.769286036491394,
+          0.321032851934433,
+          0.7253191471099854,
+          1.170616626739502,
+          1.0306477546691895,
+          1.134462833404541,
+          0.27751752734184265,
+          0.42848914861679077,
+          0.049716830253601074,
+          0.8860659599304199,
+          0.4488014876842499,
+          0.02793479710817337,
+          0.8033876419067383,
+          0.6619833111763,
+          1.0956459045410156,
+          0.8932027220726013,
+          0.15661261975765228,
+          0.0004332587996032089,
+          0.0005048255552537739,
+          0.00019920762861147523,
+          0.0008840085356496274,
+          0.0005738066975027323,
+          0.00010843868949450552,
+          0.0004434542788658291,
+          1.0895895684370771e-05,
+          0.0003619121271185577,
+          1.6948853954090737e-05,
+          6.80707162246108e-05,
+          5.2558916650014e-05,
+          0.00012387405149638653,
+          5.745527596445754e-05,
+          0.0001845266087912023,
+          1.1126806384709198e-05,
+          2.8515041776699945e-06,
+          0.00051034742500633,
+          0.00114205083809793,
+          0.00029544936842285097,
+          2.6573383365757763e-05,
+          0.00016152500757016242,
+          0.001756437704898417,
+          0.00023043289547786117,
+          0.00303741917014122,
+          0.0011734957806766033,
+          0.0007142073009163141,
+          0.0011106779566034675,
+          0.00014777053729631007,
+          0.010550732724368572,
+          0.0022089960984885693,
+          0.0012883339077234268,
+          0.00032475616899318993,
+          0.0040320949628949165,
+          0.005052883643656969,
+          0.0005447192816063762,
+          0.0025979559868574142,
+          0.0002066101151285693,
+          0.0020019246730953455,
+          0.0036219125613570213,
+          0.0021655745804309845,
+          0.0026365872472524643,
+          9.400845738127828e-05,
+          0.002088235691189766,
+          0.00038289427175186574,
+          0.0035919705405831337,
+          0.00044207871542312205,
+          1.3375396520132199e-05,
+          0.0004697055264841765,
+          0.0032208152115345,
+          0.0007470690761692822,
+          4.6929555537644774e-05,
+          8.251718668361718e-07,
+          0.00024757490609772503,
+          0.0024111117236316204,
+          0.00038640660932287574,
+          0.00012324923591222614,
+          4.879445623373613e-05,
+          0.0008013372425921261,
+          0.00022049155086278915,
+          0.0003502388426568359,
+          0.0001465048990212381,
+          0.0005745408125221729,
+          0.0001685384486336261,
+          0.00021667002874892205,
+          9.154217696050182e-05,
+          0.0005005751154385507,
+          0.0008815182955004275,
+          0.0002666768850758672,
+          7.395893771899864e-05,
+          0.0002113399823429063,
+          0.0005272394046187401,
+          0.002555576851591468,
+          8.063362474786118e-05,
+          0.0006055203266441822,
+          1.9823743059532717e-05,
+          0.0004876599705312401,
+          3.101019683526829e-05,
+          9.031439549289644e-05,
+          4.746077593154041e-06,
+          1.7065111023839563e-05,
+          8.661447282065637e-06,
+          4.869670374318957e-05,
+          6.594779551960528e-05,
+          1.6415906429756433e-05,
+          2.63773631559161e-06,
+          6.694081378100236e-08
+        ],
+        "embedder": [
+          [
+            0.025207990780472755,
+            0.11067401617765427,
+            -0.060466546565294266,
+            0.0541037991642952,
+            -0.21597518026828766,
+            0.023981411010026932,
+            -0.005736459977924824,
+            0.0023482090327888727,
+            -0.051946427673101425,
+            -0.07087843120098114,
+            0.011403079144656658,
+            -0.05735795944929123,
+            0.03337317332625389,
+            -0.0634741261601448,
+            0.058921221643686295,
+            -0.061785951256752014,
+            0.031090153381228447,
+            -0.0607425794005394,
+            0.08952071517705917,
+            0.171843484044075,
+            -0.03794887661933899,
+            -0.05366934835910797,
+            -0.005109360907226801,
+            -0.015329103916883469,
+            -0.04033069312572479,
+            0.19623523950576782,
+            0.10757768899202347,
+            0.07719504833221436,
+            -0.09214957803487778,
+            0.03368815779685974,
+            -0.0731845572590828,
+            -0.004288333468139172,
+            -0.016344619914889336,
+            -0.152798131108284,
+            0.0976305827498436,
+            -0.08901646733283997,
+            0.11163364350795746,
+            -0.013285171240568161,
+            0.019311733543872833,
+            0.0662572830915451,
+            -0.055462051182985306,
+            -0.1524205207824707,
+            0.023615187034010887,
+            0.03655656427145004,
+            -0.04742300510406494,
+            0.038246333599090576,
+            -0.15627634525299072,
+            0.05576205998659134,
+            0.10871724039316177,
+            -0.26273518800735474,
+            -0.14479224383831024,
+            0.039503488689661026,
+            0.12528622150421143,
+            7.402559276670218e-05,
+            0.0019947062246501446,
+            0.08470218628644943,
+            -0.021537410095334053,
+            0.16677819192409515,
+            -0.036638107150793076,
+            -0.04269787669181824,
+            -0.10288640856742859,
+            0.011686967685818672,
+            0.05559578165411949,
+            -0.172251895070076,
+            -0.051429007202386856,
+            0.006924285087734461,
+            -0.06511753797531128,
+            0.08708487451076508,
+            -0.05004888400435448,
+            0.0008918395033106208,
+            -0.10258205980062485,
+            -0.15839970111846924,
+            -0.0703851506114006,
+            0.07681932300329208,
+            -0.059152305126190186,
+            0.028979267925024033,
+            0.17237204313278198,
+            0.10779742151498795,
+            0.08021929860115051,
+            0.04399798810482025,
+            -0.0352027527987957,
+            -0.023145902901887894,
+            -0.12166767567396164,
+            0.044612180441617966,
+            0.05118478089570999,
+            0.05800779536366463,
+            -0.015199980698525906,
+            0.08480150252580643,
+            0.10955225676298141,
+            -0.022678524255752563,
+            0.05712420865893364,
+            0.031115468591451645,
+            0.034793779253959656,
+            0.06678588688373566,
+            0.03078450821340084,
+            0.13402152061462402,
+            -0.08961635082960129,
+            -0.08818747848272324,
+            0.04739023745059967,
+            0.18547195196151733,
+            0.026999929919838905,
+            -0.024262525141239166,
+            0.1864832043647766,
+            0.02518211118876934,
+            -0.05627819895744324,
+            0.12099851667881012,
+            0.12039022147655487,
+            0.013874064199626446,
+            0.045383989810943604,
+            0.1392521858215332,
+            0.048795104026794434,
+            -0.03546585515141487,
+            0.08151476085186005,
+            -0.16646552085876465,
+            -0.0352410152554512,
+            0.07337765395641327,
+            0.04918110370635986,
+            -0.07797569781541824,
+            -0.0673690214753151,
+            0.12675218284130096,
+            0.09388644993305206,
+            0.09696775674819946,
+            -0.1651396006345749,
+            -0.00334789976477623,
+            0.07327155768871307,
+            0.0938202291727066,
+            0.05897780507802963,
+            0.017847517505288124
+          ],
+          [
+            0.1038430705666542,
+            0.16083715856075287,
+            -0.068574458360672,
+            0.020190799608826637,
+            -0.2884984314441681,
+            -0.05365370586514473,
+            -0.07893363386392593,
+            -0.0070768240839242935,
+            0.08304347842931747,
+            -0.13381928205490112,
+            0.011711662635207176,
+            -0.04913899675011635,
+            0.030887246131896973,
+            -0.006650480907410383,
+            0.0869588628411293,
+            -0.0467529371380806,
+            0.11224807798862457,
+            0.03192877024412155,
+            0.01402559969574213,
+            0.11543206125497818,
+            -0.0661962702870369,
+            -0.017354296520352364,
+            -0.012548992410302162,
+            0.018388718366622925,
+            0.009429477155208588,
+            0.09201445430517197,
+            0.0713811069726944,
+            0.06528830528259277,
+            -0.1221252828836441,
+            -0.05672318488359451,
+            -0.11407014727592468,
+            -0.06678097695112228,
+            -0.10185582935810089,
+            -0.1635994166135788,
+            -0.016640109941363335,
+            -0.033572278916835785,
+            0.10077285021543503,
+            0.025913110002875328,
+            -0.014180446043610573,
+            0.04611377418041229,
+            -0.07819865643978119,
+            -0.1587064266204834,
+            0.038427747786045074,
+            0.0090598464012146,
+            0.004376302473247051,
+            0.016341397538781166,
+            -0.07486061006784439,
+            0.054239027202129364,
+            0.05156780034303665,
+            -0.23810479044914246,
+            -0.03232453763484955,
+            0.03093763254582882,
+            0.20723426342010498,
+            -0.005594693589955568,
+            -0.10468612611293793,
+            0.04485030472278595,
+            -0.07579934597015381,
+            0.2598167657852173,
+            -0.01968756876885891,
+            0.02439076639711857,
+            -0.08080364018678665,
+            0.0013686049496755004,
+            0.1278362274169922,
+            -0.11225131899118423,
+            -0.07679951936006546,
+            0.06473774462938309,
+            0.002292692894116044,
+            0.05418524518609047,
+            -0.02539694868028164,
+            -0.02439742535352707,
+            0.019147319719195366,
+            -0.15104693174362183,
+            -0.07428830116987228,
+            -0.06678545475006104,
+            0.08667481690645218,
+            0.10567088425159454,
+            0.12606604397296906,
+            0.11042620986700058,
+            0.10943858325481415,
+            0.06831628829240799,
+            -0.013541492633521557,
+            -0.02664785273373127,
+            -0.14626716077327728,
+            0.04032253473997116,
+            0.0879356786608696,
+            0.05202501639723778,
+            0.08102534711360931,
+            -0.035386715084314346,
+            0.11362127959728241,
+            -0.08084321022033691,
+            0.04395817220211029,
+            -0.01352636981755495,
+            -0.040228087455034256,
+            0.029307670891284943,
+            0.057591330260038376,
+            0.10378781706094742,
+            -0.08375206589698792,
+            -0.05667805299162865,
+            0.030615895986557007,
+            0.1260969191789627,
+            0.006705419160425663,
+            -0.04649174585938454,
+            0.13171257078647614,
+            -0.00846212636679411,
+            -0.1086546927690506,
+            0.11900094896554947,
+            0.08821628987789154,
+            -0.01039119902998209,
+            0.002484779804944992,
+            0.17515845596790314,
+            -0.021204549819231033,
+            -0.014465977437794209,
+            0.12471988052129745,
+            -0.10453520715236664,
+            -0.06551733613014221,
+            0.01891072280704975,
+            0.05032289773225784,
+            -0.0470065139234066,
+            -0.004339133854955435,
+            0.1618512123823166,
+            0.11669475585222244,
+            0.1394839882850647,
+            -0.1405826210975647,
+            0.013163735158741474,
+            0.026678254827857018,
+            0.008825796656310558,
+            0.021449347957968712,
+            -0.04612889140844345
+          ],
+          [
+            0.06745006144046783,
+            0.12951232492923737,
+            -0.052027877420186996,
+            -0.015502355992794037,
+            -0.20133571326732635,
+            -0.034144263714551926,
+            -0.08416347205638885,
+            -0.03612229973077774,
+            0.05286131426692009,
+            -0.10293533653020859,
+            0.003555390052497387,
+            -0.06904498487710953,
+            0.03814233839511871,
+            0.007595006376504898,
+            0.07059462368488312,
+            0.00383025617338717,
+            0.17532287538051605,
+            0.07590322941541672,
+            0.013165334239602089,
+            0.07593012601137161,
+            -0.08089587837457657,
+            0.012057345360517502,
+            -0.020628808066248894,
+            0.052180636674165726,
+            0.04003481566905975,
+            0.046621184796094894,
+            -0.028418047353625298,
+            0.038281213492155075,
+            -0.13751308619976044,
+            -0.08004707843065262,
+            -0.14507073163986206,
+            -0.061177030205726624,
+            -0.16214029490947723,
+            -0.21433423459529877,
+            -0.043373145163059235,
+            -0.02709921821951866,
+            0.025322401896119118,
+            0.005032292101532221,
+            -0.01608845219016075,
+            0.062068626284599304,
+            -0.07925177365541458,
+            -0.09585808217525482,
+            0.05337432771921158,
+            -0.04078482836484909,
+            0.10272365063428879,
+            0.04003288969397545,
+            -0.0783941000699997,
+            0.043816614896059036,
+            -0.026100320741534233,
+            -0.2319188266992569,
+            0.006605822127312422,
+            0.0597720593214035,
+            0.16106654703617096,
+            -0.023302637040615082,
+            -0.17213933169841766,
+            0.10623165965080261,
+            -0.06682531535625458,
+            0.249173104763031,
+            -0.014174419455230236,
+            0.035379357635974884,
+            -0.08550889790058136,
+            -0.04014096409082413,
+            0.09514259546995163,
+            -0.03086279332637787,
+            -0.04119306057691574,
+            0.051459699869155884,
+            -0.011079851537942886,
+            0.013132680207490921,
+            -0.06926966458559036,
+            0.00479114567860961,
+            0.0021769653540104628,
+            -0.11014476418495178,
+            -0.06359173357486725,
+            -0.1384037882089615,
+            0.16671358048915863,
+            0.08581506460905075,
+            0.11411304771900177,
+            0.1283416450023651,
+            0.07065687328577042,
+            0.11842163652181625,
+            -0.012082143686711788,
+            -0.03786494955420494,
+            -0.11065437644720078,
+            0.028742238879203796,
+            0.09284214675426483,
+            0.035701628774404526,
+            -0.029645105823874474,
+            -0.019642403349280357,
+            0.07633057981729507,
+            -0.10172712057828903,
+            0.0274062342941761,
+            -0.03945973888039589,
+            -0.12326759099960327,
+            -0.010228880681097507,
+            0.06284835934638977,
+            0.003581126220524311,
+            -0.1086922213435173,
+            -0.04264039546251297,
+            0.06428995728492737,
+            0.1761162132024765,
+            0.01591648906469345,
+            -0.10498469322919846,
+            0.10147534310817719,
+            -0.019927868619561195,
+            -0.1138741672039032,
+            0.1480894833803177,
+            0.16048885881900787,
+            -0.051323212683200836,
+            0.0026994915679097176,
+            0.18825215101242065,
+            -0.038264576345682144,
+            -0.02530004270374775,
+            0.16212692856788635,
+            -0.033198852092027664,
+            -0.10197530686855316,
+            -0.0004653187352232635,
+            0.034197352826595306,
+            -0.06641124933958054,
+            -0.003689686069265008,
+            0.02158084698021412,
+            0.10237562656402588,
+            0.15697193145751953,
+            -0.08070783317089081,
+            0.05830751731991768,
+            0.02840259112417698,
+            -0.0631028413772583,
+            -0.041024211794137955,
+            -0.036364778876304626
+          ],
+          [
+            0.10519786924123764,
+            0.1379563957452774,
+            -0.0631893202662468,
+            0.022024473175406456,
+            -0.17169995605945587,
+            0.0192757286131382,
+            -0.08780743181705475,
+            -0.08623672276735306,
+            0.019267160445451736,
+            -0.11433576047420502,
+            -0.03709234297275543,
+            -0.03608868643641472,
+            0.012093806639313698,
+            0.050545986741781235,
+            0.08985976129770279,
+            -0.04660756140947342,
+            0.05722036957740784,
+            0.06667806953191757,
+            0.020921694114804268,
+            0.058429304510354996,
+            -0.10038243979215622,
+            -0.01676977053284645,
+            -0.02465282753109932,
+            0.04138003662228584,
+            0.05403560400009155,
+            0.005587224382907152,
+            -0.05608521029353142,
+            -0.05881692096590996,
+            -0.14726299047470093,
+            -0.12218507379293442,
+            -0.0989672914147377,
+            -0.012296070344746113,
+            -0.1686507910490036,
+            -0.23673421144485474,
+            -0.06830348819494247,
+            -0.006687996443361044,
+            0.05450766161084175,
+            0.02943260781466961,
+            -0.03613252565264702,
+            0.044367361813783646,
+            -0.04069242626428604,
+            -0.10243143886327744,
+            0.09215652942657471,
+            -0.040290698409080505,
+            0.1610015481710434,
+            0.05209147185087204,
+            -0.10381094366312027,
+            0.07130684703588486,
+            -0.025746475905179977,
+            -0.2553439438343048,
+            -0.06564339250326157,
+            0.052812255918979645,
+            0.14442650973796844,
+            -0.021413706243038177,
+            -0.18271730840206146,
+            0.07876808941364288,
+            -0.08506263792514801,
+            0.21515831351280212,
+            -0.01916286163032055,
+            0.11053687334060669,
+            -0.12098728865385056,
+            -0.021561594679951668,
+            0.11874746531248093,
+            -0.04262243211269379,
+            -0.06676948815584183,
+            0.01806558109819889,
+            0.06275905668735504,
+            0.06104361638426781,
+            0.02299497462809086,
+            0.030291307717561722,
+            0.015919992700219154,
+            -0.03786393254995346,
+            -0.11930897831916809,
+            -0.10545434802770615,
+            0.11846019327640533,
+            0.11394231766462326,
+            0.11823606491088867,
+            0.12484817206859589,
+            0.010011475533246994,
+            0.0528683103621006,
+            0.009246260859072208,
+            -0.008277538232505322,
+            -0.15528273582458496,
+            0.07628290355205536,
+            0.08590348809957504,
+            0.07041105628013611,
+            -0.07872075587511063,
+            0.004834798630326986,
+            0.00018807390006259084,
+            -0.06063341721892357,
+            0.03425672650337219,
+            -0.05527297407388687,
+            -0.11705050617456436,
+            -0.05362861976027489,
+            -0.02685365453362465,
+            0.05201437324285507,
+            -0.0995219424366951,
+            -0.05421605333685875,
+            0.06410816311836243,
+            0.16347819566726685,
+            0.0166003555059433,
+            -0.13046523928642273,
+            0.13243556022644043,
+            -0.0741652175784111,
+            -0.12644335627555847,
+            0.1441943347454071,
+            0.16051043570041656,
+            -0.05892442539334297,
+            0.07313845306634903,
+            0.12901906669139862,
+            -0.07410255074501038,
+            0.005245191045105457,
+            0.10050678998231888,
+            0.016490912064909935,
+            -0.05435817316174507,
+            0.017559006810188293,
+            0.034620121121406555,
+            -0.055031001567840576,
+            -0.010444628074765205,
+            0.013777926564216614,
+            0.12714926898479462,
+            0.06679739058017731,
+            -0.081645168364048,
+            0.1058494970202446,
+            0.012822960503399372,
+            -0.06265675276517868,
+            -0.03684142604470253,
+            -0.01710226573050022
+          ],
+          [
+            -0.014603412710130215,
+            0.14716452360153198,
+            -0.026501355692744255,
+            -0.005195253062993288,
+            -0.19060902297496796,
+            0.019756972789764404,
+            0.010048748925328255,
+            -0.003550345543771982,
+            -0.10030641406774521,
+            -0.11110329627990723,
+            -0.006599044892936945,
+            -0.013157371431589127,
+            0.051282063126564026,
+            -0.017117397859692574,
+            0.08892210572957993,
+            -0.06345229595899582,
+            -0.006512228399515152,
+            0.05696875974535942,
+            -0.04887334257364273,
+            -0.014360806904733181,
+            -0.035718828439712524,
+            0.002197973197326064,
+            0.03503328189253807,
+            -0.06131761893630028,
+            0.03280852735042572,
+            0.10530735552310944,
+            0.0631997138261795,
+            -0.035906482487916946,
+            -0.19529451429843903,
+            -0.059826985001564026,
+            0.00334748812019825,
+            0.0036309994757175446,
+            -0.06389393657445908,
+            -0.18473835289478302,
+            0.038230907171964645,
+            0.013482922688126564,
+            0.05317222699522972,
+            0.04119950532913208,
+            -0.020444925874471664,
+            0.05972818657755852,
+            -0.0073761953972280025,
+            -0.14901569485664368,
+            0.07745078206062317,
+            -0.0027283744420856237,
+            0.0523202009499073,
+            0.03468817099928856,
+            -0.05778553709387779,
+            0.045293647795915604,
+            0.0023219692520797253,
+            -0.3100700378417969,
+            -0.11949679255485535,
+            0.003125132992863655,
+            0.1591695249080658,
+            0.059583596885204315,
+            -0.1134893074631691,
+            0.0953482985496521,
+            0.001928201992996037,
+            0.23315498232841492,
+            -0.07296197861433029,
+            0.02969459258019924,
+            -0.16804547607898712,
+            -0.023823346942663193,
+            0.10381840169429779,
+            -0.09572672843933105,
+            -0.07672727853059769,
+            0.016805848106741905,
+            0.019978255033493042,
+            0.0787476897239685,
+            0.061929669231176376,
+            0.0603049211204052,
+            -0.02848988212645054,
+            -0.11551500111818314,
+            -0.013714520260691643,
+            -0.013717502355575562,
+            0.07203465700149536,
+            0.0901050865650177,
+            0.11563409864902496,
+            0.1428060084581375,
+            0.049176156520843506,
+            -0.053875308483839035,
+            -0.01641114242374897,
+            0.0006853638915345073,
+            -0.19658620655536652,
+            0.08622747659683228,
+            0.027927925810217857,
+            0.1322241574525833,
+            -0.055278562009334564,
+            0.048636544495821,
+            0.10253152251243591,
+            -0.004112049471586943,
+            0.11922427266836166,
+            -0.06861832737922668,
+            -0.019407527521252632,
+            0.005617071408778429,
+            -0.041547250002622604,
+            0.05586552247405052,
+            -0.04917297512292862,
+            -0.09802865982055664,
+            -0.034457843750715256,
+            0.21982862055301666,
+            0.06201712787151337,
+            -0.08778030425310135,
+            0.18383175134658813,
+            -0.09081843495368958,
+            -0.10093366354703903,
+            0.1779423952102661,
+            0.15859313309192657,
+            -0.019028769806027412,
+            0.07848010212182999,
+            0.1317131668329239,
+            -0.004464877303689718,
+            -0.008742569014430046,
+            0.09999331831932068,
+            -0.08679840713739395,
+            -0.026204554364085197,
+            0.06613542884588242,
+            -0.0036282334476709366,
+            -0.061856795102357864,
+            -0.026863954961299896,
+            0.07893075793981552,
+            0.09260448068380356,
+            0.07757452130317688,
+            -0.139614999294281,
+            0.06600254029035568,
+            -0.0019202606054022908,
+            -0.030989065766334534,
+            -0.023769894614815712,
+            -0.06164243817329407
+          ],
+          [
+            -0.02449045144021511,
+            0.1497083157300949,
+            -0.07161268591880798,
+            0.061744365841150284,
+            -0.19827592372894287,
+            0.10347621887922287,
+            -0.014077170751988888,
+            -0.1115984097123146,
+            -0.1627650260925293,
+            -0.11683576554059982,
+            -0.01833471842110157,
+            0.03278547152876854,
+            0.02604471705853939,
+            -0.03125107288360596,
+            0.08033683151006699,
+            -0.06120675429701805,
+            -0.0741259902715683,
+            0.09433843940496445,
+            -0.11248257756233215,
+            -0.015531002543866634,
+            -0.11185158044099808,
+            -0.05437149852514267,
+            0.08929342031478882,
+            -0.08118018507957458,
+            0.024565324187278748,
+            0.1181168258190155,
+            -0.020960060879588127,
+            -0.09544674307107925,
+            -0.16070514917373657,
+            -0.0425269678235054,
+            0.01139569841325283,
+            -0.08890137821435928,
+            -0.0946802943944931,
+            -0.14008158445358276,
+            -0.016378888860344887,
+            -0.0016401956090703607,
+            0.04434623196721077,
+            -0.004846789408475161,
+            -0.10902184247970581,
+            0.047305405139923096,
+            -0.12654192745685577,
+            -0.13600283861160278,
+            0.11586547642946243,
+            -0.01869659312069416,
+            0.1214359700679779,
+            -0.07367901504039764,
+            -0.04410108923912048,
+            0.14242170751094818,
+            -0.05073197931051254,
+            -0.2404886931180954,
+            -0.1333853155374527,
+            0.05443272739648819,
+            0.17856141924858093,
+            0.028650034219026566,
+            -0.09693103283643723,
+            0.05704699084162712,
+            0.013255174271762371,
+            0.06768280267715454,
+            -0.08294929563999176,
+            0.027632558718323708,
+            -0.1479034572839737,
+            0.06528327614068985,
+            -0.0016503079095855355,
+            -0.10918811708688736,
+            0.003318791976198554,
+            -0.06626997888088226,
+            0.05541291460394859,
+            0.08968643099069595,
+            -0.06092187017202377,
+            0.009853405877947807,
+            0.0071744369342923164,
+            -0.013295523822307587,
+            0.042598798871040344,
+            -0.052294131368398666,
+            -0.004204312805086374,
+            0.02620580978691578,
+            0.07105794548988342,
+            0.14029736816883087,
+            0.04947790876030922,
+            -0.021365849301218987,
+            0.047938041388988495,
+            0.06809359043836594,
+            -0.23325000703334808,
+            0.01181958056986332,
+            0.00460243271663785,
+            0.0962655171751976,
+            -0.10182959586381912,
+            0.07554436475038528,
+            0.13579511642456055,
+            -0.012100457213819027,
+            0.11609377712011337,
+            0.01837521232664585,
+            -0.03793374076485634,
+            0.005624651443213224,
+            -0.08552369475364685,
+            0.028335100039839745,
+            -0.016274239867925644,
+            -0.07231194525957108,
+            0.0272100530564785,
+            0.18979008495807648,
+            0.08848921954631805,
+            -0.06906788051128387,
+            0.09039857238531113,
+            -0.10070205479860306,
+            -0.0552033931016922,
+            0.11848011612892151,
+            0.1367063820362091,
+            -0.008592557162046432,
+            0.06397517025470734,
+            0.12553533911705017,
+            0.05154739320278168,
+            0.04821055755019188,
+            0.03091859631240368,
+            -0.0828421488404274,
+            -0.0822661891579628,
+            0.13022631406784058,
+            0.017257770523428917,
+            -0.014520696364343166,
+            -0.07776682078838348,
+            0.09712076932191849,
+            -0.006487209815531969,
+            0.1480143517255783,
+            -0.06054180860519409,
+            0.10309606790542603,
+            0.08501095324754715,
+            -0.05426086485385895,
+            -0.06723206490278244,
+            -0.09292431175708771
+          ]
+        ]
+      },
+      "chip": "Apple M2 Pro",
+      "platform": "macOS-27.2-arm64-arm-64bit",
+      "machine": "arm64",
+      "eval_bin_sha256": "0b802c143c055947435d276a2b0e783845c0a5b7036e11751c24ddc8d6545e31",
+      "bench": {
+        "arch": "aarch64",
+        "bundle": "fast 0.2.0",
+        "os": "macos",
+        "runs": [
+          {
+            "detector_reads_frame_shape": true,
+            "embed_ms": 4.708083,
+            "execution": "cpu",
+            "min_cosine_vs_cpu": null,
+            "provider": "CoreMlCpu",
+            "sizes": [
+              {
+                "detect_ms": 4.753666999999999,
+                "detection_long_side": 640,
+                "frames_per_second": 210.36391484721167,
+                "height": 1080,
+                "width": 1920
+              },
+              {
+                "detect_ms": 16.255,
+                "detection_long_side": 960,
+                "frames_per_second": 61.519532451553374,
+                "height": 2160,
+                "width": 3840
+              },
+              {
+                "detect_ms": 17.563458,
+                "detection_long_side": 1008,
+                "frames_per_second": 56.936396010398404,
+                "height": 3024,
+                "width": 4032
+              }
+            ]
+          },
+          {
+            "detector_reads_frame_shape": true,
+            "embed_ms": 4.0584999999999996,
+            "execution": "gpu",
+            "min_cosine_vs_cpu": 0.9999997615814209,
+            "provider": "CoreMlGpu",
+            "sizes": [
+              {
+                "detect_ms": 9.553374999999999,
+                "detection_long_side": 640,
+                "frames_per_second": 104.67504939353894,
+                "height": 1080,
+                "width": 1920
+              },
+              {
+                "detect_ms": 19.649290999999998,
+                "detection_long_side": 960,
+                "frames_per_second": 50.89242151281693,
+                "height": 2160,
+                "width": 3840
+              },
+              {
+                "detect_ms": 32.619667,
+                "detection_long_side": 1008,
+                "frames_per_second": 30.65635219390805,
+                "height": 3024,
+                "width": 4032
+              }
+            ]
+          }
+        ],
+        "schema": "openworld.bench.v1"
+      }
+    },
+    "vectors_provider": [
+      "CoreMlCpu"
+    ],
+    "scan_provider": [
+      "OpenCvCpu"
+    ],
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "processor": "x86_64",
+    "cpus": 4,
+    "python": "3.12.16",
+    "numpy": "2.1.3",
+    "onnxruntime_library_sha256": null,
+    "bench": {
+      "arch": "x86_64",
+      "bundle": "fast 0.2.0",
+      "os": "linux",
+      "runs": [
+        {
+          "detector_reads_frame_shape": true,
+          "embed_ms": 7.667515,
+          "execution": "cpu",
+          "min_cosine_vs_cpu": null,
+          "provider": "OpenCvCpu",
+          "sizes": [
+            {
+              "detect_ms": 19.036687999999998,
+              "detection_long_side": 960,
+              "frames_per_second": 52.53014600018659,
+              "height": 1080,
+              "width": 1920
+            },
+            {
+              "detect_ms": 54.630204,
+              "detection_long_side": 1920,
+              "frames_per_second": 18.30489228998669,
+              "height": 2160,
+              "width": 3840
+            },
+            {
+              "detect_ms": 61.36388,
+              "detection_long_side": 2016,
+              "frames_per_second": 16.296231594221226,
+              "height": 3024,
+              "width": 4032
+            }
+          ]
+        }
+      ],
+      "schema": "openworld.bench.v1"
+    },
+    "bench_note": "openworld bench, on this machine: per-provider timings, and the lowest cosine between an accelerated provider and the CPU. A provider whose scores drift is not described by this curve."
+  },
+  "sources": {
+    "lfw": "Labeled Faces in the Wild, all 13,233 images, pairs.txt view 2. Downloaded, not committed.",
+    "wider_face": "WIDER FACE validation, 3,226 images. Downloaded, not committed.",
+    "held_out": "CALFW and CPLFW pairs, read from a mirror at a pinned commit. Downloaded, not committed.",
+    "fbi_posters": "The public FBI wanted list, read on the day of the run; the posters the core keeps, photos from fbi.gov. Downloaded, not committed. Not pinned: the list changes daily.",
+    "pins": {
+      "lfw.tgz": "055f7d9c632d7370e6fb4afc7468d40f970c34a80d4c6f50ffec63f5a8d536c0",
+      "pairs.txt": "ea42330c62c92989f9d7c03237ed5d591365e89b3e649747777b70e692dc1592",
+      "WIDER_val.zip": "f9efbd09f28c5d2d884be8c0eaef3967158c866a593fc36ab0413e4b2a58a17a",
+      "wider_face_split.zip": "c7561e4f5e7a118c249e0a5c5c902b0de90bbf120d7da9fa28d99041f68a8a5c",
+      "calfw set": "659b22911774ca45f2e7a4f0ebc4a76e3deac603172ea7b9f6dfb7e6825db56d",
+      "cplfw set": "93681bda53ca934cca461ac2120835c40672dfea46c176d86c1894d61434fe57"
+    },
+    "urls": {
+      "lfw.tgz": [
+        "https://ndownloader.figshare.com/files/5976018",
+        "https://figshare.com/ndownloader/files/5976018",
+        "https://api.figshare.com/v2/file/download/5976018",
+        "https://huggingface.co/datasets/DerrickUnleashed/LFW/resolve/main/lfw.tgz"
+      ],
+      "pairs.txt": [
+        "https://ndownloader.figshare.com/files/5976006",
+        "https://figshare.com/ndownloader/files/5976006",
+        "https://api.figshare.com/v2/file/download/5976006",
+        "https://raw.githubusercontent.com/davidsandberg/facenet/096ed770f163957c1e56efa7feeb194773920f6e/data/pairs.txt",
+        "https://huggingface.co/datasets/DerrickUnleashed/LFW/resolve/main/pairs.txt"
+      ],
+      "WIDER_val.zip": [
+        "https://huggingface.co/datasets/CUHK-CSE/wider_face/resolve/main/data/WIDER_val.zip"
+      ],
+      "wider_face_split.zip": [
+        "https://huggingface.co/datasets/CUHK-CSE/wider_face/resolve/main/data/wider_face_split.zip"
+      ],
+      "fbi_list": [
+        "https://api.fbi.gov/wanted/v1/list"
+      ]
+    }
+  },
+  "not": [
+    "LFW, CALFW, and CPLFW are celebrity press photos. They are not mugshots, not FBI posters, not CCTV, and not the phone photos a scan reads. NIST FRTE numbers are not this curve.",
+    "LFW has no demographic labels, so there is no subgroup analysis here: false match and miss rates by age, sex, or skin tone are not measured. Face recognition error rates are known to differ across groups.",
+    "LFW faces are about 94 px and are enlarged 2x for the main measurement. The small-face measurement shrinks clean press photos: it has their sharpness and light, not the blur, noise, and compression of a small face in real footage, where misses are higher.",
+    "Identities overlap across LFW, CALFW, and CPLFW, and the embedder may have been trained on similar celebrity photos. The held-out sets test other photos and conditions, not other people.",
+    "The clips are built from stills: a face drifting and growing on a gray screen, H.264 at CRF 23. They are not real footage with motion blur, lighting changes, or crowds.",
+    "A video template averages up to five frames. Its false match rate is checked only on the stranger clips here; the per-comparison rate is the single-photo LFW rate.",
+    "Wilson intervals treat pairs as independent. The identity bootstrap resamples people. Neither covers a different population or a different camera.",
+    "This curve allows real FBI posters because the poster-photo check passed (poster_domain.gate). That check is not legal review, source clearance, or an independent audit."
+  ]
+}
