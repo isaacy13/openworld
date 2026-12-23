@@ -14,14 +14,14 @@ val repoRoot: File = rootProject.projectDir.parentFile
 
 android {
     namespace = "app.openworld"
-    compileSdk = 35
+    compileSdk = 36
     // Must match the NDK the CI installs (sdkmanager "ndk;27.2.12479018").
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
         applicationId = "app.openworld"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
