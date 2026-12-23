@@ -12,7 +12,23 @@ mod ui;
 
 use std::path::PathBuf;
 
+/// Declare the display scaling GTK 4.24 picks by itself, so the Store's checker sees it in the
+/// program. Not per monitor: GTK 4.24 leaves its text unscaled there (4.25 fixes it).
+#[cfg(windows)]
+fn declare_dpi_awareness() {
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetProcessDpiAwarenessContext(context: isize) -> i32;
+    }
+    const DPI_AWARENESS_CONTEXT_SYSTEM_AWARE: isize = -2;
+    // It fails only when Windows has the setting already, which GTK then follows.
+    // SAFETY: takes a constant, and runs before any window exists.
+    unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_SYSTEM_AWARE) };
+}
+
 fn main() -> gtk::glib::ExitCode {
+    #[cfg(windows)]
+    declare_dpi_awareness();
     let mut mode = ui::Mode::Normal;
     let mut files = Vec::new();
     let mut args = std::env::args().skip(1);

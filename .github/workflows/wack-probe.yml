@@ -1,55 +1,50 @@
 name: wack-probe
-# Temporary: the checker's messages for the last package, with three DPI manifests.
+# Temporary: what display scaling the running app ends up with.
 on:
   push:
     branches: [claude/project-thread-52qqi6]
     paths: [.github/workflows/wack-probe.yml]
 permissions:
   contents: read
-  actions: read
 jobs:
   probe:
     runs-on: windows-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        dpi: [none, system, permonitorv2]
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.0-x86_64-pc-windows-gnu
     steps:
-      - shell: pwsh
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: 1.97.0-x86_64-pc-windows-gnu
+      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        with:
+          msystem: UCRT64
+          update: true
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+      - run: python scripts/fetch_ort.py windows-x86_64-directml
+      - shell: msys2 {0}
         env:
-          GH_TOKEN: ${{ github.token }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: gcc
         run: |
-          gh run download 51270124683 -R ${{ github.repository }} -n openworld-msix-unsigned -D pkg
-          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10"
-          $bin = (Get-ChildItem "$kit\bin\*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1).DirectoryName
-          & "$bin\makeappx.exe" unpack /o /p pkg\openworld.msix /d root | Select-Object -Last 1
-          Remove-Item root\AppxBlockMap.xml, 'root\[[]Content_Types].xml' -ErrorAction SilentlyContinue
-          $exe = 'root\app\openworld-desktop.exe'
-          $settings = @{
-            system = '<dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true</dpiAware>'
-            permonitorv2 = '<dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware><dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>'
-          }['${{ matrix.dpi }}']
-          if ($settings) {
-            & "$bin\mt.exe" -nologo "-inputresource:$exe;1" -out:app.manifest
-            (Get-Content -Raw app.manifest) -replace '</assembly>', "<application xmlns=`"urn:schemas-microsoft-com:asm.v3`"><windowsSettings>$settings</windowsSettings></application></assembly>" | Set-Content app.manifest
-            Get-Content app.manifest
-            & "$bin\mt.exe" -nologo -manifest app.manifest "-outputresource:$exe;1"
-            if ($LASTEXITCODE -ne 0) { throw "mt failed" }
-          }
-          & "$bin\makeappx.exe" pack /o /d root /p probe.msix | Select-Object -Last 1
-          $appcert = "$kit\App Certification Kit\appcert.exe"
-          & $appcert reset
-          & $appcert test -appxpackagepath (Resolve-Path probe.msix) -reportoutputpath "$env:RUNNER_TEMP\r.xml" | Select-Object -Last 2
-          [xml]$report = Get-Content "$env:RUNNER_TEMP\r.xml"
-          Write-Output "OVERALL $($report.REPORT.OVERALL_RESULT)"
-          $report.SelectNodes("//TEST[RESULT!='PASS']") | ForEach-Object { $_.OuterXml }
-          # What the running app ends up with: 0 unaware, 1 system, 2 per monitor.
-          Add-Type -Namespace W -Name Dpi -MemberDefinition '[DllImport("shcore.dll")] public static extern int GetProcessDpiAwareness(IntPtr p, out int v);'
+          cargo build --locked --manifest-path desktop/Cargo.toml
+          objdump -p desktop/target/debug/openworld-desktop.exe | grep -i dpi
+          cygpath -w /ucrt64/bin > gtk-path.txt
+      - shell: pwsh
+        run: |
+          $env:PATH = "$((Get-Content gtk-path.txt).Trim());$env:PATH"
           $env:GDK_DEBUG = 'misc'
-          $p = Start-Process $exe -PassThru -RedirectStandardError err.txt
-          Start-Sleep 12
+          Add-Type -Namespace W -Name Dpi -MemberDefinition '[DllImport("shcore.dll")] public static extern int GetProcessDpiAwareness(IntPtr p, out int v);'
+          $p = Start-Process desktop\target\debug\openworld-desktop.exe -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+          Start-Sleep 15
           $v = -1; $hr = [W.Dpi]::GetProcessDpiAwareness($p.Handle, [ref]$v)
           Write-Output "RUNNING exited=$($p.HasExited) awareness=$v hr=$hr"
           if (-not $p.HasExited) { $p.Kill() }
-          Select-String -Path err.txt -Pattern 'HiDPI' | Select-Object -First 3
+          Select-String -Path err.txt,out.txt -Pattern 'HiDPI|xft-dpi' | Select-Object -First 5
