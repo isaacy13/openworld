@@ -73,8 +73,9 @@ part of the package.
 Microsoft does not use it to evaluate an app for the Store. It lists every file that can start
 a program, and every file whose bytes contain a name such as `reg`, `cdb`, or `cmd`, even by
 chance (it lists two animated cursors). The app starts only the `ffmpeg.exe` and `ffprobe.exe`
-in its own package, which Microsoft says to ignore. The `cmd.exe` in it is from Rust's standard
-library, which uses it only to run batch files, and the app runs none.
+in its own package, which Microsoft says to ignore, and opens poster links in the browser. The
+`cmd.exe` in it is from Rust's standard library, which uses it only to run batch files, and the
+app runs none.
 
 **DPIAwarenessValidation: must pass.** The test is required. `desktop/src/main.rs` declares
 system DPI awareness, which is what GTK 4.24 uses. Do not switch to a `PerMonitorV2` manifest
