@@ -187,7 +187,7 @@ impl Review {
     pub fn update(&self, ui: &Rc<Ui>) {
         self.ensure_bundle_rows(ui);
         // Read what is needed and let go of the model: setting a toggle runs its handler.
-        let (choice, counts, block, refused, bundle_name) = {
+        let (choice, counts, block, refused, bundle_name, updating) = {
             let model = ui.model.borrow();
             self.draw_file(&model);
             self.draw_estimate(&model);
@@ -196,7 +196,8 @@ impl Review {
                 _ => model.choice.bundle.clone(),
             };
             let refused = matches!(model.estimate, EstimateState::Refused(_));
-            (model.choice.clone(), model.class_counts(), model.analyze_block(), refused, bundle_name)
+            let updating = model.update_lines().iter().map(|t| t.show()).collect::<Vec<_>>().join("\n");
+            (model.choice.clone(), model.class_counts(), model.analyze_block(), refused, bundle_name, updating)
         };
 
         // A refused estimate shows its sentence, not the classes or Analyze.
@@ -207,7 +208,14 @@ impl Review {
         self.wanted.set_label(&strings::class_chip(S::Wanted, counts.1));
         self.missing.set_active(choice.missing);
         self.wanted.set_active(choice.wanted);
-        self.class_hint.set_visible(block == Some(Block::NoClass));
+        // Why Analyze is off: no class, or the posters are being replaced (its progress shows here).
+        let hint = match block {
+            Some(Block::NoClass) => Some(strings::say(&Line::of(copy::CHOOSE_CLASS)).to_string()),
+            Some(Block::Updating) => Some(updating),
+            _ => None,
+        };
+        self.class_hint.set_visible(hint.is_some());
+        self.class_hint.set_text(&hint.unwrap_or_default());
         self.analyze.set_sensitive(block.is_none());
 
         for (id, check, _) in self.bundle_rows.borrow().iter() {

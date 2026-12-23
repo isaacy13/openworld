@@ -77,6 +77,8 @@ pub enum Block {
     Estimating,
     Refused,
     NoClass,
+    /// Update posters is replacing the pack.
+    Updating,
 }
 
 /// One face on the scan screen. `status` is `None` until its track is decided.
@@ -372,6 +374,7 @@ impl Model {
             EstimateState::Pending => Some(Block::Estimating),
             EstimateState::Refused(_) => Some(Block::Refused),
             EstimateState::Ready(_) if !(self.choice.missing || self.choice.wanted) => Some(Block::NoClass),
+            EstimateState::Ready(_) if self.updating() => Some(Block::Updating),
             EstimateState::Ready(_) => None,
         }
     }
@@ -845,6 +848,17 @@ mod tests {
         assert!(rig.model.analyze(SystemTime::now()).is_none());
         assert!(matches!(rig.model.phase, Phase::Review));
         rig.model.set_classes(true, false);
+        assert_eq!(rig.model.analyze_block(), None);
+    }
+
+    #[test]
+    fn analyze_waits_while_the_posters_are_replaced() {
+        let mut rig = rig();
+        choose(&mut rig);
+        let job = rig.model.update_posters().unwrap();
+        assert_eq!(rig.model.analyze_block(), Some(Block::Updating));
+        assert!(rig.model.analyze(SystemTime::now()).is_none());
+        drive(&mut rig.model, vec![job]);
         assert_eq!(rig.model.analyze_block(), None);
     }
 
