@@ -19,7 +19,7 @@ OneX does not sell or share personal information, and it does not use personal i
 - **The file you choose** stays where it already was. OpenWorld only reads it and never deletes it.
 - **A copy of a shared file**, made when the file has no place on disk, is kept in the app's cache. It is deleted when you choose the next file, when you delete its result, or at the next launch.
 - **Video frames and pictures being read** are kept in memory only, and dropped after each frame. They are never saved.
-- **The clip inside a motion photo** is copied, on Linux, on Windows, and by the command-line program on a Mac, to a temporary file while the scan reads it. Only your account can read that file, and it is deleted when the scan finishes with it. If the program is stopped before then, the file can stay behind. The desktop app deletes files left behind for more than two days the next time it opens. The command-line program does not, so delete any file whose name starts with `openworld-motion-` from your temporary folder.
+- **The clip inside a motion photo** is copied, on Linux, on Windows, and by the command-line program on a Mac, to a temporary file while OpenWorld reads the file. Only your account can read that copy, and it is deleted when OpenWorld finishes reading it. If the program is stopped before then, the file can stay behind. The desktop app deletes files left behind for more than two days the next time it opens. The command-line program does not, so delete any file whose name starts with `openworld-motion-` from your temporary folder.
 - **Face templates** (numbers that describe a face) are kept in memory only, and dropped when the scan has decided that face. They are never saved.
 - **A result** (the faces found as small crops, each candidate's frame, and the report) is kept in the app's own data folder. It is deleted when you delete it, or the next time the app opens after 7 days or after its poster set expires, whichever is first.
 - **The poster set** (FBI poster photos and their templates) is kept in the app's own data folder. It stops being used after 7 days and is replaced at each update. Deleting the app deletes it.
@@ -54,7 +54,7 @@ ONNX Runtime, the Microsoft library that runs the face models on Windows and And
 
 ## 6. Children
 
-OpenWorld is for adults. It does not knowingly receive data from anyone, including children, because it receives no data at all.
+OpenWorld is for adults. It does not knowingly receive data from anyone, including children, because the app sends OneX no data.
 
 ## 7. Your choices and rights
 

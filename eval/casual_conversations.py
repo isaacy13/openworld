@@ -31,6 +31,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import forget  # noqa: E402
 import real_faces  # noqa: E402
 
 NAME = "Casual Conversations v2, Casual Conversations V2 Dataset License Agreement, 2023"
@@ -125,6 +126,7 @@ def frames(args):
 
 def measure(args):
     out = Path(args.out)
+    forget.forget(out)
     threshold, _ = real_faces.manifest_threshold(args.bundles, args.bundle)
     vectors = real_faces.Vectors(args.eval_bin, args.bundles, args.bundle, out / "cache", args.jobs, out, args.unit)
     named = SimpleNamespace(group_set=out / "set.csv", group_set_name=NAME)

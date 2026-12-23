@@ -26,7 +26,7 @@ The app checks the 7-day deadline every time it opens, so a result is never kept
 
 ## 4. Disclosure
 
-OneX does not receive, sell, lease, trade, disclose, or otherwise profit from biometric data, because OpenWorld never sends it off your device. OpenWorld has no account, no sync, no analytics, and no crash reports. On Windows, the face models run on your graphics card through Microsoft's DirectML, whose license lets it send Microsoft information about its own use (Privacy Policy, section 4); OneX receives none of it. Update posters downloads from FBI sites and sends nothing about your files (Privacy Policy, section 3).
+OneX does not receive, sell, lease, trade, disclose, or otherwise profit from biometric data from the app, because OpenWorld never sends it off your device. OpenWorld has no account, no sync, no analytics, and no crash reports. On Windows, the face models run on your graphics card through Microsoft's DirectML, whose license lets it send Microsoft information about its own use (Privacy Policy, section 4); OneX receives none of it. Update posters downloads from FBI sites and sends nothing about your files (Privacy Policy, section 3).
 
 ## 5. People in your files
 
@@ -38,7 +38,7 @@ Face data is protected by your device's own security: file protection on iPhone 
 
 ## 7. OneX's accuracy tests
 
-OneX makes face templates from FBI poster photos and from published sets of face photos made for research. Their only purpose is to measure how accurate OpenWorld is and to set its match cutoff. They are never used to identify anyone or to train a face model, and they are never sold or published. They are destroyed when the measurement is finished, and always within 30 days. No user's file is ever part of a test.
+OneX makes face templates from FBI poster photos and from published sets of face photos made for research. Their only purpose is to measure how accurate OpenWorld is and to set its match cutoff. They are never used to identify anyone or to train a face model, and they are never sold or published. They are destroyed within 30 days. No user's file is ever part of a test.
 
 ## 8. Contact
 

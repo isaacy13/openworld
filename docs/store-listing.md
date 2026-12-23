@@ -55,7 +55,7 @@ The highest fitting rating (Apple 18+, Google "Mature 17+" or the closest), with
 
 > OpenWorld is not a reporting app. It never contacts law enforcement or anyone else for the user. It compares faces in a photo or video the user picks with public FBI poster photos, entirely on the device, and shows a possible candidate with a link to the poster's own fbi.gov page. A sheet before that link says OpenWorld is not sending a report and repeats the do-not-approach guidance printed on the poster.
 >
-> It does not compile personal information or build profiles: there is no search for a person, no account, no server, and nothing is uploaded. Poster data is a public government notice, cached on the device for at most 7 days and linked back to its source.
+> It does not compile personal information or build profiles: there is no search for a person, no account, no server, and your files are never uploaded. Poster data is a public government notice, cached on the device for at most 7 days and linked back to its source.
 >
 > Demo posters: the build ships synthetic demo posters (marked "Demo") for review. Real FBI posters turn on only when the app's published accuracy measurement on poster photos passes its gate; until then "Update posters" explains that real posters stay off. No feature is hidden or enabled remotely (guideline 2.5.19).
 >

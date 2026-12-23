@@ -4,7 +4,7 @@ Effective: December 23, 2026
 
 Washington's My Health My Data Act asks some apps to publish this policy. OneX Engineering Limited Liability Company ("OneX Engineering", "OneX") publishes it for OpenWorld so that what the app does is clear.
 
-- **Consumer health data collected:** none. OpenWorld computes face templates on your device to compare faces with FBI posters. It never sends them to OneX or anyone else (Biometric Data Policy). On Windows, a Microsoft component the app uses may send Microsoft information about its own use (Privacy Policy, section 4); OneX receives none of it.
+- **Consumer health data collected:** none from the app. OpenWorld computes face templates on your device to compare faces with FBI posters. It never sends them to OneX or anyone else (Biometric Data Policy). On Windows, a Microsoft component the app uses may send Microsoft information about its own use (Privacy Policy, section 4); OneX receives none of it.
 - **Purpose:** none, since nothing is collected.
 - **Sources:** none.
 - **Shared with:** no one. OneX does not share or sell consumer health data.
