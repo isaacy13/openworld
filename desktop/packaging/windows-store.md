@@ -77,10 +77,11 @@ in its own package, which Microsoft says to ignore, and opens poster links in th
 `cmd.exe` in it is from Rust's standard library, which uses it only to run batch files, and the
 app runs none.
 
-**DPIAwarenessValidation: must pass.** The test is required. `desktop/src/main.rs` declares
-system DPI awareness, which is what GTK 4.24 uses. Do not switch to a `PerMonitorV2` manifest
-to satisfy it while the package has GTK 4.24: GTK then stops enlarging text at 125% and 150%
-scaling. GTK 4.25 fixes that and makes per-monitor its default.
+**DPIAwarenessValidation: expected to pass.** The checker's report marks this test as not
+optional. `desktop/src/main.rs` declares system DPI awareness, which is what GTK 4.24 uses. Do
+not switch to per-monitor to satisfy it while the package has GTK 4.24: GTK then stops
+enlarging text at 125% and 150% scaling. GTK 4.25 fixes that and makes per-monitor its default,
+which the declaration overrides, so change it to per-monitor when MSYS2 moves to 4.25 or later.
 
 ## Submitting
 
@@ -96,9 +97,11 @@ scaling. GTK 4.25 fixes that and makes per-monitor its default.
    makeappx pack /o /d msix-root /p openworld.msix
    ```
 
-2. Upload `openworld.msix` in the Partner Center submission (**Packages**). Do not sign it
+2. Read the checker's result in that run's log. The step never fails the job, so look for
+   `WACK overall result: PASS` and no finding but Blocked executables.
+3. Upload `openworld.msix` in the Partner Center submission (**Packages**). Do not sign it
    first; the Store signs it on acceptance.
-3. Complete the store listing (description, screenshots, age rating, privacy — the scan is
+4. Complete the store listing (description, screenshots, age rating, privacy — the scan is
    on-device and makes no network request; "Update posters" is the only networked action;
    Microsoft's DirectML may report its own use to Microsoft, as the Privacy Policy's section 4
    says).

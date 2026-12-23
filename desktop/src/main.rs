@@ -13,7 +13,8 @@ mod ui;
 use std::path::PathBuf;
 
 /// Declare the display scaling GTK 4.24 picks by itself, so the Store's checker sees it in the
-/// program. Not per monitor: GTK 4.24 leaves its text unscaled there (4.25 fixes it).
+/// program. Not per monitor: GTK 4.24 leaves its text unscaled there. With GTK 4.25 or later, change
+/// this to `PER_MONITOR_AWARE_V2` (-4), its default; this call overrides it.
 #[cfg(windows)]
 fn declare_dpi_awareness() {
     #[link(name = "user32")]
