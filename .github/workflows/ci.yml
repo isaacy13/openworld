@@ -432,12 +432,6 @@ jobs:
       - name: iPhone app for the simulator
         working-directory: apple
         run: xcodebuild -project OpenWorld.xcodeproj -scheme OpenWorld -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-      - name: phone heat test for the simulator
-        working-directory: apple
-        run: |
-          mkdir -p build/heat-bundles
-          xcodegen generate --spec heat.yml
-          xcodebuild -project OpenWorldHeat.xcodeproj -scheme OpenWorldHeat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       # The Mac run keeps each test movie it makes; the simulator copies one only when its
       # own encoders fail (apple/Tests/OpenWorldDecoderTests/MediaMaker.swift).
       - name: Mac app, kit and decoder tests on the linked core, launch smoke test
@@ -454,6 +448,12 @@ jobs:
         run: |
           udid="$(python3 scripts/pick-simulator.py)"
           xcodebuild -project OpenWorld.xcodeproj -scheme OpenWorldTests -destination "id=$udid" CODE_SIGNING_ALLOWED=NO test
+      - name: phone heat test for the simulator
+        working-directory: apple
+        run: |
+          mkdir -p build/heat-bundles
+          xcodegen generate --spec heat.yml
+          xcodebuild -project OpenWorldHeat.xcodeproj -scheme OpenWorldHeat -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
   real-faces:
     runs-on: ubuntu-24.04

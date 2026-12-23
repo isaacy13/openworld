@@ -6,6 +6,8 @@ import SwiftUI
 /// The phone heat test (docs/release-gates.md, Phone thermals). Not the app, and never released.
 @main
 struct HeatApp: App {
+    init() { HeatTest.clean() }
+
     var body: some Scene {
         WindowGroup { HeatView() }
     }
@@ -27,7 +29,7 @@ struct HeatView: View {
                 .pickerStyle(.segmented)
                 PhotosPicker("Choose a video and start", selection: $pick, matching: .videos)
             } footer: {
-                Text("Unplug the iPhone and keep this screen open. The test ends by itself after 20 minutes, or sooner if the iPhone gets too hot.")
+                Text("Unplug the iPhone and keep this screen open. The test ends by itself after 20 minutes, or sooner if the iPhone gets too hot. Close and reopen the app before switching between GPU and CPU, so only one set of models is in memory.")
             }
             .disabled(test.running)
             if let status = test.status {
