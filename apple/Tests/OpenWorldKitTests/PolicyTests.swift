@@ -62,7 +62,7 @@ final class PolicyTests: XCTestCase {
         XCTAssertEqual(Set(estimate.keys), ["v", "op", "input", "bundles", "bundle", "posters", "out", "coverage", "missing", "wanted", "accelerate", "device", "media", "file_mtime_unix"])
         XCTAssertEqual(estimate["coverage"] as? String, "measured")
         let media = try XCTUnwrap(estimate["media"] as? [String: Any])
-        XCTAssertEqual(Set(media.keys), ["width", "height", "fps", "frames", "duration_sec", "video", "container_unix"])
+        XCTAssertEqual(Set(media.keys), ["width", "height", "fps", "frames", "duration_sec", "video", "container_unix", "other_videos"])
         XCTAssertTrue(Request.estimate(scan).json.contains(#""input":"/a/clip.mov""#), "slashes stay readable")
 
         let job = try object(Request.job(scan).json)

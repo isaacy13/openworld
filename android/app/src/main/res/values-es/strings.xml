@@ -245,6 +245,7 @@
     <string name="core_old_pack">Los carteles tienen más de 7 días. Actualiza los carteles. Se rechaza.</string>
     <string name="core_on_device">Este archivo permanece en este dispositivo.</string>
     <string name="core_only_fbi">OpenWorld solo abre una página del FBI.</string>
+    <string name="core_other_video_unread">Este archivo contiene otra pista de video que no se analizó.</string>
     <string name="core_out_create">No se pudo crear el directorio de salida. Se rechaza.</string>
     <string name="core_out_foreign">Esa carpeta no está vacía y no es un resultado de OpenWorld. Elige una carpeta vacía. Se rechaza.</string>
     <string name="core_out_overlap">La carpeta de resultados no puede contener el archivo, los carteles ni los paquetes de modelos. Se rechaza.</string>

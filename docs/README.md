@@ -10,6 +10,7 @@ Start at [handoff.md](handoff.md), the agent entry brief, then [decisions.md](de
 | [ux.md](ux.md) | The three screens, the visual language, and behavior on every platform. |
 | [api.md](api.md) | The library API the shells call. |
 | [threat-model.md](threat-model.md) | Assets, adversaries, trust boundaries, and mitigations. |
+| [security-review.md](security-review.md) | Claude's security review: findings, what is fixed, and what was not covered. Not independent. |
 | [data-flow.md](data-flow.md) | Every piece of data, where it lives, and when it is deleted. |
 | [feasibility.md](feasibility.md) | Why a compact on-device cascade is the scanner, and why Jev, Laya, and Clef are not. |
 | [project-context.md](project-context.md) | Purpose, must / must not, coverage, FBI sources, platforms, and v0 defaults. |

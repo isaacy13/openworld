@@ -765,6 +765,7 @@ fn a_phone_that_pushes_only_a_motion_photos_still_gets_an_incomplete_scan() {
         duration_sec: 0.0,
         video: false,
         container_unix: None,
+        other_videos: false,
     });
     let mut job = open_pushed_job(&req, std::time::SystemTime::now()).unwrap();
     assert!(job.engine().push(0, &blank(64, 64), &mut |_| {}));

@@ -9,7 +9,8 @@
   lays them out. The app loads its DLLs and its share\/lib\ data relative to the .exe, so
   that whole folder is copied verbatim into app\ and nothing is moved into a VFS mapping.
 
-  >>> PLACEHOLDERS the owner fills in from Partner Center. Do NOT guess these. <<<
+  Identity values assigned by Partner Center (Product -> Product identity). They must match it
+  exactly, or the Store rejects the package:
     - Identity/@Name              -> "Package/Identity/Name" from Partner Center
     - Identity/@Publisher         -> "Package/Identity/Publisher" from Partner Center
                                      (a "CN=..." string with your Store publisher hash;
@@ -24,19 +25,17 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <!-- PLACEHOLDER identity. Replace Name and Publisher with the exact strings Partner
-       Center assigns (Product -> Product identity). Version must be N.N.N.0: the Store
+  <!-- Name and Publisher are the exact strings Partner Center assigned. Version must be N.N.N.0: the Store
        reserves the fourth part (revision), so it stays 0 and the first three are yours. -->
   <Identity
-    Name="PLACEHOLDER.OpenWorld"
-    Publisher="CN=PLACEHOLDER-REPLACE-WITH-STORE-PUBLISHER-ID"
+    Name="OneXEngineering.OpenWorld"
+    Publisher="CN=444D0F07-BDEF-4DDE-B0E9-8BACCC1F8DB2"
     Version="0.1.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>OpenWorld</DisplayName>
-    <!-- PLACEHOLDER: the "Package/Properties/PublisherDisplayName" from Partner Center. -->
-    <PublisherDisplayName>PLACEHOLDER Publisher Display Name</PublisherDisplayName>
+    <PublisherDisplayName>OneX Engineering</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 

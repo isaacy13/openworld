@@ -12,8 +12,10 @@ public struct MediaFacts: Codable, Equatable, Sendable {
     public var video: Bool
     /// Container creation time, seconds since 1970, when the file has one.
     public var containerUnix: Int64?
+    /// The file holds another video track, which is not decoded.
+    public var otherVideos: Bool
 
-    public init(width: Int, height: Int, fps: Double = 0, frames: UInt64 = 1, durationSec: Double = 0, video: Bool = false, containerUnix: Int64? = nil) {
+    public init(width: Int, height: Int, fps: Double = 0, frames: UInt64 = 1, durationSec: Double = 0, video: Bool = false, containerUnix: Int64? = nil, otherVideos: Bool = false) {
         self.width = width
         self.height = height
         self.fps = fps
@@ -21,6 +23,7 @@ public struct MediaFacts: Codable, Equatable, Sendable {
         self.durationSec = durationSec
         self.video = video
         self.containerUnix = containerUnix
+        self.otherVideos = otherVideos
     }
 
     enum CodingKeys: String, CodingKey {
@@ -28,6 +31,7 @@ public struct MediaFacts: Codable, Equatable, Sendable {
         case durationSec = "duration_sec"
         case video
         case containerUnix = "container_unix"
+        case otherVideos = "other_videos"
     }
 }
 

@@ -50,7 +50,7 @@ OPENCV = ROOT / "third_party/opencv"
 OPENCV_TEXTS = TEXTS / "opencv"
 DESKTOP = [
     ("FFmpeg (ffmpeg and ffprobe, which decode files on computers)",
-     "LGPL-2.1-or-later. The Linux Flatpak and the Windows folder each build FFmpeg 7.1.1 from source without GPL or nonfree parts; "
+     "LGPL-2.1-or-later. The Linux Flatpak and the Windows folder each build FFmpeg 7.1.6 from source without GPL or nonfree parts; "
      "the Windows folder carries its license, source, and build options under share/licenses/ffmpeg.",
      "https://ffmpeg.org/legal.html", ("LGPL-2.1", "GPL-3")),
     ("GTK 4, libadwaita, GLib, GdkPixbuf, Pango, and the libraries they load (the desktop app)",

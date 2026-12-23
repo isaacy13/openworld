@@ -1,9 +1,7 @@
 # Store logos
 
-The MSIX manifest (`../AppxManifest.xml`) references these PNG files. They are **not**
-committed as binaries. Drop real icons here before a real Store submission, or let CI
-fill them with clearly-marked placeholders (`../make-placeholder-assets.ps1`) when it
-only needs to pack and validate the package.
+The MSIX manifest (`../AppxManifest.xml`) references these PNG files, exported from the
+app icon.
 
 | File                   | Size (px) | Used for                                   |
 | ---------------------- | --------- | ------------------------------------------ |
@@ -15,8 +13,8 @@ only needs to pack and validate the package.
 Notes:
 
 - The source art is `../../app.openworld.OpenWorld.svg` (a picture frame with a lens,
-  accent blue `#2F5D8C` on white). Export it to the sizes above, trimmed and padded to
-  square where the manifest expects a square, with a transparent or `#2F5D8C` background.
+  accent blue `#2F5D8C` on white). The two small icons are the trimmed art on a
+  transparent background; the two tiles are the same art centered on `#2F5D8C`.
 - For a polished Store listing you may also add scaled variants
   (`Square44x44Logo.scale-200.png`, etc.) and a `Square310x310Logo.png` /
   `Square71x71Logo.png`; they are optional and not referenced by the current manifest.

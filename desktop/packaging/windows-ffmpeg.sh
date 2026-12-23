@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Build the FFmpeg the Windows folder ships: LGPL-only and decode-only (legal-review §9), from
-# FFmpeg 7.1.1's release archive, the version the Flatpak builds, with the Flatpak's options
+# FFmpeg 7.1.6's release archive, the version the Flatpak builds, with the Flatpak's options
 # plus a static build and only the rawvideo output the core reads. Run from the repository
 # root in a UCRT64 shell with gcc, make, and nasm; installs to third_party/ffmpeg/windows-x86_64.
 # Usage: desktop/packaging/windows-ffmpeg.sh
 set -euo pipefail
 
-version=7.1.1
+version=7.1.6
 url=https://ffmpeg.org/releases/ffmpeg-$version.tar.xz
 # Hashed from the archive, whose signature checked against FFmpeg's release key
 # (https://ffmpeg.org/ffmpeg-devel.asc, FCF986EA15E6E293A5644F10B4322F04D67658D8).
-sha256=733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1
+sha256=d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f
 options=(
   --disable-debug --disable-doc --disable-network --disable-ffplay --disable-autodetect
   --disable-shared --enable-static --extra-ldflags=-static

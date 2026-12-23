@@ -19,7 +19,7 @@ def folder(root: Path, extra: str = "") -> Path:
             (root / name).write_bytes(name.encode())
     licenses = root / "share/licenses"
     (licenses / "ffmpeg").mkdir(parents=True)
-    (licenses / "ffmpeg/SOURCE.txt").write_text("FFmpeg 7.1.1, LGPL-2.1-or-later, built by x.\nSource: u (SHA-256 s)\nConfigured with: o\n")
+    (licenses / "ffmpeg/SOURCE.txt").write_text("FFmpeg 7.1.6, LGPL-2.1-or-later, built by x.\nSource: u (SHA-256 s)\nConfigured with: o\n")
     (licenses / "files.tsv").write_text("libgtk-4-1.dll\tmingw-w64-ucrt-x86_64-gtk4\n"
                                         "lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.dll\tmingw-w64-ucrt-x86_64-librsvg\n")
     (licenses / "packages.tsv").write_text("mingw-w64-ucrt-x86_64-gtk4\t4.16.0-1\tLGPL-2.1-or-later\n"
@@ -37,7 +37,7 @@ class WindowsSbom(unittest.TestCase):
         self.assertEqual(parts["mingw-w64-ucrt-x86_64-librsvg"], ["lib/gdk-pixbuf-2.0/2.10.0/loaders/libpixbufloader-svg.dll"])
         self.assertEqual(parts["openworld-desktop"], ["openworld-desktop.exe"])
         ffmpeg = next(c for c in out["components"] if c["name"] == "ffmpeg")
-        self.assertEqual((ffmpeg["version"], ffmpeg["licenses"]), ("7.1.1", [{"license": {"id": "LGPL-2.1-or-later"}}]))
+        self.assertEqual((ffmpeg["version"], ffmpeg["licenses"]), ("7.1.6", [{"license": {"id": "LGPL-2.1-or-later"}}]))
         self.assertEqual(len(ffmpeg["components"][0]["hashes"][0]["content"]), 64)
 
     def test_a_file_of_no_known_component_is_refused(self):
