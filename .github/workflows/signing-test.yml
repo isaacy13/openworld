@@ -1,0 +1,110 @@
+name: signing-test
+# Temporary: runs release.yml's apple job once, models included, on the signed program. Uploads nothing.
+on:
+  push:
+    branches: [claude/project-thread-jc4kr9]
+    paths: [".github/workflows/signing-test.yml"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: 1.97.0
+
+jobs:
+  apple:
+    name: Apple XCFramework and macOS CLI
+    # The owner's own Mac when the repository variable APPLE_RUNNER names its runner label;
+    # never for pull requests, which anyone can open on a public repository.
+    runs-on: ${{ (vars.APPLE_RUNNER != '' && github.event_name != 'pull_request') && vars.APPLE_RUNNER || 'macos-15' }}
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: source date
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+      # The core for iOS and the Mac app; its engine is Core ML (decisions §22).
+      - name: core XCFramework
+        run: apple/scripts/build-core.sh
+      - run: cargo build --release --locked --manifest-path core/Cargo.toml -p openworld-cli
+      - name: signing keychain (when the owner's certificate and notary key are in the secrets)
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_NOTARY_KEY_P8_BASE64: ${{ secrets.APPLE_NOTARY_KEY_P8_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          # All or nothing: macOS blocks a downloaded Developer ID program that is not notarized.
+          if [ -z "$APPLE_CERTIFICATE_P12_BASE64" ] || [ -z "$APPLE_SIGNING_IDENTITY" ] || [ -z "$APPLE_NOTARY_KEY_P8_BASE64" ] || [ -z "$APPLE_NOTARY_KEY_ID" ] || [ -z "$APPLE_NOTARY_ISSUER_ID" ]; then
+            echo "::notice::The repository secrets lack an Apple signing certificate (APPLE_CERTIFICATE_P12_BASE64, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY) or a notary key (APPLE_NOTARY_KEY_P8_BASE64, APPLE_NOTARY_KEY_ID, APPLE_NOTARY_ISSUER_ID). The macOS CLI and the XCFramework are not signed."
+            echo "UNSIGNED=-unsigned" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          pass="$(openssl rand -hex 24)"
+          security create-keychain -p "$pass" "$keychain"
+          echo "APPLE_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          trap 'rm -f "$RUNNER_TEMP/release.p12"' EXIT
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          echo "$APPLE_CERTIFICATE_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/release.p12"
+          security import "$RUNNER_TEMP/release.p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" > /dev/null
+          read -r -a existing <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+      - name: sign OpenWorld's own files
+        if: env.APPLE_KEYCHAIN != ''
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          # Notarization requires the hardened runtime on the program.
+          codesign --force --timestamp --options runtime --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" core/target/release/openworld
+          codesign --force --timestamp --keychain "$APPLE_KEYCHAIN" -s "$APPLE_SIGNING_IDENTITY" apple/build/OpenWorldCore.xcframework
+          codesign --verify --verbose core/target/release/openworld apple/build/OpenWorldCore.xcframework
+      # A bare program cannot carry the ticket, so macOS looks it up online the first time it runs.
+      - name: notarize the CLI
+        if: env.APPLE_KEYCHAIN != ''
+        env:
+          APPLE_NOTARY_KEY_P8_BASE64: ${{ secrets.APPLE_NOTARY_KEY_P8_BASE64 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/notary.p8"
+          trap 'rm -f "$key"' EXIT
+          echo "$APPLE_NOTARY_KEY_P8_BASE64" | base64 --decode > "$key"
+          ditto -c -k core/target/release/openworld "$RUNNER_TEMP/notarize.zip"
+          result="$(xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$key" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait --timeout 30m --output-format json)" || { echo "$result"; exit 1; }
+          echo "$result"
+          test "$(plutil -extract status raw -o - - <<< "$result")" = Accepted
+      - name: pack
+        env:
+          TAG: signing-test
+        run: |
+          python scripts/package_release.py --name "openworld-cli-$TAG-macos-arm64$UNSIGNED" --platform macos-arm64 --program core/target/release/openworld --out dist --keep
+          mv "dist/openworld-cli-$TAG-macos-arm64$UNSIGNED" "$RUNNER_TEMP/packed"
+          # ditto keeps the framework's symlinks and signature.
+          ditto -c -k --sequesterRsrc --keepParent apple/build/OpenWorldCore.xcframework "dist/OpenWorldCore-$TAG$UNSIGNED.xcframework.zip"
+      - name: remove the signing keychain
+        if: always() && env.APPLE_KEYCHAIN != ''
+        run: security delete-keychain "$APPLE_KEYCHAIN" || true
+      # After the signing key is gone and the files are uploaded: pip's packages are not checked
+      # against hashes, so they run where they can change neither.
+      - name: the packed program loads its catalog and its models
+        run: |
+          python scripts/fetch_weights.py fast
+          python -m pip install numpy==2.1.3 onnx==1.23.2 onnx2torch==1.5.15 torch==2.7.0 coremltools==9.0
+          # The Core ML packages, made from the pinned weights; the core checks them against their pins.
+          PYTHONHASHSEED=0 python eval/coreml/convert.py --models bundles/fast/weights --out bundles/fast/coreml
+          "$RUNNER_TEMP/packed/openworld" --version
+          "$RUNNER_TEMP/packed/openworld" --bundles bundles --json bench
