@@ -172,10 +172,11 @@ pub struct DraftPoster {
 }
 
 impl DraftPoster {
-    /// What must stay the same for the photo already in the pack to be kept: its address
-    /// and the poster's `modified` stamp. A poster the list gives no stamp is always fetched.
-    fn photo_as_of(&self) -> Option<String> {
-        Some(format!("{} {}", self.photo.as_ref()?, self.modified.as_ref()?))
+    /// What must stay the same for the photo already in the pack to be kept: its address,
+    /// the poster's `modified` stamp, and what checks a photo (`made_with`). A poster the
+    /// list gives no stamp is always fetched.
+    fn photo_as_of(&self, made_with: &str) -> Option<String> {
+        Some(format!("{} {} {made_with}", self.photo.as_ref()?, self.modified.as_ref()?))
     }
 }
 
@@ -224,7 +225,15 @@ pub fn update_from_catalog(bundles: &Path, id: &str, dest: &Path, events: &mut d
     if !bundle.on_path(models.provider()).real_posters_allowed() {
         return Err(Line::of(copy::R_REAL_POSTERS_OFF));
     }
-    update_posters(dest, &embedder, transport.as_mut(), &mut models, SystemTime::now(), events)
+    update_posters(dest, &embedder, &made_with(&bundle), transport.as_mut(), &mut models, SystemTime::now(), events)
+}
+
+/// Everything that decides whether a photo passes and what its vector is: this library, and
+/// each weight and Core ML package of the bundle. A change to any of them checks every photo again.
+fn made_with(bundle: &Bundle) -> String {
+    let pins = bundle.weights.iter().map(|w| w.sha256.as_str()).chain(bundle.packages.iter().map(|p| p.sha256.as_str()));
+    let parts: Vec<&str> = [bundle.version.as_str(), env!("CARGO_PKG_VERSION")].into_iter().chain(pins).collect();
+    sha256_hex(parts.join("\n").as_bytes())
 }
 
 #[cfg(feature = "network")]
@@ -242,6 +251,7 @@ fn https() -> Result<Box<dyn Transport>, Line> {
 pub fn update_posters(
     dest: &Path,
     embedder_sha256: &str,
+    made_with: &str,
     transport: &mut dyn Transport,
     perception: &mut dyn Perception,
     now: SystemTime,
@@ -272,13 +282,13 @@ pub fn update_posters(
     let before = made_before(dest, &made_by);
     let mut reused = 0;
     for (i, draft) in listing.posters.into_iter().enumerate() {
-        let as_of = draft.photo_as_of();
+        let as_of = draft.photo_as_of(made_with);
         let from_copy = saved.used;
         // The same poster with the same photo, by the list's own word: nothing is asked of fbi.gov.
         let kept = before
             .iter()
             .find(|old| old.id == draft.id && as_of.is_some() && old.photo_as_of == as_of)
-            .and_then(|old| kept_photo(dest, old));
+            .and_then(|old| kept_photo(dest, old, perception.dim()));
         let checked = match kept {
             Some(photo) => {
                 reused += 1;
@@ -512,9 +522,11 @@ fn check_face(bytes: Vec<u8>, frame: image::RgbImage, perception: &mut dyn Perce
     Ok(Photo::new(bytes, embedding))
 }
 
-/// The photo and vector a poster already has in the pack, when its bytes are still the pinned ones.
-fn kept_photo(dest: &Path, old: &Poster) -> Option<Photo> {
-    Some(Photo::new(pinned_image(dest, old)?, old.embedding.clone()?))
+/// The photo and vector a poster already has in the pack, when its bytes are still the pinned
+/// ones and the vector is one a scan would accept.
+fn kept_photo(dest: &Path, old: &Poster, dim: usize) -> Option<Photo> {
+    let embedding = old.embedding.clone().filter(|v| valid_vector(v, dim))?;
+    Some(Photo::new(pinned_image(dest, old)?, embedding))
 }
 
 /// Missing and wanted are classes, not names ([record classes](../../docs/record-classes.md),
@@ -897,7 +909,7 @@ mod pack_tests {
 
     fn update(fbi: &mut Fbi, perception: &mut dyn Perception, dest: &Path) -> (Result<Updated, Line>, Vec<Event>) {
         let mut events = Vec::new();
-        let result = update_posters(dest, "embedder-sha", fbi, perception, now(), &mut |e| events.push(e));
+        let result = update_posters(dest, "embedder-sha", "made-with", fbi, perception, now(), &mut |e| events.push(e));
         (result, events)
     }
 
@@ -1145,8 +1157,12 @@ mod pack_tests {
         assert_eq!(update(&mut third, &mut Markers, &dest).0.unwrap().reused, 1);
         assert_eq!(asked_photos(&third), vec![at("m1"), at("ecap")]);
         let mut other = Fbi { pages: list("b"), ..fbi() };
-        let done = update_posters(&dest, "another-embedder", &mut other, &mut Markers, now(), &mut |_| {}).unwrap();
+        let done = update_posters(&dest, "another-embedder", "made-with", &mut other, &mut Markers, now(), &mut |_| {}).unwrap();
         assert_eq!((done.reused, asked_photos(&other).len()), (0, 3));
+        // The same embedder with another detector or library: every photo is checked again.
+        let mut newer = Fbi { pages: list("b"), ..fbi() };
+        let done = update_posters(&dest, "another-embedder", "made-with-2", &mut newer, &mut Markers, now(), &mut |_| {}).unwrap();
+        assert_eq!((done.reused, asked_photos(&newer).len()), (0, 3));
     }
 
     #[test]

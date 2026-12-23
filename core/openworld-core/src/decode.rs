@@ -1831,8 +1831,7 @@ fn shown_video_stream(path: &Path) -> Result<(usize, bool), MediaError> {
         .args(INPUT_LIMITS)
         .arg(ffmpeg_input(path))
         .watched_output()
-        // The first program a video needs: when it is not there, the file is not what is wrong.
-        .map_err(|err| if err.kind() == std::io::ErrorKind::NotFound { MediaError::NoReader } else { MediaError::BadCodec })?;
+        .map_err(no_reader)?;
     if !output.status.success() {
         return Err(MediaError::BadCodec);
     }
@@ -2007,6 +2006,15 @@ enum FrameRead {
     Torn,
 }
 
+/// A program a video needs is not there: the file is not what is wrong.
+fn no_reader(err: std::io::Error) -> MediaError {
+    if err.kind() == std::io::ErrorKind::NotFound {
+        MediaError::NoReader
+    } else {
+        MediaError::BadCodec
+    }
+}
+
 /// `turn` lets FFmpeg turn the picture by the stream's display rotation. A
 /// picture whose orientation tag the scan applies itself is read as stored:
 /// newer FFmpeg also reads image tags, and the picture would turn twice.
@@ -2048,7 +2056,7 @@ fn decode_video(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|_| MediaError::BadCodec)?;
+        .map_err(no_reader)?;
     // FFmpeg blocks when its error pipe fills. Read it on its own thread, keeping the tail.
     let stderr = child.stderr.take().ok_or(MediaError::BadCodec)?;
     let errors = std::thread::spawn(move || {
