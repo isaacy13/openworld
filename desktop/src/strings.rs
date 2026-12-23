@@ -448,6 +448,7 @@ fn core_es(code: &str) -> Option<&'static str> {
         "stopped_heat" => "El dispositivo se calentó demasiado, así que el análisis se detuvo.",
         "suggest_computer" => "Una computadora lo terminará antes. Aún puedes ejecutar un análisis completo en este teléfono.",
         "terms_changed" => "Los términos han cambiado. Léelos y luego continúa para seguir usando OpenWorld.",
+        "other_video_unread" => "Este archivo contiene otra pista de video que no se analizó.",
         "timestamps_disagree" => "Las marcas de tiempo del archivo no coinciden.",
         "too_brief" => "Aparece en pantalla muy poco tiempo para ser un candidato. No es una exoneración.",
         "too_large" => "Esta imagen es demasiado grande para analizarla de forma segura. Se rechaza.",

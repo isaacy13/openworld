@@ -52,7 +52,8 @@ enum VideoDecoder {
             frames: frames,
             durationSec: duration.isFinite ? duration : 0,
             video: true,
-            containerUnix: created.map { Int64($0.timeIntervalSince1970.rounded(.down)) }
+            containerUnix: created.map { Int64($0.timeIntervalSince1970.rounded(.down)) },
+            otherVideos: tracks.count > 1
         )
         let plan = VideoPlan(asset: asset, track: track, rotation: rotation, trackIsBT709: bt709)
         return ProbedMedia(facts: facts, kind: .video, recorded: created, countIsEstimate: counted == nil, plan: plan)

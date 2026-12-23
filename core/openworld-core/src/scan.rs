@@ -38,6 +38,9 @@ pub struct MediaFacts {
     /// Container creation time, seconds since the Unix epoch, when the file has one.
     #[serde(default)]
     pub container_unix: Option<i64>,
+    /// The file holds another video track, which the shell does not decode.
+    #[serde(default)]
+    pub other_videos: bool,
 }
 
 /// One scan. Shells build it as JSON; the CLI builds it from flags.
@@ -206,7 +209,7 @@ pub struct Job {
     /// Pictures the platform decoder promised, for a pushed scan.
     pub declared_frames: Option<u64>,
     /// Why the file cannot be fully read from the frames a phone pushes.
-    damaged: Option<Line>,
+    pub(crate) damaged: Option<Line>,
 }
 
 impl Job {
@@ -284,17 +287,18 @@ pub fn open_pushed_job(req: &ScanRequest, now: SystemTime) -> Result<Job, ScanRe
     let media = req.media.as_ref().ok_or_else(|| report::refused(copy::R_BAD_REQUEST))?;
     check_media(media)?;
     let container = media.container_unix.and_then(crate::timeutil::system_time_from_unix).or_else(|| decode::container_created(&req.input));
-    let warnings = media_warnings(mtime_of(req), container, now);
+    let mut warnings = media_warnings(mtime_of(req), container, now);
+    warnings.extend(media.other_videos.then(|| Line::of(copy::OTHER_VIDEO_UNREAD)));
     // Pictures that are not a video, like the pages of a TIFF or a multi-image
     // HEIC, each decide alone, as a still does.
     let mut job = open_job(req, media.fps, media.video, warnings, now)?;
     job.declared_frames = Some(media.frames);
-    // Phone decoders paint a cut JPEG's missing rows gray too, and a shell that
+    // Phone decoders paint a cut picture's missing rows gray too, and a shell that
     // pushes only a motion photo's still has not scanned its clip. Both checks read
     // the named file; if the core cannot open it, it cannot rule either out, so it
     // fails closed to Incomplete rather than silently reporting a damaged file whole.
     let named = !req.input.as_os_str().is_empty();
-    job.damaged = if (named && !input_readable(&req.input)) || decode::jpeg_cut_short(&req.input) {
+    job.damaged = if (named && !input_readable(&req.input)) || decode::cut_short(&req.input) {
         Some(Line::of(copy::NOT_FULLY_DECODED))
     } else if media.frames == 1 && decode::has_motion_clip(&req.input) {
         Some(Line::of(copy::MOTION_CLIP_UNREAD))
@@ -321,7 +325,8 @@ pub fn scan_path(req: &ScanRequest, stop: Option<&StopFlag>, events: &mut dyn Fn
         Ok(probe) => probe,
         Err(err) => return media_refusal(err),
     };
-    let warnings = media_warnings(mtime_of(req), probed.container_created, now);
+    let mut warnings = media_warnings(mtime_of(req), probed.container_created, now);
+    warnings.extend(probed.other_videos.then(|| Line::of(copy::OTHER_VIDEO_UNREAD)));
     // TIFF pages are separate pictures: each decides like a still.
     let video = probed.video && !probed.pages;
     let mut job = match open_job(req, probed.fps, video, warnings, now) {

@@ -4,7 +4,7 @@
 //! wanted posters, check each one's photo on this device, and write a new pack.
 //!
 //! It runs only when the selected official bundle's curve allows real photos.
-//! No curve does yet. Only `https://` addresses on api.fbi.gov, www.fbi.gov,
+//! Decisions §20 and §22 say which do. Only `https://` addresses on api.fbi.gov, www.fbi.gov,
 //! and fbi.gov are requested, and nothing about the user's files is sent. Each
 //! response body is hashed; a header is never an input.
 //!

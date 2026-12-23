@@ -133,7 +133,14 @@ fn with_job(job: *mut OwJob, f: impl FnOnce(&mut OwJob) -> bool) -> i32 {
         return 0;
     }
     let job = unsafe { &mut *job };
-    i32::from(catch_unwind(AssertUnwindSafe(|| f(job))).unwrap_or(false))
+    let kept = catch_unwind(AssertUnwindSafe(|| f(job))).unwrap_or_else(|_| {
+        // The picture was not fully read, whatever the shell says about the end.
+        if let Some(job) = &mut job.job {
+            job.damaged.get_or_insert(Line::of(crate::copy::NOT_FULLY_DECODED));
+        }
+        false
+    });
+    i32::from(kept)
 }
 
 /// 1 when frame `index` will be analyzed. A 0 means: skip it, without copying it.
@@ -428,6 +435,22 @@ mod tests {
         let report = answer(ow_job_finish(job, end.as_ptr()));
         assert_eq!(report["status"], "incomplete", "{report}");
         assert_eq!(report["reason"]["code"], "not_fully_decoded");
+    }
+
+    #[test]
+    fn a_picture_the_core_failed_on_is_not_complete() {
+        let (root, posters, bundles) = setup();
+        let request = serde_json::json!({
+            "v": 1, "bundles": bundles, "posters": posters, "out": root.path().join("result"),
+            "media": {"width": 64, "height": 48, "frames": 1}
+        });
+        let request = CString::new(request.to_string()).unwrap();
+        let job = ow_job_start(request.as_ptr(), None, std::ptr::null_mut(), std::ptr::null_mut());
+        let gray = vec![200u8; 64 * 48 * 3];
+        assert_eq!(ow_job_push_pixels(job, 0, gray.as_ptr(), 64, 48, 64 * 3, OW_RGB, 0), 1);
+        assert_eq!(with_job(job, |_| panic!("while reading the picture")), 0);
+        let report = answer(ow_job_finish(job, CString::new(r#"{"clean":true}"#).unwrap().as_ptr()));
+        assert_eq!(report["status"], "incomplete", "{report}");
     }
 
     #[test]
