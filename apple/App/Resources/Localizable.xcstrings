@@ -1,12 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ frames · faces looked for at %lld px": {
+    "%lld frames · faces looked for at %@ px": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld frame · faces looked for at %2$@ px"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld frames · faces looked for at %2$@ px"
+                }
+              }
+            }
+          }
+        },
         "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ fotogramas · rostros buscados a %lld px"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld fotograma · rostros buscados a %2$@ px"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld fotogramas · rostros buscados a %2$@ px"
+                }
+              }
+            }
           }
         }
       }

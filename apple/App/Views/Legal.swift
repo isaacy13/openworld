@@ -26,6 +26,17 @@ struct FirstRunView: View {
                         .frame(maxWidth: .infinity)
                 }
             }
+            // Continue stays in view, however long the list is on a small screen.
+            .safeAreaInset(edge: .bottom) {
+                if case .firstRun = model.terms, model.legal != nil {
+                    continueButton
+                        .frame(maxWidth: Metrics.readable)
+                        .padding(.horizontal, Metrics.gutter)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity)
+                        .background(.bar)
+                }
+            }
             .navigationTitle("Welcome to OpenWorld")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.large)
@@ -64,6 +75,9 @@ struct FirstRunView: View {
                 .accessibilityIdentifier("document-\(row.id)")
             }
         }
+    }
+
+    private var continueButton: some View {
         Button {
             Task { await model.acceptTerms() }
         } label: {
@@ -74,7 +88,6 @@ struct FirstRunView: View {
         .controlSize(.large)
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("first-run-continue")
-        .padding(.top, 8)
     }
 
     /// The documents First run links to. About lists every one.

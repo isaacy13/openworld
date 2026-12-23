@@ -236,7 +236,7 @@ private struct EstimateCard: View {
                 Text(estimate.human.localized())
                     .font(.largeTitle.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
-                Text("\(estimate.framesAnalyzed.formatted()) frames · faces looked for at \(estimate.detectionLongSide) px")
+                Text("\(Int(estimate.framesAnalyzed)) frames · faces looked for at \(estimate.detectionLongSide.formatted(.number.grouping(.never))) px")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 if let banner = estimate.coverageBanner {
