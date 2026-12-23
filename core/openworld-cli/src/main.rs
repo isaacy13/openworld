@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! `openworld`: the scan library on the command line. Every command is one
-//! library call; `--json` prints the library's own answer. Nothing is uploaded.
+//! library call; `--json` prints the library's own answer. It never uploads your files.
 
 use clap::{Args, Parser, Subcommand};
 use openworld_core::copy::{self, Line};
@@ -15,7 +15,7 @@ use std::io::{self, BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
-#[command(name = "openworld", version, about = "On-device scan of a photo or video you already have. Nothing is uploaded.")]
+#[command(name = "openworld", version, about = "On-device scan of a photo or video you already have. OpenWorld never uploads your files.")]
 struct Cli {
     /// Print the library's JSON answer on stdout.
     #[arg(long, global = true)]

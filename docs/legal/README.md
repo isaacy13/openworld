@@ -16,9 +16,9 @@ A policy that says something the app does not do is itself a deception risk (FTC
 
 ## Owner decisions in these texts (2026-10-19)
 
-- Effective date: October 19, 2026 (the Terms changed on December 8, 2026, and the other three on December 7, 2026, below).
-- Publisher: OneX Engineering, 15503 Vance Jackson Rd #4116, San Antonio, TX 78249, United States; phone 210-948-3009. Governing law: Texas. Courts: state and federal courts in Texas.
-- Disputes: binding individual arbitration (AAA Consumer Rules, Federal Arbitration Act), class-action and jury waiver, 60-day informal resolution first, small-claims carve-out, 30-day opt-out by email, one-year claim limit. The disclaimers, the liability cap, the release, and the indemnity are in capitals because Texas requires conspicuous wording for some of them (the fair-notice rules).
+- Effective date: October 19, 2026 (all four changed on December 23, 2026, below).
+- Publisher: OneX Engineering Limited Liability Company ("OneX Engineering"), 15503 Vance Jackson Rd #4116, San Antonio, TX 78249, United States; phone 210-948-3009. Governing law: Texas. Courts: state and federal courts in Texas.
+- Disputes: binding individual arbitration (AAA Consumer Rules, Federal Arbitration Act), class-action and jury waiver, 60-day informal resolution first, small-claims carve-out, 30-day opt-out by email. The one-year claim limit was removed on December 23, 2026. The disclaimers, the liability cap, the release, and the indemnity are in capitals because Texas requires conspicuous wording for some of them (the fair-notice rules).
 
 ## Owner decisions in these texts (2026-12-07)
 
@@ -27,6 +27,13 @@ A policy that says something the app does not do is itself a deception risk (FTC
 ## Changed 2026-12-08: group differences are measured
 
 - The Terms said how often the app misidentifies people of different ages, sexes, and skin tones "is not measured yet". FairFace has now measured it in part ([decisions §25](../decisions.md)): false matches between different people are more likely for children and for people of some races, and how much more likely at the cutoff is not measured. The Terms and the disclosure line `groups_unmeasured` say so; the Terms' Effective date and `VERSION` are now December 8, 2026, so every user is asked again. Counsel reviews this before release.
+
+## Changed 2026-12-23: what OneX handles outside the app
+
+- The policies said OneX collects and holds nothing. That is true of the app, but OneX also keeps public copies of FBI poster photos on GitHub, makes face templates in its accuracy tests ([decisions §27](../decisions.md)), and receives the emails people send. The Privacy Policy (sections 1 and 5 to 7), the Biometric Data Policy (section 7), and the Consumer Health Data Privacy Policy now say so, and "Nothing is uploaded." became "OpenWorld never uploads your files." everywhere it appears. The 30-day deletion of test templates depends on the daily `forget-templates` workflow, whose schedule runs only from `main`.
+- The Privacy Policy (section 2) and [data-flow.md](../data-flow.md) describe the temporary copy of a motion photo's clip.
+- The Terms name the publisher in full, say a poster may come from OpenWorld's saved copy, let the arbitration take place where the person lives, drop the one-year claim limit, and take requests to remove or correct a poster photo.
+- All four Effective dates and `VERSION` are now December 23, 2026, so every user is asked again.
 
 ## Contact address: change it when the domain changes
 

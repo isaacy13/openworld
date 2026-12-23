@@ -8,7 +8,7 @@ OpenWorld checks a photo or video you already have against public FBI missing-pe
 
 ## What it is not
 
-Import only: no camera, no watch folder, no background scan. Nothing is uploaded, nobody is enrolled, and nothing trains on your file. A candidate is not an identification. **No candidate is not a clearance.** On-device does not mean the file is real. Not NCIC, NCMEC, NamUs, INTERPOL, or an Amber alert.
+Import only: no camera, no watch folder, no background scan. Your files are never uploaded, nobody is enrolled, and nothing trains on your file. A candidate is not an identification. **No candidate is not a clearance.** On-device does not mean the file is real. Not NCIC, NCMEC, NamUs, INTERPOL, or an Amber alert.
 
 ## How it works
 

@@ -7,6 +7,7 @@ Every piece of data OpenWorld touches, where it lives, and when it goes away. No
 | The original file | The user | Where it already was. OpenWorld only reads it. | Never by OpenWorld. |
 | Imported copy (phone share sheet, a file with no local path) | The shell | App cache, `imports/` | When the next file is chosen, when the result is deleted, and at every launch for leftovers. |
 | Decoded frames | The platform decoder | Memory only, one at a time | After each frame. Never written to disk. |
+| The clip inside a motion photo (Linux, Windows, and the command-line program on a Mac) | The core (`decode.rs`) | A temporary file `openworld-motion-*.mp4`, readable only by the user | When the scan finishes with it. A stopped program can leave it behind: the desktop app removes leftovers older than two days at launch (`sweep_imports`); the command-line program does not. |
 | Face crops (the faces in the file) | The core | The result folder, `crops/`, at most one per face | With the result. |
 | Evidence frame (a candidate's frame, at most 1,600 px) | The core | The result folder, `frames/`, candidates only | With the result. |
 | Face templates (embeddings) | The core | Memory only, while the face is on screen | When the face's row is decided. Never written in a shipped build. |

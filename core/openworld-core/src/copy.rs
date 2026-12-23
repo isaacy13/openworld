@@ -84,7 +84,7 @@ pub const UNAUTHENTICATED: Copy = ("unauthenticated", "This file is not authenti
 
 // Disclosure.
 pub const ON_DEVICE: Copy = ("on_device", "This file stays on this device.");
-pub const NOTHING_UPLOADED: Copy = ("nothing_uploaded", "Nothing is uploaded.");
+pub const NOTHING_UPLOADED: Copy = ("nothing_uploaded", "OpenWorld never uploads your files.");
 pub const NOBODY_ENROLLED: Copy = ("nobody_enrolled", "Nobody is enrolled.");
 pub const NO_TRAINING: Copy = ("no_training", "OpenWorld does not train on this file.");
 pub const NO_AGENCY: Copy = ("no_agency", "OpenWorld does not report anything to an agency.");

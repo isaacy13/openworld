@@ -12,7 +12,7 @@ Never in the name, subtitle, icon, keywords, or developer name: "FBI", "official
 
 ## Description
 
-OpenWorld compares faces in a photo or video you already have with public FBI missing-person and wanted-person posters, on your device. Nothing is uploaded.
+OpenWorld compares faces in a photo or video you already have with public FBI missing-person and wanted-person posters, on your device. OpenWorld never uploads your files.
 
 OpenWorld is not part of, or endorsed by, the FBI or any government agency.
 

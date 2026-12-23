@@ -240,7 +240,7 @@
     <string name="core_not_measured">Aún no medido.</string>
     <string name="core_not_real_proof">Que sea en el dispositivo no significa que el archivo sea real.</string>
     <string name="core_not_sending">OpenWorld no está enviando ningún informe.</string>
-    <string name="core_nothing_uploaded">No se sube nada.</string>
+    <string name="core_nothing_uploaded">OpenWorld nunca sube tus archivos.</string>
     <string name="core_old_file">Este archivo tiene más de unos 30 días.</string>
     <string name="core_old_pack">Los carteles tienen más de 7 días. Actualiza los carteles. Se rechaza.</string>
     <string name="core_on_device">Este archivo permanece en este dispositivo.</string>
