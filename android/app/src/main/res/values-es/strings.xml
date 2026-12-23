@@ -230,6 +230,7 @@
     <string name="core_no_clearance">La ausencia de candidatos no es una exoneración.</string>
     <string name="core_no_document">Ese documento no está en esta versión. Se rechaza.</string>
     <string name="core_no_fps">El decodificador no informó una velocidad de fotogramas. Se rechaza.</string>
+    <string name="core_no_reader">FFmpeg, que lee videos y algunos formatos de foto, no está instalado. Se rechaza.</string>
     <string name="core_no_posters_in_class">El paquete de carteles no tiene carteles de las clases que elegiste. Se rechaza.</string>
     <string name="core_no_training">OpenWorld no se entrena con este archivo.</string>
     <string name="core_nobody_enrolled">No hay nadie inscrito.</string>

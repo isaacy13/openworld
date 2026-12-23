@@ -155,6 +155,7 @@ pub const NO_CAMERA: Copy = ("no_camera", "Import a file you already have. There
 // Refusals.
 pub const R_UNREADABLE: Copy = ("unreadable", "The file could not be read. Refusing.");
 pub const R_BAD_CODEC: Copy = ("bad_codec", "Bad codec or unreadable file. Refusing.");
+pub const R_NO_READER: Copy = ("no_reader", "FFmpeg, which reads videos and some photo formats, is not installed. Refusing.");
 pub const R_NO_FPS: Copy = ("no_fps", "The decoder did not report a frame rate. Refusing.");
 pub const R_TOO_LARGE: Copy = ("too_large", "This picture is too large to scan safely. Refusing.");
 pub const R_NO_PROGRAM: Copy = ("missing_program", "The scan program is not on this device. Refusing.");
@@ -390,6 +391,7 @@ pub fn product_copy() -> Value {
         NO_CAMERA,
         R_UNREADABLE,
         R_BAD_CODEC,
+        R_NO_READER,
         R_NO_FPS,
         R_TOO_LARGE,
         R_NO_PROGRAM,

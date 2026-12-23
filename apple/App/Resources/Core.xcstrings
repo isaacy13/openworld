@@ -1189,6 +1189,24 @@
         }
       }
     },
+    "no_reader": {
+      "comment": "A core sentence, looked up by its code (docs/api.md). Keep the meaning exact.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FFmpeg, which reads videos and some photo formats, is not installed. Refusing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FFmpeg, que lee videos y algunos formatos de foto, no está instalado. Se rechaza."
+          }
+        }
+      }
+    },
     "no_training": {
       "comment": "A core sentence, looked up by its code (docs/api.md). Keep the meaning exact.",
       "extractionState": "manual",

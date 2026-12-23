@@ -35,6 +35,8 @@ pub enum MediaError {
     BadCodec,
     #[error("picture too large")]
     TooLarge,
+    #[error("ffmpeg is not installed")]
+    NoReader,
 }
 
 /// A picture with more pixels than this is refused before it is decoded: 120 megapixels.
@@ -1829,7 +1831,8 @@ fn shown_video_stream(path: &Path) -> Result<(usize, bool), MediaError> {
         .args(INPUT_LIMITS)
         .arg(ffmpeg_input(path))
         .watched_output()
-        .map_err(|_| MediaError::BadCodec)?;
+        // The first program a video needs: when it is not there, the file is not what is wrong.
+        .map_err(|err| if err.kind() == std::io::ErrorKind::NotFound { MediaError::NoReader } else { MediaError::BadCodec })?;
     if !output.status.success() {
         return Err(MediaError::BadCodec);
     }

@@ -405,6 +405,7 @@ fn core_es(code: &str) -> Option<&'static str> {
         "no_clearance" => "La ausencia de candidatos no es una exoneración.",
         "no_document" => "Ese documento no está en esta versión. Se rechaza.",
         "no_fps" => "El decodificador no informó una velocidad de fotogramas. Se rechaza.",
+        "no_reader" => "FFmpeg, que lee videos y algunos formatos de foto, no está instalado. Se rechaza.",
         "no_posters_in_class" => "El paquete de carteles no tiene carteles de las clases que elegiste. Se rechaza.",
         "no_training" => "OpenWorld no se entrena con este archivo.",
         "nobody_enrolled" => "No hay nadie inscrito.",

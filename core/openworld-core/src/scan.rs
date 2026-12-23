@@ -312,6 +312,7 @@ fn media_refusal(err: MediaError) -> ScanReport {
     report::refused(match err {
         MediaError::BadCodec => copy::R_BAD_CODEC,
         MediaError::TooLarge => copy::R_TOO_LARGE,
+        MediaError::NoReader => copy::R_NO_READER,
     })
 }
 
