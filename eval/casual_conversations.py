@@ -35,6 +35,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import demographics  # noqa: E402
+import forget  # noqa: E402
 import real_faces  # noqa: E402
 from stats import rate  # noqa: E402
 
@@ -121,7 +122,9 @@ def frames(args):
 
 TWICE_WHAT = ("An estimate, not the measurement. Pairs of people at least half of whose photo pairs score the threshold or "
               "more may be one person enrolled twice. They are picked by the score being measured, and nobody looked at "
-              "a photo to confirm one, so the rates without them can only be too low. The rates as labeled stand.")
+              "a photo to confirm one, so the rates without them may be too low: two people who look alike are left out "
+              "too, and with one photo each a single false match is enough. A person enrolled twice whose photos match "
+              "less often is still counted. The rates as labeled stand.")
 
 
 def enrolled_twice(items, faces, threshold, section):
@@ -152,6 +155,7 @@ def enrolled_twice(items, faces, threshold, section):
 
 def measure(args):
     out = Path(args.out)
+    forget.forget(out)
     threshold, _ = real_faces.manifest_threshold(args.bundles, args.bundle)
     vectors = real_faces.Vectors(args.eval_bin, args.bundles, args.bundle, out / "cache", args.jobs, out, args.unit)
     named = SimpleNamespace(group_set=out / "set.csv", group_set_name=NAME)

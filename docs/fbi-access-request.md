@@ -10,7 +10,7 @@ Send it from a OneX Engineering address through the contact route the FBI publis
 
 To the FBI Office of Public Affairs,
 
-OneX Engineering, a Texas company, is preparing to release OpenWorld, a free, open-source app for iPhone, Android, Mac, Windows, and Linux. A person chooses a photo or video they already have, and the app compares the faces in it with the photos on the FBI's public missing-person and wanted-person posters. The comparison runs entirely on the person's device. Nothing is uploaded, there is no account or server, and the app sends no report to anyone. When a face passes a strict, published cutoff, the app shows "possible candidate, not an identification", tells the person not to approach anyone, and offers a link to the poster's own page on fbi.gov.
+OneX Engineering, a Texas company, is preparing to release OpenWorld, a free, open-source app for iPhone, Android, Mac, Windows, and Linux. A person chooses a photo or video they already have, and the app compares the faces in it with the photos on the FBI's public missing-person and wanted-person posters. The comparison runs entirely on the person's device. The person's files are never uploaded, there is no account or server, and the app sends no report to anyone. When a face passes a strict, published cutoff, the app shows "possible candidate, not an identification", tells the person not to approach anyone, and offers a link to the poster's own page on fbi.gov.
 
 We would like to make sure OpenWorld works with your systems the way you intend:
 

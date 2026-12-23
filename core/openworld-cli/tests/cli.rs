@@ -136,7 +136,7 @@ fn analyze_asks_before_it_starts() {
     let args = ["analyze", "--input", s(&still), "--posters", s(&posters), "--out", s(&out)];
     let (code, text) = run(&args, Some("n\n"));
     assert_eq!(code, 0);
-    assert!(text.contains("Nothing is uploaded.") && text.contains("Estimate"), "{text}");
+    assert!(text.contains("OpenWorld never uploads your files.") && text.contains("Estimate"), "{text}");
     assert!(text.trim_end().ends_with("Not started."), "{text}");
     assert!(!out.exists());
     let (code, text) = run(&args, Some("yes\n"));

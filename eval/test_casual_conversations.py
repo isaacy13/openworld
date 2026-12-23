@@ -71,28 +71,31 @@ class FrameTests(unittest.TestCase):
         # The evaluation's own counting, on a stand-in for openworld-eval that reads no photo.
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            # Person 1's b does not match their a: a miss. Person 2's c matches b: a false match.
-            # Persons 3 and 4 match in every photo, as one person enrolled twice would.
-            people = {"a.jpg": "1", "b.jpg": "1", "c.jpg": "2", "d.jpg": "3", "e.jpg": "3", "f.jpg": "4"}
-            (tmp / "coverage.json").write_text('{"frames_saved": 3}')
-            (tmp / "set.csv").write_text("path,person,age,skin_tone\n" + "".join(f"{p},{who},20 to 39,scale 5\n" for p, who in people.items()))
+            # A photo's letter is its vector's axis; x has no face. Person 1's b matches person 2's c,
+            # half of their compared pairs. Persons 3 and 4 match in every pair, across two skin tones.
+            # Person 6's j matches one of person 5's three photos: under half, so it stays a false match.
+            photos = {"a": "1a", "b": "1b", "x": "1", "c": "2b", "d": "3c", "e": "3c", "f": "4c", "g": "5d", "h": "5e", "i": "5f", "j": "6d"}
+            (tmp / "set.csv").write_text("path,person,age,skin_tone\n" + "".join(
+                f"{p}.jpg,{who[0]},20 to 39,scale {6 if who[0] == '4' else 5}\n" for p, who in photos.items()))
+            (tmp / "coverage.json").write_text('{"frames_saved": 11}')
             tool = tmp / "tool"
-            tool.write_text(f"#!{sys.executable}\n" + """import json, sys
+            tool.write_text(f"#!{sys.executable}\naxes = {({p: 'abcdef'.index(who[1]) for p, who in photos.items() if who[1:]})!r}\n" + """import json, sys
 for path in open(sys.argv[sys.argv.index("--list") + 1]).read().split():
-    v = {"a": [1, 0, 0], "b": [0, 1, 0], "c": [0, 1, 0]}.get(path[-5], [0, 0, 1])
-    print(json.dumps({"path": path, "width": 10, "height": 10, "provider": "test", "faces": [{"rect": [0, 0, 10, 10], "embedding": v}]}))
+    axis = axes.get(path[-5])
+    faces = [] if axis is None else [{"rect": [0, 0, 10, 10], "embedding": [float(k == axis) for k in range(6)]}]
+    print(json.dumps({"path": path, "width": 10, "height": 10, "provider": "test", "faces": faces}))
 """)
             tool.chmod(0o755)
             cc.measure(SimpleNamespace(out=tmp, bundles=real_faces.ROOT / "bundles", bundle="fast", eval_bin=tool, jobs=1, unit="cpu"))
             result = json.loads((tmp / "result-cpu.json").read_text())
             group = result["groups_with_identities"]["by"]["skin_tone"]["scale 5"]
-            self.assertEqual((group["people"], group["different_person_pairs"], group["same_person_pairs"]), (4, 13, 2))
-            self.assertEqual((group["false_match"]["count"], group["false_non_match"]["count"]), (3, 1))
-            # b and c match in one of person 1's two photos against person 2's one: half, so they count as twice too.
+            self.assertEqual((group["people"], group["different_person_pairs"], group["same_person_pairs"]), (5, 31, 5))
+            self.assertEqual((group["false_match"]["count"], group["false_non_match"]["count"]), (2, 4))
             twice = result["if_enrolled_twice"]
             self.assertEqual((twice["pairs_of_people"], twice["people"], twice["false_matches_between_them"]), (2, 4, 3))
-            for without in (twice["false_match_without_them"], twice["by"]["skin_tone"]["scale 5"], twice["by"]["age"]["20 to 39"]):
-                self.assertEqual((without["count"], without["trials"]), (0, 9))
+            without = {"all": twice["false_match_without_them"], **twice["by"]["age"], **twice["by"]["skin_tone"]}
+            self.assertEqual({name: (entry["count"], entry["trials"]) for name, entry in without.items()},
+                             {"all": (1, 36), "20 to 39": (1, 36), "scale 5": (1, 29), "scale 6": (0, 0)})
 
     def test_refuses_a_run_that_saves_nothing(self):
         with tempfile.TemporaryDirectory() as tmp:

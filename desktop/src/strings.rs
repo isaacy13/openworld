@@ -415,7 +415,7 @@ fn core_es(code: &str) -> Option<&'static str> {
         "not_measured" => "Aún no medido.",
         "not_real_proof" => "Que sea en el dispositivo no significa que el archivo sea real.",
         "not_sending" => "OpenWorld no está enviando ningún informe.",
-        "nothing_uploaded" => "No se sube nada.",
+        "nothing_uploaded" => "OpenWorld nunca sube tus archivos.",
         "old_file" => "Este archivo tiene más de unos 30 días.",
         "old_pack" => "Los carteles tienen más de 7 días. Actualiza los carteles. Se rechaza.",
         "on_device" => "Este archivo permanece en este dispositivo.",

@@ -1,8 +1,8 @@
 # OpenWorld Terms of Use
 
-Effective: December 8, 2026
+Effective: December 23, 2026
 
-These terms are an agreement between you and OneX Engineering ("OneX", "we", "us"). They cover the OpenWorld apps for iPhone, Android, Mac, Linux, and Windows that OneX publishes, and any update to them (the "App"). The OpenWorld source code is licensed separately under the Apache License 2.0; these terms do not limit your rights under that license.
+These terms are an agreement between you and OneX Engineering Limited Liability Company ("OneX Engineering", "OneX", "we", "us"). They cover the OpenWorld apps for iPhone, Android, Mac, Linux, and Windows that OneX publishes, and any update to them (the "App"). The OpenWorld source code is licensed separately under the Apache License 2.0; these terms do not limit your rights under that license.
 
 PLEASE READ THESE TERMS CAREFULLY. SECTION 14 REQUIRES MOST DISPUTES TO BE RESOLVED BY BINDING INDIVIDUAL ARBITRATION, NOT IN COURT, AND WAIVES YOUR RIGHT TO A JURY TRIAL AND TO TAKE PART IN A CLASS ACTION. YOU MAY OPT OUT OF ARBITRATION AS SECTION 14 DESCRIBES.
 
@@ -10,7 +10,7 @@ By selecting Continue on the first screen, or by using the App, you agree to the
 
 ## In short
 
-- OpenWorld compares faces in a photo or video you already have with public FBI missing-person and wanted-person posters, on your device. Nothing is uploaded.
+- OpenWorld compares faces in a photo or video you already have with public FBI missing-person and wanted-person posters, on your device. OpenWorld never uploads your files.
 - OpenWorld is not part of, or endorsed by, the FBI or any government agency.
 - A possible candidate is not an identification. No candidate is not a clearance.
 - Do not approach, follow, confront, or try to hold anyone. Do not post or share a result.
@@ -30,7 +30,7 @@ OpenWorld finds faces in a file you choose and compares each one, on your device
 - It is not a clearance. It misses many real matches, especially when the poster photo is old or the face is turned. A face that is too small, blurred, or turned is not compared at all.
 - It does not report. OpenWorld does not contact the FBI or any agency for you. Opening a poster visits fbi.gov in your browser. Whether you contact an agency is your decision alone.
 - It is not authenticated. OpenWorld does not check that a file is genuine, unedited, or as old as it says.
-- The posters are the FBI's. They are copied from fbi.gov as published. OneX does not write, verify, or correct them, and a poster may be out of date or wrong.
+- The posters are the FBI's. They are copied from fbi.gov as published, or from OpenWorld's saved copy of the FBI photos. OneX does not write, verify, or correct them, and a poster may be out of date or wrong.
 - It is not a law-enforcement, security, or safety tool, and it is not professional, legal, or investigative advice.
 
 ## 3. How you may use OpenWorld
@@ -102,15 +102,13 @@ These terms, and any dispute arising from or related to them or the App, are gov
 
 **Informal resolution first.** Before starting arbitration or a court case, the party with a claim must send the other a written notice describing it and the relief sought. Notice to OneX goes to support@onexengineering.com. The parties will try in good faith to resolve the claim for 60 days after the notice.
 
-**Binding arbitration.** If the claim is not resolved, you and OneX agree that any dispute, claim, or controversy arising from or related to the App or these terms, including their formation, scope, validity, or enforceability, will be resolved by final and binding individual arbitration, except as stated below. The Federal Arbitration Act governs this section. The American Arbitration Association (AAA) administers the arbitration under its Consumer Arbitration Rules then in effect (www.adr.org). The arbitration takes place in the State of Texas, or by video or written submission where the AAA rules allow, before one arbitrator. Fees are allocated as the AAA rules provide. The arbitrator may award on an individual basis any relief a court could award, and the award may be entered in any court with jurisdiction.
+**Binding arbitration.** If the claim is not resolved, you and OneX agree that any dispute, claim, or controversy arising from or related to the App or these terms, including their formation, scope, validity, or enforceability, will be resolved by final and binding individual arbitration, except as stated below. The Federal Arbitration Act governs this section. The American Arbitration Association (AAA) administers the arbitration under its Consumer Arbitration Rules then in effect (www.adr.org). The arbitration takes place by video, by written submission, or in person in the county where you live or in the State of Texas, as the AAA rules provide, before one arbitrator. Fees are allocated as the AAA rules provide. The arbitrator may award on an individual basis any relief a court could award, and the award may be entered in any court with jurisdiction.
 
 **Exceptions.** Either party may bring an individual claim in small-claims court in the county where you live or in the State of Texas, if it qualifies. Either party may ask a court for an injunction to protect its intellectual property.
 
 **Class-action and jury waiver.** YOU AND ONEX EACH WAIVE THE RIGHT TO A JURY TRIAL AND THE RIGHT TO BRING, JOIN, OR TAKE PART IN ANY CLASS, COLLECTIVE, CONSOLIDATED, OR REPRESENTATIVE ACTION OR ARBITRATION. A claim may be brought only in a party's individual capacity. The arbitrator may not consolidate claims of more than one person. If this waiver is found unenforceable for a claim, that claim (and only that claim) goes to the courts in section 13, after the individual claims are decided in arbitration.
 
 **Mass filings.** If 25 or more similar demands are filed against OneX by or with the help of the same law firm or group, the AAA's mass-arbitration procedures apply, and the demands are administered in batches as those procedures allow.
-
-**Time limit.** To the fullest extent the law allows, any claim must be started within one year after it arose, or it is barred.
 
 **Opting out.** You may opt out of this section by emailing support@onexengineering.com within 30 days after you first accept these terms, with your name and a statement that you opt out of arbitration. Opting out does not affect any other part of these terms. If you opt out, section 13 governs disputes.
 
@@ -138,4 +136,4 @@ OneX Engineering
 15503 Vance Jackson Rd #4116, San Antonio, TX 78249, United States
 Phone: 210-948-3009 · Email: support@onexengineering.com
 
-Use this address for questions, for the notice in section 14, to opt out of arbitration, to report a mislabeling, or to send a rights notice about a poster image. OneX holds no copy of your files or results, so it cannot look one up or delete one for you; results are deleted on your device (Privacy Policy).
+Use this address for questions, for the notice in section 14, to opt out of arbitration, to report a mislabeling, or to ask us to remove or correct a poster photo in OpenWorld's saved copies. OneX holds no copy of your files or results, so it cannot look one up or delete one for you; results are deleted on your device (Privacy Policy).

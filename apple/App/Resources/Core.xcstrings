@@ -1358,13 +1358,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing is uploaded."
+            "value": "OpenWorld never uploads your files."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se sube nada."
+            "value": "OpenWorld nunca sube tus archivos."
           }
         }
       }
