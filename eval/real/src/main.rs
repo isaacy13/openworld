@@ -253,6 +253,7 @@ fn pack(args: &[String]) -> Result<(), String> {
             embedding: Some(embedding),
             image: None,
             image_sha256: None,
+            photo_as_of: None,
             expires_at: None,
         });
     }
